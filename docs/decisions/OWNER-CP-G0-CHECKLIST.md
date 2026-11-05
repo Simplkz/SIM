@@ -1,130 +1,132 @@
-# Owner checklist for CP-001–003, G0 and CP-005
+# Чеклист владельца для CP-001–003, G0 и CP-005
 
-**Purpose:** help the product owner prepare decisions and evidence required by the SIMA technical brief. This is a working checklist, not legal, tax, accounting or security advice.
-**Current owner decisions:** primary segment/R1 (CP-001) and modular-monolith direction (CP-003) confirmed on 2026-11-05.
-**Current gate:** CP-002 reviewers are not appointed; G0 remains BLOCKED. No domain schema or API is authorized.
-**Data boundary:** use synthetic examples in GitHub. Do not upload customer invoices, personal data, bank details, credentials or secrets.
+**Цель:** собрать решения и материалы, требуемые техническим заданием SIMA. Это рабочий чеклист, а не юридическое, налоговое, бухгалтерское или аудиторское заключение.  
+**Уже подтверждено владельцем:** сегмент и границы R1 (CP-001), направление модульного монолита (CP-003), 2026-11-05.  
+**Текущий статус:** проверяющие CP-002 пока не назначены; G0 остаётся BLOCKED. Разработка доменной схемы и API не разрешена.  
+**Данные:** в GitHub используйте только синтетические примеры. Не загружайте реальные счета, персональные данные, банковские реквизиты, пароли, ключи или секреты.
 
-## Who can be accountable
+## Ответственность владельца и независимая проверка
 
-The owner may take accountability for product scope, data inventory, vendor choices, risk acceptance, and technical coordination. Record the owner by name and date.
+Владелец может отвечать за продуктовый объём, инвентаризацию данных, выбор поставщиков услуг, принятие рисков и техническую координацию. Укажите своё имя и дату в решениях.
 
-The blueprint's CP-002/G0 gate also asks for a Kazakhstan-law review and a finance/tax review of the control cases. If the owner personally has the relevant qualifications, record the scope and basis of that review. Otherwise, self-assigning accountability does not count as an independent specialist review; keep the item open and arrange a qualified review. Do not state that the project complies with Kazakhstan law without that review.
+При этом план SIMA отдельно требует проверку правовых вопросов Казахстана и проверку бухгалтером/налоговым специалистом контрольных примеров. Если у вас есть соответствующая квалификация, зафиксируйте область и основания вашей проверки. Если квалификации нет, назначение себя ответственным владельцем не заменяет независимую профессиональную проверку: отметьте её как незавершённую и организуйте консультацию. Не заявляйте о соответствии законодательству РК без такой проверки.
 
-## CP-001 — product scope and measurable value
+## CP-001 — продуктовый объём и измеримая польза
 
-### Questions to answer
+### Вопросы для решения
 
-- Is the approved first segment still non-food importers, wholesalers and distributors operating in Kazakhstan? Which customer sizes and business models are included?
-- Confirm the exclusions for R1: regulated product categories, ERP/accounting replacement, payment handling, demand forecast, autonomous supplier orders and external AI document processing.
-- Which user workflow must SIMA complete first, end to end? Name the actor, input, decision, output and human approval point.
-- What is the authoritative source for each field: invoice, supplier offer, user-confirmed value, or a separately approved reference source? How is a correction/version recorded?
-- Choose 2–3 pilot measures. For each, record the baseline method, measurement period, sample size, owner and a success threshold. Do not invent a threshold before measuring the baseline.
-- For each synthetic control case (domestic KZT purchase, EAEU supply, third-country import), who confirms input assumptions and expected outputs? Keep tax/accounting treatment outside this decision until reviewed.
-- Which anonymized sample documents can be supplied later, and who will remove names, bank details, BIN/IIN and other identifying data?
+- Подтвердите первичный сегмент: малые и средние импортёры, оптовики и дистрибьюторы непродовольственных товаров в Казахстане. Какие размеры компаний и модели торговли входят в сегмент?
+- Подтвердите границы R1 и исключения: регулируемые товарные отрасли, замена бухгалтерии/ERP, работа с платежами, прогноз спроса, автономные заказы поставщику, передача документов внешнему AI.
+- Какой пользовательский процесс SIMA должен завершать первым? Укажите роль пользователя, входные данные, принимаемое им решение, результат и точку обязательного подтверждения человеком.
+- Каков авторитетный источник для каждого значения: документ поставщика, предложение поставщика, подтверждённое пользователем значение или отдельно утверждённый справочник? Как фиксируется исправление и версия?
+- Выберите 2–3 метрики пилота. Для каждой укажите способ измерения исходного уровня, период, размер выборки, ответственного и критерий успеха. Не назначайте целевые проценты до измерения исходного уровня.
+- Кто подтвердит входы и ожидаемые результаты трёх синтетических контрольных кейсов: закупка в KZT внутри страны, поставка из ЕАЭС, импорт из третьей страны? Налоговый и бухгалтерский подход не фиксировать до профильной проверки.
+- Какие обезличенные примеры документов можно будет предоставить позже? Кто удалит названия, банковские данные, БИН/ИИН и другие идентификаторы?
 
-### Materials to collect
+### Что подготовить
 
-- R1 scope with explicit in-scope/out-of-scope features.
-- A short workflow map for the first three user journeys.
-- Field/source-of-truth table and versioning expectations.
-- Baseline and pilot measurement plan.
-- Three synthetic acceptance fixtures with independently reviewed expected results.
-- If real examples are later needed: sanitized copies kept outside GitHub until the data gate permits them.
+- Описание R1 с явными списками «входит» и «не входит».
+- Краткую карту первых трёх пользовательских процессов.
+- Таблицу «поле → источник истины → кто подтверждает → версия/история».
+- План измерения базового уровня и результата пилота.
+- Три синтетических тестовых набора с ожидаемыми результатами, проверенными профильным специалистом.
+- Если потребуются реальные образцы: обезличенные файлы хранить вне GitHub, пока правила работы с данными не утверждены.
 
-## CP-002 — data, privacy and operational obligations
+## CP-002 — данные, приватность и эксплуатационные обязательства
 
-Complete one row per data class. Use “unknown” rather than guessing.
+Заполняйте по одной строке на каждый класс данных. Если факт неизвестен, пишите «неизвестно», а не предполагайте.
 
-| Data class | Purpose/necessity | Personal or confidential? | System and physical region | Processor/subprocessor | Retention and deletion (including backups) | Roles/access/export | Notice/legal basis to verify | Reviewer/evidence |
+| Класс данных | Цель и необходимость | Персональные/конфиденциальные? | Система и физический регион | Обработчик/субобработчик | Срок хранения и удаление, включая backup | Роли, доступ и экспорт | Что проверить по уведомлению/основанию | Проверяющий и подтверждение |
 |---|---|---|---|---|---|---|---|---|
-| Account and membership | | | | | | | | |
-| Legal entity and counterparty | | | | | | | | |
-| Invoices, line items and attachments | | | | | | | | |
-| Catalog, offers and purchase projects | | | | | | | | |
-| Inventory snapshots and approvals | | | | | | | | |
-| Audit, application logs and support records | | | | | | | | |
-| Backups and recovery copies | | | | | | | | |
-| AI request/response (disabled by default) | | | | | | | | |
+| Учётная запись и членство | | | | | | | | |
+| Юрлицо и контрагент | | | | | | | | |
+| Счета, строки и вложения | | | | | | | | |
+| Каталог, предложения и проекты закупки | | | | | | | | |
+| Снимки остатков и согласования | | | | | | | | |
+| Аудит, журналы приложения и поддержка | | | | | | | | |
+| Резервные копии и восстановление | | | | | | | | |
+| AI-запрос/ответ (по умолчанию выключен) | | | | | | | | |
 
-### Questions to answer
+### Вопросы для решения
 
-- Who is the accountable data owner, and who can approve collection, access, export, deletion and incident response?
-- Which fields are actually necessary? Can BIN/IIN, contacts, bank data, invoice attachments or user identifiers be omitted or masked?
-- Where are primary DB, Auth, object storage, backups, logs, email, support and monitoring physically processed? For each, collect provider documentation and contract evidence.
-- Which vendors and subprocessors receive data? What are their regions, retention, deletion, support-access and breach-notification terms?
-- What retention period applies to each class, and how do deletion, immutable audit, legal hold and backup expiry interact? Leave unresolved periods blank; do not invent them.
-- Which existing roles may view, create, edit, approve, export and delete each class? Do not create new roles in this gate.
-- What data-subject request, correction, export, deletion and incident process is needed?
-- Is external AI prohibited for R1? Default in this package: yes, until a separate approved data-processing decision.
-- Who reviews current Kazakhstan requirements and records the conclusion, sources, date and limitations?
+- Кто является ответственным владельцем данных и кто утверждает сбор, доступ, экспорт, удаление и реакцию на инциденты?
+- Какие поля действительно нужны? Можно ли исключить или маскировать БИН/ИИН, контакты, банковские реквизиты, вложения счетов и идентификаторы пользователей?
+- Где физически обрабатываются основная БД, Auth, объектное хранилище, резервные копии, логи, почта, поддержка и мониторинг? Для каждого сервиса сохраните официальное подтверждение региона и договорные документы.
+- Какие поставщики и субподрядчики получают данные? Уточните регион, сроки хранения, удаление, доступ поддержки и уведомление об утечках по их документам.
+- Каковы сроки хранения каждого класса? Как сочетаются удаление, неизменяемый аудит, legal hold и истечение резервных копий? Неизвестные сроки оставьте открытыми; не придумывайте их.
+- Какие существующие роли могут читать, создавать, изменять, утверждать, экспортировать и удалять каждый класс? На этом этапе новые роли не вводить.
+- Как будут обрабатываться запросы субъекта данных, исправление, экспорт, удаление и инциденты?
+- Запрещена ли внешняя AI-обработка документов в R1? Рекомендация пакета: да, пока отдельное решение о данных не будет проверено и утверждено.
+- Кто проверит действующие требования Казахстана и зафиксирует вывод, источники, дату и ограничения проверки?
 
-### Materials to collect
+### Что подготовить
 
-- Completed data map and processing/vendor register.
-- Current provider region/contract/security documents for every service in scope.
-- Draft retention/deletion matrix including backups and audit.
-- Access matrix based on the existing role proposal.
-- Incident contact and escalation procedure.
-- Written review notes from the data owner and a qualified Kazakhstan-law reviewer.
+- Заполненную карту данных и реестр обработчиков/поставщиков.
+- Документы по регионам, договорам и безопасности всех используемых сервисов.
+- Матрицу сроков хранения и удаления, включая backup и аудит.
+- Матрицу доступа на основе уже предложенных ролей.
+- Контакт и порядок эскалации инцидента.
+- Письменные выводы владельца данных и квалифицированного проверяющего по праву Казахстана.
 
-## CP-003 — architecture, infrastructure and ownership
+## CP-003 — архитектура, инфраструктура и ответственность за поддержку
 
-### Questions to answer
+### Вопросы для решения
 
-- Confirm the target direction: Next.js/TypeScript web, FastAPI/Python API, PostgreSQL/SQLAlchemy/Alembic, and a worker only when long-running jobs require it. The direction is accepted; this does not choose a vendor or approve deployment.
-- Who owns the technical ADR, runtime updates, dependency/license review, security fixes and rollback?
-- For each required service (web, API, DB, Auth/OIDC, files, email, queue/cache if justified, logs/monitoring, backups), what provider and physical region are proposed?
-- What actual quote supports the expected monthly and annual cost, including storage, backups, bandwidth, logs, support and taxes? What usage assumptions does it use?
-- What service guarantees, support hours, availability, failure domains and data-processing terms are documented?
-- What RPO/RTO are required, and what backup restore drill will demonstrate them? Define owner, frequency and pass criteria.
-- How will dev, test, staging and production be isolated? Which credentials and datasets are allowed in each?
-- What monitoring, alert routing, access review, dependency updates, vulnerability handling and disaster recovery are operationally owned?
-- Is a queue/cache/object store needed for R1, or should it be deferred until an evidenced workload requires it?
+- Подтвердите целевое направление: web на Next.js/TypeScript, API на FastAPI/Python, PostgreSQL/SQLAlchemy/Alembic и worker только для действительно длительных задач. Направление уже принято владельцем; это не выбор провайдера и не разрешение на развёртывание.
+- Кто отвечает за технический ADR, обновление runtime, проверку лицензий и зависимостей, исправления безопасности и откат?
+- Какой поставщик и физический регион предлагаются для web, API, БД, Auth/OIDC, файлов, почты, очереди/кэша (если они обоснованы), логов/мониторинга и backup?
+- Какое реальное коммерческое предложение подтверждает месячную/годовую стоимость, включая хранение, backup, трафик, логи, поддержку и налоги? Какие предположения по нагрузке использованы?
+- Какие гарантии сервиса, часы поддержки, зоны отказа и условия обработки данных зафиксированы документально?
+- Какие RPO/RTO нужны и какая репетиция восстановления их подтвердит? Укажите ответственного, частоту и критерий успешной проверки.
+- Как будут изолированы dev, test, staging и production? Какие учётные данные и наборы данных допустимы в каждом окружении?
+- Кто отвечает за мониторинг, уведомления, пересмотр доступа, обновление зависимостей, уязвимости и восстановление после сбоя?
+- Нужны ли R1 очередь, кэш и объектное хранилище, или их следует отложить до подтверждённой нагрузки?
 
-### Materials to collect
+### Что подготовить
 
-- Accepted technical ADR with alternatives and consequences.
-- At least one provider quote and official region/SLA/backup documentation; compare another option if practical.
-- Cost model with explicit workload assumptions.
-- Environment and secret-management diagram (never paste secret values into GitHub).
-- Backup/restore runbook with measured RPO/RTO and test evidence.
-- Named technical owner and maintenance/incident responsibilities.
-- Dependency version and license update policy.
+- Утверждённый технический ADR с рассмотренными альтернативами и последствиями.
+- Хотя бы одно реальное предложение провайдера и официальные документы по региону, SLA и backup; при возможности — сравнение альтернатив.
+- Расчёт стоимости с явными предположениями о нагрузке.
+- Схему окружений и управления секретами (значения секретов не публиковать).
+- Runbook backup/restore с измеренными RPO/RTO и результатами теста.
+- Назначенного технического ответственного и список обязанностей по сопровождению и инцидентам.
+- Правила обновления версий зависимостей и проверки лицензий.
 
-## G0 — sign-off record
+## G0 — запись о прохождении контрольной точки
 
-G0 may be recorded only after the evidence above is reviewed and unresolved items have an owner, due date and explicit feature block. Record:
-- decision date and decision-maker;
-- CP-001 scope, source-of-truth choices, metric plan and reviewed test fixtures;
-- CP-002 data map, vendor regions, retention, access and written reviewer conclusions;
-- CP-003 approved ADR, cost/evidence, technical owner and recovery plan;
-- unresolved risks, accepted limitations and features that remain disabled;
-- explicit decision whether to proceed to CP-005 contract approval.
+G0 можно отметить пройденным только после проверки перечисленных доказательств и назначения владельца, срока и явного ограничения для каждого открытого вопроса. В записи укажите:
 
-If a legal/accounting review has not happened, mark it pending. Do not relabel an owner risk acceptance as expert sign-off.
+- дату, автора и лицо, принимающее решение;
+- утверждённый объём CP-001, источники истины, план метрик и проверенные тестовые наборы;
+- карту CP-002, регионы обработчиков, хранение, доступ и письменные выводы проверяющих;
+- принятый ADR CP-003, документы и расчёт стоимости, технического владельца, план восстановления;
+- нерешённые риски, принятые ограничения и отключённые функции;
+- отдельное решение о переходе к согласованию контрактов CP-005.
 
-## CP-005 — catalog and tenant/legal-entity decisions (after G0)
+Если правовая или бухгалтерская проверка не проведена, укажите «ожидает проверки». Не называйте принятие владельцем риска заключением специалиста.
 
-These are not approved by the current owner confirmations. Decide each separately before schema/API work:
-1. Tenant is the security boundary; legal entities are children of a tenant. Confirm which records are tenant-wide and which must be scoped to a legal entity.
-2. Product internal code: optional or required; uniqueness scope; behavior when code changes.
-3. Supplier profile: tenant-wide or legal-entity-specific; which fields are required for Kazakhstan and foreign counterparties.
-4. Supplier offers: scope by legal entity; uniqueness and history of external SKU; currency/unit/pack/MOQ semantics.
-5. Warehouse: shared across legal entities or entity-specific; inventory snapshots remain separated by legal entity unless explicitly approved otherwise.
-6. Product identifiers: whether GTIN/barcode is in R1 and how duplicates are handled. Invoice SKU is not a global product ID.
-7. Imports: unknown records require explicit user mapping/creation; define correction and audit behavior.
-8. Roles: map existing roles to read/write/approve/export permissions; no new roles without a separate decision.
-9. History/deletion: define immutable snapshots, archival, audit retention and correction behavior.
-10. Isolation: approve server-derived tenant context, membership authorization, RLS and composite tenant foreign keys as defense in depth; define cross-tenant negative test cases.
+## CP-005 — решения по каталогу и tenant/legal entity после G0
 
-### CP-005 evidence
+Текущие подтверждения владельца эти правила не утверждают. Каждый пункт нужно решить отдельно до реализации схемы/API:
 
-- Approved entity/relationship diagram and field dictionary.
-- Example workflows across two tenants and two legal entities.
-- Existing role matrix and authorization examples.
-- Synthetic import fixtures, including duplicate and unknown identifiers.
-- Threat model and cross-tenant denial tests.
-- Written owner decision for every uniqueness, scope, retention and role rule.
+1. Tenant — граница безопасности. Юрлица являются дочерними объектами tenant. Какие записи общие для tenant, а какие принадлежат конкретному юрлицу?
+2. Внутренний код товара: обязателен или необязателен, в какой области уникален и что происходит при его изменении?
+3. Карточка поставщика общая для tenant или отдельная для юрлица? Какие реквизиты обязательны для контрагентов РК и иностранных поставщиков?
+4. Предложения поставщика: область действия юрлица; уникальность и история внешнего SKU; семантика валюты, единицы, упаковки и MOQ.
+5. Склад общий между юрлицами или отдельный? Снимки остатков разделяются по юрлицу, пока иное явно не утверждено.
+6. Нужны ли в R1 GTIN/штрихкоды и как обрабатываются дубли? SKU из инвойса не является глобальным ID товара.
+7. Импорт: неизвестные записи требуют явного сопоставления или создания пользователем. Как фиксируются исправления и аудит?
+8. Роли: сопоставить существующие роли с правами чтения/изменения/согласования/экспорта; новые роли требуют отдельного решения.
+9. История и удаление: определить неизменяемые снимки, архивирование, срок хранения аудита и исправление ошибочных записей.
+10. Изоляция: подтвердить серверный tenant-контекст из членства, проверки авторизации, RLS и составные tenant foreign keys; определить негативные тесты между tenant.
 
-**Implementation gate:** no domain schema or API until CP-001–003/G0 are complete and each CP-005 decision above is explicitly approved.
+### Материалы для CP-005
+
+- Утверждённая схема сущностей и словарь полей.
+- Сценарии работы между двумя tenant и несколькими юрлицами.
+- Существующая матрица ролей и примеры разрешённых/запрещённых действий.
+- Синтетические импортные файлы с дублями и неизвестными кодами.
+- Модель угроз и тесты отказа межтенантного доступа.
+- Отдельное письменное решение владельца для уникальности, области действия, хранения и прав.
+
+**Блокировка реализации:** доменную схему и API не создавать, пока CP-001–003/G0 не закрыты и каждое решение CP-005 явно не утверждено.

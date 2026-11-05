@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: sima
       POSTGRES_USER: sima
-      POSTGRES_PASSWORD: sima_local_only_change_me
+      POSTGRES_PASSWORD: ${SIMA_LOCAL_DB_PASSWORD:-sima_local_only_change_me}
     ports:
       - "127.0.0.1:${SIMA_LOCAL_DB_PORT:-55432}:5432"
     volumes:
@@ -22,7 +22,7 @@ services:
     environment:
       SIMA_ENV: ${SIMA_ENV:-development}
       SIMA_LOG_LEVEL: ${SIMA_LOG_LEVEL:-INFO}
-      SIMA_DATABASE_URL: ${SIMA_DATABASE_URL:-postgresql://sima:sima_local_only_change_me@db:5432/sima}
+      SIMA_DATABASE_URL: ${SIMA_DATABASE_URL:-postgresql://sima:${SIMA_LOCAL_DB_PASSWORD:-sima_local_only_change_me}@db:5432/sima}
     depends_on:
       db:
         condition: service_healthy

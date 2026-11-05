@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16.15-alpine3.24
+    environment:
+      POSTGRES_DB: sima
+      POSTGRES_USER: sima
+      POSTGRES_PASSWORD: sima_local_only_change_me
+    ports:
+      - "127.0.0.1:${SIMA_LOCAL_DB_PORT:-55432}:5432"
+    volumes:
+      - sima-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sima -d sima"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  api:
+    build:
+      context: ./apps/api
+    environment:
+      SIMA_ENV: ${SIMA_ENV:-development}
+      SIMA_LOG_LEVEL: ${SIMA_LOG_LEVEL:-INFO}
+      SIMA_DATABASE_URL: ${SIMA_DATABASE_URL:-postgresql://sima:sima_local_only_change_me@db:5432/sima}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SIMA_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  sima-postgres-data:

@@ -36,13 +36,9 @@ class CatalogDatabaseContracts(unittest.TestCase):
             "INSERT INTO public.memberships (tenant_id, user_id) VALUES (%s, %s), (%s, %s)",
             (self.tenant_a, self.user_a, self.tenant_b, self.user_b),
         )
-        self.admin.execute(
-            "INSERT INTO public.catalog_categories (tenant_id, id, name) "
-            "VALUES (%s, %s, %s), (%s, %s, %s)",
-            (self.tenant_a, self.category_a, "Synthetic A",
-             self.tenant_b, self.category_b, "Synthetic B"),
-        )
         self.admin.commit()
+        self._insert_category(self.tenant_a, self.user_a, self.category_a, "Synthetic A")
+        self._insert_category(self.tenant_b, self.user_b, self.category_b, "Synthetic B")
         self._insert_product(
             self.tenant_a, self.user_a, self.product_a, self.category_a,
             "00042", "4006381333931",
@@ -55,6 +51,14 @@ class CatalogDatabaseContracts(unittest.TestCase):
     def _set_context(self, connection: psycopg.Connection, tenant_id, user_id) -> None:
         connection.execute("SELECT set_config('sima.tenant_id', %s, true)", (str(tenant_id),))
         connection.execute("SELECT set_config('sima.user_id', %s, true)", (str(user_id),))
+
+    def _insert_category(self, tenant_id, user_id, category_id, name: str) -> None:
+        with self.admin.transaction():
+            self._set_context(self.admin, tenant_id, user_id)
+            self.admin.execute(
+                "INSERT INTO public.catalog_categories (tenant_id, id, name) VALUES (%s, %s, %s)",
+                (tenant_id, category_id, name),
+            )
 
     def _insert_product(
         self, tenant_id, user_id, product_id, category_id,
@@ -84,6 +88,10 @@ class CatalogDatabaseContracts(unittest.TestCase):
         try:
             with cleanup.transaction():
                 cleanup.execute(
+                    "ALTER TABLE public.catalog_category_revisions DISABLE TRIGGER USER"
+                )
+                cleanup.execute("ALTER TABLE public.catalog_categories DISABLE TRIGGER USER")
+                cleanup.execute(
                     "ALTER TABLE public.catalog_product_revisions DISABLE TRIGGER USER"
                 )
                 cleanup.execute("ALTER TABLE public.catalog_products DISABLE TRIGGER USER")
@@ -111,6 +119,10 @@ class CatalogDatabaseContracts(unittest.TestCase):
                     "DELETE FROM public.catalog_products WHERE tenant_id = ANY(%s)", (tenants,)
                 )
                 cleanup.execute(
+                    "DELETE FROM public.catalog_category_revisions WHERE tenant_id = ANY(%s)",
+                    (tenants,),
+                )
+                cleanup.execute(
                     "DELETE FROM public.catalog_attribute_definitions WHERE tenant_id = ANY(%s)",
                     (tenants,),
                 )
@@ -131,6 +143,10 @@ class CatalogDatabaseContracts(unittest.TestCase):
                 )
                 cleanup.execute(
                     "ALTER TABLE public.catalog_product_revisions ENABLE TRIGGER USER"
+                )
+                cleanup.execute("ALTER TABLE public.catalog_categories ENABLE TRIGGER USER")
+                cleanup.execute(
+                    "ALTER TABLE public.catalog_category_revisions ENABLE TRIGGER USER"
                 )
         finally:
             cleanup.close()
@@ -211,6 +227,63 @@ class CatalogDatabaseContracts(unittest.TestCase):
             2,
         )
 
+    def test_category_revisions_are_immutable_archived_and_audited(self) -> None:
+        with self.assertRaises(ObjectNotInPrerequisiteState):
+            with self.admin.transaction():
+                self.admin.execute(
+                    """
+                    UPDATE public.catalog_category_revisions SET name = 'Tampered'
+                    WHERE tenant_id = %s AND category_id = %s AND revision = 1
+                    """,
+                    (self.tenant_a, self.category_a),
+                )
+
+        with self.assertRaises(SerializationFailure):
+            with self.admin.transaction():
+                self._set_context(self.admin, self.tenant_a, self.user_a)
+                self.admin.execute(
+                    """
+                    UPDATE public.catalog_categories SET name = 'Stale', revision = revision
+                    WHERE tenant_id = %s AND id = %s
+                    """,
+                    (self.tenant_a, self.category_a),
+                )
+
+        with self.admin.transaction():
+            self._set_context(self.admin, self.tenant_a, self.user_a)
+            self.admin.execute(
+                """
+                UPDATE public.catalog_categories
+                SET is_archived = true, revision = revision + 1
+                WHERE tenant_id = %s AND id = %s AND revision = 1
+                """,
+                (self.tenant_a, self.category_a),
+            )
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT revision, operation, name, is_archived "
+                "FROM public.catalog_category_revisions "
+                "WHERE tenant_id = %s AND category_id = %s ORDER BY revision",
+                (self.tenant_a, self.category_a),
+            ).fetchall(),
+            [(1, "created", "Synthetic A", False), (2, "archived", "Synthetic A", True)],
+        )
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT count(*) FROM public.audit_events WHERE tenant_id = %s "
+                "AND subject_id = %s AND event_type IN "
+                "('catalog.category.created', 'catalog.category.archived')",
+                (self.tenant_a, self.category_a),
+            ).fetchone()[0],
+            2,
+        )
+        with self.assertRaises(ObjectNotInPrerequisiteState):
+            with self.admin.transaction():
+                self.admin.execute(
+                    "DELETE FROM public.catalog_categories WHERE tenant_id = %s AND id = %s",
+                    (self.tenant_a, self.category_a),
+                )
+
     def test_app_role_reads_only_member_tenant_and_cannot_write(self) -> None:
         with self.app.transaction():
             self._set_context(self.app, self.tenant_a, self.user_a)
@@ -218,6 +291,14 @@ class CatalogDatabaseContracts(unittest.TestCase):
                 "SELECT id FROM public.catalog_products ORDER BY id"
             ).fetchall()
             self.assertEqual([row[0] for row in products], [self.product_a])
+            categories = self.app.execute(
+                "SELECT id FROM public.catalog_categories ORDER BY id"
+            ).fetchall()
+            self.assertEqual([row[0] for row in categories], [self.category_a])
+            category_revisions = self.app.execute(
+                "SELECT category_id FROM public.catalog_category_revisions ORDER BY category_id"
+            ).fetchall()
+            self.assertEqual([row[0] for row in category_revisions], [self.category_a])
             self.assertEqual(
                 self.app.execute(
                     "SELECT code FROM public.catalog_units WHERE code = 'EA'"
@@ -234,6 +315,15 @@ class CatalogDatabaseContracts(unittest.TestCase):
                         INSERT INTO public.catalog_products
                             (tenant_id, name, base_unit_code)
                         VALUES (%s, 'Denied', 'EA')
+                        """,
+                        (self.tenant_a,),
+                    )
+            with self.assertRaises(InsufficientPrivilege):
+                with self.app.transaction():
+                    self.app.execute(
+                        """
+                        INSERT INTO public.catalog_categories (tenant_id, name)
+                        VALUES (%s, 'Denied category')
                         """,
                         (self.tenant_a,),
                     )

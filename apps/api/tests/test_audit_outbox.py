@@ -11,6 +11,7 @@ import psycopg
 from sima.audit import append_audit_outbox
 from sima.config import Settings
 from sima.outbox import OutboxWorkerStore
+from sima.worker import OutboxDispatcher, OutboxHandlerError
 from sima.sessions import SessionStore
 
 
@@ -63,6 +64,21 @@ class AuditOutboxTests(unittest.TestCase):
             )
             admin.execute(
                 "GRANT SELECT, INSERT ON sima_cp008_test_effects TO sima_app"
+            )
+            admin.execute(
+                """
+                CREATE POLICY sima_cp008_test_effects_worker
+                ON sima_cp008_test_effects TO sima_worker
+                USING (
+                    tenant_id = NULLIF(current_setting('sima.tenant_id', true), '')::uuid
+                )
+                WITH CHECK (
+                    tenant_id = NULLIF(current_setting('sima.tenant_id', true), '')::uuid
+                )
+                """
+            )
+            admin.execute(
+                "GRANT SELECT, UPDATE ON sima_cp008_test_effects TO sima_worker"
             )
 
     @classmethod
@@ -353,6 +369,170 @@ class AuditOutboxTests(unittest.TestCase):
                 (receipt.outbox_event_id,),
             ).fetchone(),
             ("delivered", 2, 100, None),
+        )
+
+    def _worker_connection(self) -> psycopg.Connection:
+        return psycopg.connect(WORKER_URL)
+
+    def _apply_synthetic_effect(
+        self, connection: psycopg.Connection, event
+    ) -> None:
+        if event.subject_type != "test_effect":
+            raise OutboxHandlerError("unsupported_subject")
+        connection.execute(
+            "SELECT set_config('sima.tenant_id', %s, true)",
+            (str(event.tenant_id),),
+        )
+        row = connection.execute(
+            "UPDATE sima_cp008_test_effects SET value = 'handled' "
+            "WHERE id = %s AND tenant_id = %s RETURNING id",
+            (event.subject_id, event.tenant_id),
+        ).fetchone()
+        if row is None:
+            raise OutboxHandlerError("subject_not_found")
+
+    def test_dispatcher_connects_synthetic_command_retry_and_inbox_replay(self) -> None:
+        effect_id, event_key, request_id = uuid4(), uuid4(), uuid4()
+        with self.sessions.tenant_transaction(
+            self.session_token, str(self.tenant_a)
+        ) as (connection, _context):
+            connection.execute(
+                "INSERT INTO sima_cp008_test_effects (id, tenant_id, user_id, value) "
+                "VALUES (%s, %s, %s, %s)",
+                (effect_id, self.tenant_a, self.user_a, "created"),
+            )
+            receipt = append_audit_outbox(
+                connection,
+                event_key=event_key,
+                request_id=request_id,
+                event_type="test.effect.recorded",
+                subject_type="test_effect",
+                subject_id=effect_id,
+                legal_entity_id=self.entity_a,
+            )
+
+        attempts: list[str] = []
+
+        def crash_after_effect(connection, event) -> None:
+            attempts.append("crash")
+            self._apply_synthetic_effect(connection, event)
+            raise RuntimeError("synthetic failure details must not be persisted")
+
+        crashing = OutboxDispatcher(
+            {"test.effect.recorded": crash_after_effect},
+            consumer_name="synthetic.effect-handler",
+            retry_delay_seconds=0,
+        )
+        failed = crashing.run_once(self._worker_connection)
+        self.assertEqual(
+            (failed.claimed, failed.completed, failed.failed, failed.lease_lost),
+            (1, 0, 1, 0),
+        )
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT status, last_error_code FROM outbox_events WHERE id = %s",
+                (receipt.outbox_event_id,),
+            ).fetchone(),
+            ("pending", "handler_failed"),
+        )
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT value FROM sima_cp008_test_effects WHERE id = %s",
+                (effect_id,),
+            ).fetchone()[0],
+            "created",
+        )
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT count(*) FROM inbox_events WHERE outbox_event_id = %s",
+                (receipt.outbox_event_id,),
+            ).fetchone()[0],
+            0,
+        )
+
+        def handle(connection, event) -> None:
+            attempts.append("handled")
+            self._apply_synthetic_effect(connection, event)
+
+        dispatcher = OutboxDispatcher(
+            {"test.effect.recorded": handle},
+            consumer_name="synthetic.effect-handler",
+            retry_delay_seconds=0,
+        )
+        delivered = dispatcher.run_once(self._worker_connection)
+        self.assertEqual((delivered.claimed, delivered.completed, delivered.failed), (1, 1, 0))
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT status, progress_percent FROM outbox_events WHERE id = %s",
+                (receipt.outbox_event_id,),
+            ).fetchone(),
+            ("delivered", 100),
+        )
+
+        # Simulate an at-least-once queue replay against the same durable inbox key.
+        self.admin.execute(
+            "UPDATE outbox_events SET status = 'pending', attempt_count = 0, "
+            "progress_percent = 0, available_at = now(), delivered_at = NULL, "
+            "last_error_code = NULL WHERE id = %s",
+            (receipt.outbox_event_id,),
+        )
+        self.admin.commit()
+        replay = dispatcher.run_once(self._worker_connection)
+        self.assertEqual(
+            (replay.claimed, replay.completed, replay.deduplicated, replay.failed),
+            (1, 1, 1, 0),
+        )
+        self.assertEqual(attempts, ["crash", "handled"])
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT count(*), min(value) FROM sima_cp008_test_effects WHERE id = %s",
+                (effect_id,),
+            ).fetchone(),
+            (1, "handled"),
+        )
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT count(*) FROM inbox_events WHERE outbox_event_id = %s",
+                (receipt.outbox_event_id,),
+            ).fetchone()[0],
+            1,
+        )
+
+    def test_dispatch_handler_cannot_mutate_another_tenant_effect(self) -> None:
+        effect_id = uuid4()
+        with self.sessions.tenant_transaction(
+            self.session_token, str(self.tenant_a)
+        ) as (connection, _context):
+            connection.execute(
+                "INSERT INTO sima_cp008_test_effects (id, tenant_id, user_id, value) "
+                "VALUES (%s, %s, %s, %s)",
+                (effect_id, self.tenant_a, self.user_a, "tenant-a"),
+            )
+        foreign_event = self._append(
+            tenant_id=self.tenant_b,
+            legal_entity_id=self.entity_b,
+            subject_id=effect_id,
+        )
+        dispatcher = OutboxDispatcher(
+            {"test.effect.recorded": self._apply_synthetic_effect},
+            consumer_name="synthetic.effect-handler",
+            retry_delay_seconds=0,
+        )
+        result = dispatcher.run_once(self._worker_connection)
+        self.assertEqual((result.claimed, result.completed, result.failed), (1, 0, 1))
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT value FROM sima_cp008_test_effects WHERE id = %s",
+                (effect_id,),
+            ).fetchone()[0],
+            "tenant-a",
+        )
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT status, last_error_code FROM outbox_events WHERE id = %s",
+                (foreign_event.outbox_event_id,),
+            ).fetchone(),
+            ("pending", "subject_not_found"),
         )
 
     def test_max_attempts_dead_letter_and_migrator_only_retry(self) -> None:

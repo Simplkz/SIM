@@ -25,7 +25,7 @@ services:
     environment:
       SIMA_ENV: ${SIMA_ENV:-development}
       SIMA_LOG_LEVEL: ${SIMA_LOG_LEVEL:-INFO}
-      SIMA_DATABASE_URL: ${SIMA_DATABASE_URL:-postgresql+psycopg://sima_app:sima_local_app_only_change_me@db:5432/sima}
+      SIMA_DATABASE_URL: ${SIMA_DATABASE_URL:-postgresql+psycopg://sima_app:${SIMA_LOCAL_APP_PASSWORD:-sima_local_app_only_change_me}@db:5432/sima}
     depends_on:
       db:
         condition: service_healthy
@@ -46,7 +46,7 @@ services:
     entrypoint: ["alembic"]
     command: ["upgrade", "head"]
     environment:
-      SIMA_MIGRATION_DATABASE_URL: ${SIMA_MIGRATION_DATABASE_URL:-postgresql+psycopg://sima_migrator:sima_local_migrator_only_change_me@db:5432/sima}
+      SIMA_MIGRATION_DATABASE_URL: ${SIMA_MIGRATION_DATABASE_URL:-postgresql+psycopg://sima_migrator:${SIMA_LOCAL_MIGRATOR_PASSWORD:-sima_local_migrator_only_change_me}@db:5432/sima}
     depends_on:
       db:
         condition: service_healthy

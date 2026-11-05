@@ -70,6 +70,7 @@ jobs:
           docker compose config --quiet
           docker compose config --format json | python -c 'import json,sys; services=json.load(sys.stdin)["services"]; bindings=[binding for service in services.values() for binding in service.get("ports", [])]; assert bindings and all(item.get("host_ip") == "127.0.0.1" for item in bindings), bindings'
           docker compose up --build --detach
+          docker compose exec db sh /docker-entrypoint-initdb.d/01-create-roles.sh
           docker compose --profile migration run --rm migrate upgrade head
           docker compose --profile migration run --rm migrate downgrade base
           docker compose --profile migration run --rm migrate upgrade head

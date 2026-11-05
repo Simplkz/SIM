@@ -44,7 +44,6 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"],
                                 name="fk_legal_entities_tenant", ondelete="CASCADE"),
     )
-    op.create_index("ix_legal_entities_tenant_id", "legal_entities", ["tenant_id", "id"])
     op.create_table(
         "memberships",
         sa.Column("tenant_id", sa.Uuid(as_uuid=True), nullable=False),
@@ -84,7 +83,6 @@ def downgrade() -> None:
     op.drop_table("membership_legal_entity_scopes")
     op.drop_index("ix_memberships_user_id", table_name="memberships")
     op.drop_table("memberships")
-    op.drop_index("ix_legal_entities_tenant_id", table_name="legal_entities")
     op.drop_table("legal_entities")
     op.drop_table("tenants")
     op.drop_table("users")

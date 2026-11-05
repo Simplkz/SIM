@@ -18,7 +18,7 @@ Configuration comes from `.env` or process variables. Copy the root `.env.exampl
 
 `GET /health/live` reports process liveness only. `GET /health/ready` returns 503 when no database URL is configured or TCP connection to its host/port fails. On success it reports only `database_tcp: reachable`; a TCP socket does not prove credentials, database name, schema or migration readiness. Responses receive a server-generated request ID and defensive API headers. TLS/HSTS and authentication are not implemented here.
 
-This is a development scaffold, not a production deployment artifact. OIDC, authenticated SQL queries, migrations, tenant isolation and persistent audit remain later CP tasks. See the [implementation status](../../docs/implementation-status.md).
+This is a development scaffold, not a production deployment artifact. CP-005 includes the initial Alembic identity schema and synthetic relational tests; OIDC is CP-006, tenant-scoped authorization/RLS is CP-007, and persistent audit/outbox is CP-008. See the [implementation status](../../docs/implementation-status.md).
 
 ## Local development
 
@@ -28,11 +28,12 @@ On Windows PowerShell, from the repository root:
 Copy-Item .env.example .env
 docker compose config --quiet
 docker compose up --build --detach
+docker compose --profile migration run --rm migrate upgrade head
 Invoke-WebRequest http://127.0.0.1:8000/health/ready
 docker compose down
 ```
 
-Compose binds the API and database ports to loopback only and stores local PostgreSQL data in the named `sima-postgres-data` volume. Plain `docker compose down` keeps the volume. Do not run `docker compose down --volumes` unless you intentionally want to erase local development data. The default password is a synthetic local-only value; do not reuse it outside this stack. This stack has no migrations yet.
+Compose binds the API and database ports to loopback only and stores local PostgreSQL data in the named `sima-postgres-data` volume. Plain `docker compose down` keeps the volume. Do not run `docker compose down --volumes` unless you intentionally want to erase local development data. The default password is a synthetic local-only value; do not reuse it outside this stack. Alembic migration `0001_tenant_identity` creates the synthetic-development identity schema. Migration and app database roles are separate; the app role intentionally has no table grants until CP-007. Do not run `docker compose down --volumes` unless you intend to erase the named local volume.
 
 
-CP-005 dependencies are pinned in pyproject.toml and uv.lock, and requirements.txt is generated from that lock with hashes. Alembic applies the identity schema. GitHub Actions checks upgrade, downgrade-to-base, and re-upgrade on an ephemeral PostgreSQL 16 database, then runs synthetic contract tests in a transaction with rollback cleanup. The final strict-lock CI result is pending.
+CP-005 dependencies are pinned in pyproject.toml and uv.lock, and requirements.txt is generated from that lock with hashes. Alembic applies the identity schema. GitHub Actions checks upgrade, downgrade-to-base, and re-upgrade on an ephemeral PostgreSQL 16 database, then runs synthetic contract tests in a transaction with rollback cleanup. Strict committed-lock GitHub Actions run 42041397536 passed on head `5000fc9208c35fc3753d1932e7bc47bf5e369a8a`: 20/20 tests, lock/export comparison, ephemeral PostgreSQL Compose smoke, migration upgrade/downgrade/re-upgrade, and TCP readiness. Local Windows Compose was not run.

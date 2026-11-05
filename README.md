@@ -16,6 +16,7 @@
 - `docs/domain/catalog-supplier-contracts.md` — проект контракта каталога/поставщиков и tenant/legal entity isolation; это ещё не схема или API.
 - `docs/migration/costpilot-reuse-map.md` — что можно изучить для выборочного переноса из legacy.
 - `docs/implementation-status.md` и `tasks/README.md` — статус и CP-этапы.
+- `docs/decisions/OWNER-CP-G0-CHECKLIST.md` — вопросы и материалы владельцу для CP-001–003, G0 и CP-005.
 
 ## Python runtime и проверки
 

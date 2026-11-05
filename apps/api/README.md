@@ -7,11 +7,11 @@ This is a minimal FastAPI process. It exposes only `GET /health/live`, which con
 - Python: `3.14.10` from `.python-version`
 - FastAPI: `0.161.1`
 - Uvicorn: `0.54.0`
-- Transitive lock: `uv.lock` (uv `0.13.7`)
+- Transitive lock: `uv.lock`, generated with uv `0.13.7`
 - `requirements.txt` is a hash-pinned export from `uv.lock`; CI regenerates it and rejects drift.
 
 ## Checks
 
-The GitHub Actions workflow `.github/workflows/sima-api.yml` runs `uv lock --check`, installs only the locked environment, compares the generated requirements export, and runs the standard-library ASGI tests. No client documents, organizations or financial values are used.
+GitHub Actions `.github/workflows/sima-api.yml` runs `uv lock --check`, installs only the locked environment, compares the generated requirements export, and runs the standard-library ASGI tests. The destination repository import passed at [run 42006671690](https://github.com/Simplkz/SIMA/actions/runs/42006671690): **2/2 tests**. No client documents, organizations or financial values are used.
 
-The source CostPilot branch passed the same lock verification and both ASGI tests before this repository snapshot. The destination-repository run is recorded in `../..` `docs/implementation-status.md`. This is a development scaffold, not a production deployment artifact.
+This is a development scaffold, not a production deployment artifact. See the [implementation status](../../docs/implementation-status.md).

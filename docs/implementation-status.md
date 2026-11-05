@@ -17,7 +17,7 @@
 - CostPilot остаётся отдельным legacy-источником возможного выборочного повторного использования; схема и данные не переносились.
 
 ## Реализовано
-- Минимальный FastAPI сервис `apps/api` с единственным `GET /health/live`. Endpoint проверяет только liveness процесса; БД, Auth, tenant-контекст и бизнес-операции отсутствуют.
+- FastAPI-каркас `apps/api`: liveness, readiness (пока всегда 503, так как DB connectivity probe не реализован), валидируемые env settings, серверный request ID и защитные HTTP-заголовки. БД, Auth, tenant-контекст, audit и бизнес-операции отсутствуют.
 - Python runtime закреплён на 3.14.10; FastAPI 0.161.1 и Uvicorn 0.54.0 зафиксированы напрямую.
 - `uv.lock` содержит транзитивные версии и artifact hashes; `requirements.txt` — сгенерированный hash-pinned export.
 - GitHub Actions содержит read-only lock/API workflow.

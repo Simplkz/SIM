@@ -15,7 +15,8 @@ SIMA развивается отдельно от CostPilot. Blueprint нахо�
 | CP-008 | Постоянный аудит и outbox | Dispatcher/handler contract и synthetic event flow реализованы; CI PASS (run 42066982373); production этап не завершён | Append-only audit + transactional outbox; one-shot dispatcher; тесты commit/rollback, handler retry, inbox replay без дубля, отказ неизвестной версии события и межтенантный отказ; 47/47 tests. Нужны постоянный worker/scheduler, настоящие domain tables/handlers/API, одобренный admin retry и threat/retention review |
 | G1 | Проверка основы | Технический recheck PASS в synthetic scope; полный sign-off открыт | Run 42066982373: 47/47, включая CP-006/007 и CP-008 dispatcher/version/replay/isolation contracts. Не является внешним security review или снятием G0; реальные данные/пилот остаются заблокированы |
 | CP-009 | Веб-каркас | Реализован; GitHub Actions PASS (run 42072296247) | Web commit `68ad70df879746ab44c075758df01d7ee7afabb5`; pinned npm CI, TypeScript PASS, Playwright 4/4 PASS, Next 15.5.28 production build PASS. UI-only synthetic tenant switching/empty catalog; OIDC/API/domain forms absent; draft PR #5 |
-| CP-010–020 | Каталог, импорт, расчёты, закупки | Не реализовано в SIMA | Сверить требования с legacy; переносить только по согласованным контрактам |
+| CP-010 | Каталог и единицы измерения | Read baseline реализован; GitHub CI PASS (run 42084751141, 60/60) | `0005_catalog`, tenant RLS/composite FKs, controlled UOM, typed attributes, exact packages, product-level GTIN, immutable product/category revisions and audit. Writes stay denied until CP-007 role/action matrix; draft PR #6 |
+| CP-011–020 | Поставщики, импорт, расчёты и закупки | Не реализовано в SIMA | Продолжать по зависимостям blueprint и после CP-010/G2/G3 gates |
 | CP-021–025 | Эксплуатация и платный пилот | Не подтверждено | Коммерческие, юридические, backup/restore, безопасность и пилотная приёмка |
 | CP-026–030 | Запасы, продажи, интеграции, аналитика | Не реализовано | Нужны источники данных, методы, tenant/legal boundaries и интеграционные решения |
 | CP-031–033 | AI и автоматизация | Отложено | Не запускать без отдельной политики данных, риска, лимитов и ручного контроля |
@@ -25,3 +26,10 @@ SIMA развивается отдельно от CostPilot. Blueprint нахо�
 [GitHub Actions run 42072296247](https://github.com/Simplkz/SIMA/actions/runs/42072296247) passed on web code commit `68ad70df879746ab44c075758df01d7ee7afabb5`: TypeScript, 4/4 Playwright browser contracts, and Next.js production build. The browser run checks only synthetic interface state; it is not a real login, tenant authorization test, API integration test, or hosted Preview.
 
 Draft PR: [#5](https://github.com/Simplkz/SIMA/pull/5), branch `codex/sima-cp009-web-shell-20261105`. No merge, main update, staging, production, or public deployment.
+## CP-010 implementation status
+
+Owner confirmed the catalog recommendations on 2026-11-05. Branch `codex/sima-cp010-catalog-contract-20261105`, draft [PR #6](https://github.com/Simplkz/SIMA/pull/6), is synthetic-only and remains unmerged.
+
+API [run 42084751141](https://github.com/Simplkz/SIMA/actions/runs/42084751141) passed pinned lock/export checks, loopback-only Compose, ephemeral PostgreSQL, migration upgrade/downgrade/re-upgrade, readiness and **60/60 unit/API/SQL tests**. Web [run 42084751170](https://github.com/Simplkz/SIMA/actions/runs/42084751170) passed TypeScript, Playwright 4/4 and production build for the CP-009 shell. No hosted Preview is implied.
+
+Products and categories have append-only revisions/audit; tenant membership and RLS are tested. Owner confirmed the strict CP-007 read-only matrix on 2026-11-05: verified members read only their tenant catalog; writes remain denied for everyone, and no roles are added. The package/attribute revision design is documented in `docs/domain/CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md`; grants, packaging archive, attribute schema evolution, CRUD/UI and imports remain future work. Local Windows tests were not run. Full G0 remains NOT PASSED; no real data, staging or production.

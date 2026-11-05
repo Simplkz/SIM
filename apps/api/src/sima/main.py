@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from sima.auth_api import install_auth_routes
+from sima.catalog_api import install_catalog_routes
 from sima.config import Settings
 from sima.database_probe import database_tcp_reachable
 from sima.middleware import SecurityHeadersMiddleware
@@ -35,6 +36,7 @@ def create_app(
         SessionStore(active_settings) if active_settings.database_url is not None else None
     )
     install_auth_routes(app, active_settings, verifier, sessions)
+    install_catalog_routes(app, active_settings, sessions)
 
     @app.get("/health/live", include_in_schema=False)
     async def liveness() -> dict[str, str]:

@@ -7,6 +7,8 @@ on:
       - "sima"
     paths:
       - "apps/api/**"
+      - "compose.yaml"
+      - ".env.example"
       - ".github/workflows/sima-api.yml"
   pull_request:
     paths:
@@ -43,3 +45,23 @@ jobs:
           uv export --locked --format requirements.txt --no-emit-project --output-file requirements.txt
           git diff --exit-code -- requirements.txt
           uv run --locked --no-sync python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Verify loopback-only Compose stack
+        env:
+          SIMA_LOCAL_DB_PASSWORD: sima_ci_synthetic_only
+          SIMA_LOCAL_DB_PORT: "55432"
+          SIMA_API_PORT: "8000"
+        run: |
+          set -eu
+          trap 'docker compose down --volumes --remove-orphans' EXIT
+          docker compose config --quiet
+          docker compose up --build --detach
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health/ready; then
+              echo
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose ps
+          docker compose logs api db
+          exit 1

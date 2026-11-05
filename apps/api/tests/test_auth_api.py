@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from sima.config import Settings
 from sima.main import create_app
 from sima.oidc import OIDCVerifier
-from sima.sessions import SessionStore, TenantNotFound
+from sima.sessions import OIDCReplay, SessionStore, TenantNotFound
 from test_oidc import StaticJwks, _b64url_integer
 
 
@@ -134,6 +134,15 @@ class AuthSessionApiTests(unittest.TestCase):
             oidc_jwks_url=f"{self.issuer}/jwks",
         )
         self.sessions = SessionStore(self.settings)
+        self.issue_errors: list[str] = []
+        original_issue = self.sessions.issue
+        def record_issue_error(*args, **kwargs):
+            try:
+                return original_issue(*args, **kwargs)
+            except OIDCReplay as exc:
+                self.issue_errors.append(str(exc))
+                raise
+        self.sessions.issue = record_issue_error
         self.app = create_app(
             self.settings,
             oidc_verifier=OIDCVerifier(self.settings, StaticJwks(self.jwk)),
@@ -233,7 +242,7 @@ class AuthSessionApiTests(unittest.TestCase):
         self.assertEqual(OIDCVerifier(self.settings, StaticJwks(self.jwk)).verify(accepted_token).nonce, nonce)
         accepted = self._exchange(state, nonce, challenge_cookie, accepted_token)
         start = response_start(accepted)
-        self.assertEqual(start["status"], 200, response_body(accepted).decode("utf-8"))
+        self.assertEqual(start["status"], 200, response_body(accepted).decode("utf-8") + repr(self.issue_errors))
         response_headers = dict(start["headers"])
         self.assertEqual(response_headers[b"cache-control"], b"no-store")
         session_cookie = response_headers[b"set-cookie"].decode("ascii").split(";", 1)[0]

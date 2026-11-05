@@ -65,7 +65,7 @@
 5. Упаковка хранит строго положительное конечное NUMERIC количество базовых единиц товара. Поставщицкие MOQ/цены остаются CP-011.
 6. GTIN необязателен, поддерживает длины 8/12/13/14 с checksum и уникален внутри tenant; конфликт требует ручного разрешения, merge отсутствует.
 7. Ревизии продукта и категории неизменяемы, архив предпочтительнее удаления. Retention/deletion срок остаётся открытым по CP-002.
-8. Новые роли не добавляются. Поскольку текущая schema не содержит role/action matrix, tenant member сейчас не может менять каталог; API mutation возвращает 403 и sima_app остаётся SELECT-only.
+8. Новые роли не добавляются. Владелец подтвердил строгую CP-007 матрицу read-only 2026-11-05: только verified member читает свой tenant; все записи запрещены, API mutation возвращает 403 и sima_app остаётся SELECT-only.
 
 ## Реализованные контрактные проверки
 
@@ -80,3 +80,8 @@
 Не проверяются импорт и ручное сопоставление неизвестных строк, снимки документов (в SIMA ещё нет этих доменных таблиц/API), package-level GTIN, сохранение исторического состояния дочерних пакетов/атрибутов при будущих CRUD-изменениях, реальный OIDC flow или каталог UI. Эти возможности не объявляются реализованными.
 
 GitHub Actions API [run 42084751141](https://github.com/Simplkz/SIMA/actions/runs/42084751141) passed migration upgrade/downgrade/re-upgrade and **60/60 tests**; Web [run 42084751170](https://github.com/Simplkz/SIMA/actions/runs/42084751170) passed TypeScript, Playwright 4/4 and production build for the unchanged CP-009 shell. Local Windows tests and hosted Preview were not run. Full G0 remains NOT PASSED; real data, pilot, staging and production remain blocked.
+
+
+## Подтверждённая матрица доступа и следующий дизайн
+
+Владелец подтвердил строгую read-only матрицу CP-007 2026-11-05. Проект будущих записей и ревизий упаковок/характеристик, включая открытые решения перед миграцией и API, находится в [CP-007/010 permission & revision design](CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md). Здесь не открываются права на запись.

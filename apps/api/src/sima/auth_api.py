@@ -46,7 +46,7 @@ def install_auth_routes(
         payload: IdentityTokenExchange,
         response: Response,
         request: Request,
-    ) -> dict[str, str]:
+    ) -> dict[str, bool]:
         if verifier is None or sessions is None:
             raise HTTPException(status_code=503, detail="authentication_not_configured")
         try:

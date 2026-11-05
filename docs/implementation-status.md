@@ -46,10 +46,10 @@
 - CP-003: направление архитектуры принято; владелец взял техническую ответственность/координацию. Provider quote, размещение, стоимость/SLA и backup/RPO/RTO не подтверждены; backup-контакт ещё не определён.
 - Полный G0 для пилота/реальных данных не пройден. Действует ограниченное owner-разрешение на synthetic-only разработку; не подключать реальных клиентов, hosted pilot, staging/production или внешнюю AI-обработку.
 - Технические defaults CP-005 приняты для реализации, но юридическая валидация реквизитов и retention остаётся открытой.
-- CP-004 частичный: compose/local database, настоящая readiness probe, гарантированный запуск актуального CI, web workflow и инструкция запуска нового разработчика ещё не подтверждены.
+- CP-004 частичный: добавлены pinned Dockerfiles, loopback-only Compose с PostgreSQL, bounded TCP readiness, PowerShell quickstart и CI Compose smoke test. Ни локальный запуск, ни текущий PR-CI ещё не подтверждены; readiness пока не проверяет аутентифицированный SQL или миграции.
 - База данных, миграции, Auth/OIDC, tenant context, RLS/isolation, persistent audit/outbox, worker и пользовательские API-операции не реализованы.
 - Legacy-файлы не удалялись; CostPilot не объединён с SIMA.
 
 ## Следующий шаг по плану
 
-Завершить CP-004, получив успешный GitHub Actions результат на текущем snapshot и воспроизводимую локальную среду только после согласованного решения о runtime/provider. Затем выполнить CP-005: базовые миграции tenants/users/legal_entities/memberships и audit foundation, composite tenant-scoped references, отдельные migration/app roles и синтетические A/B contract tests. После CP-005 — CP-006 auth/OIDC; CP-007 изоляция и права; CP-008 persistent audit/outbox; контроль G1 до любых реальных файлов. Полный G0 остаётся NOT PASSED.
+Завершить CP-004 после успешного PR GitHub Actions run на текущем snapshot и фактического Windows Compose smoke. TCP readiness не заменяет SQL credentials/schema checks; этот следующий уровень добавляется вместе с CP-005 migrations. Затем выполнить CP-005: базовые миграции tenants/users/legal_entities/memberships и audit foundation, composite tenant-scoped references, отдельные migration/app roles и синтетические A/B contract tests. После CP-005 — CP-006 auth/OIDC; CP-007 изоляция и права; CP-008 persistent audit/outbox; контроль G1 до любых реальных файлов. Полный G0 остаётся NOT PASSED.

@@ -80,3 +80,8 @@ For writes, use explicit schemas, server-side validation, idempotency keys for i
 10. Exact authentication subject and membership model after CP-001–003/G0.
 
 This proposal does not define tax, FX, landed-cost, available-stock or replenishment formulas. It does not modify legacy schema or create tables.
+
+
+## Рекомендуемые значения по умолчанию для обсуждения (не утверждены)
+
+Пакет CP-001–003/G0 рекомендует: общие для tenant товары со стабильными UUID; внутренний код необязателен и уникален в tenant; общий справочник поставщиков с условиями предложений в контексте legal entity; общие склады tenant с раздельным учётом остатков по legal entity; проверку tenant на сервере, RLS и composite foreign keys; ручное сопоставление неизвестных импортных строк; неизменяемые исходные snapshots документов. Это предложения, а не правила схемы. Подтвердить их до CP-005. См. [пакет решений](../decisions/CP-001-003-G0-review.md).

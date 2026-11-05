@@ -40,4 +40,4 @@ GitHub Actions [run 42006671690: PASS](https://github.com/Simplkz/SIMA/actions/r
 - CI/Preview не означает production readiness. Legacy-файлы не удалялись.
 
 ## Следующий этап
-Получить PASS destination GitHub Actions. Затем закрывать CP-001–003/G0 и согласовывать доменные контракты прежде чем добавлять API или БД. Не менять CostPilot, staging или production.
+Пакет решений CP-001–003/G0 подготовлен в `docs/decisions/CP-001-003-G0-review.md` по чеклисту технического задания. Он содержит рекомендуемый R1, data/security gate, target architecture и catalog/tenant/legal entity defaults. Ожидаются owner/expert sign-offs; G0 остаётся BLOCKED. До прохождения G0 и отдельного подтверждения CP-005 не добавлять доменную схему или API.

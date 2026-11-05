@@ -6,13 +6,14 @@
 
 ## Result
 
-**Technical security-baseline recheck: PASS within the tested synthetic scope.** GitHub Actions [run 42065526859](https://github.com/Simplkz/SIMA/actions/runs/42065526859) passed on code commit `18fa65dae2acc3834cff2bff986257dcbfa7118a`: dependency lock/export check, loopback-only Compose, ephemeral PostgreSQL, Alembic upgrade/downgrade/re-upgrade, readiness, and **46/46 tests**.
+**Technical security-baseline recheck: PASS within the tested synthetic scope.** GitHub Actions [run 42066982373](https://github.com/Simplkz/SIMA/actions/runs/42066982373) passed on code commit `9c3ad75916e6f57b14c5fc6874c4fd137e1ab165`: dependency lock/export check, loopback-only Compose, ephemeral PostgreSQL, Alembic upgrade/downgrade/re-upgrade, readiness, and **47/47 tests**.
 
 The CP-008 integration tests verify:
 - synthetic domain insert and audit/outbox append in one tenant-bound transaction;
 - handler failure after a synthetic row update rolls back the row update and inbox key, then a retry succeeds;
 - replay of the same durable inbox key completes without re-running the handler or duplicating the effect;
-- a tenant B event referencing a tenant A fixture cannot update tenant A's row; the attempt is recorded with a safe error code;
+- an event from tenant B cannot update a tenant A fixture; the attempt is recorded with a safe error code;
+- an event version without an exact registered handler is rejected without invoking the older version's handler;
 - no exception text or event payload is written by the dispatcher error contract.
 
 The dispatcher is one-shot and the handler is synthetic test code. This run does not verify a scheduled worker process, real business-domain handler/API, a selected OIDC provider, or hosted operations.

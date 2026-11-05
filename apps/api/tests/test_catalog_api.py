@@ -34,6 +34,8 @@ class _Connection:
         self.statements.append((query, parameters))
         if "FROM public.catalog_units" in query:
             return _Cursor([("EA", "count", "штука", "шт.")])
+        if "FROM public.catalog_categories" in query:
+            return _Cursor([("00000000-0000-4000-8000-000000000020", "Synthetic category", False, 1)])
         return _Cursor([])
 
 
@@ -124,6 +126,19 @@ class CatalogApiTests(unittest.TestCase):
         self.assertEqual(_status(unavailable_tenant), 404)
         self.assertEqual(_status(allowed), 200)
         self.assertEqual(_body(allowed)["units"][0]["code"], "EA")
+
+    def test_category_read_includes_current_revision(self) -> None:
+        response = asyncio.run(_request(self.app, "/v1/catalog/categories"))
+        self.assertEqual(_status(response), 200)
+        self.assertEqual(
+            _body(response)["categories"],
+            [{
+                "id": "00000000-0000-4000-8000-000000000020",
+                "name": "Synthetic category",
+                "archived": False,
+                "revision": 1,
+            }],
+        )
 
     def test_product_read_uses_verified_header_tenant_not_query_input(self) -> None:
         response = asyncio.run(

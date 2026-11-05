@@ -21,7 +21,7 @@
 
 Runtime закреплён: Python `3.14.10`, FastAPI `0.161.1`, Uvicorn `0.54.0`, uv `0.13.7`. `apps/api/uv.lock` фиксирует транзитивные зависимости; hash-pinned `requirements.txt` — совместимый экспорт, сверяемый CI.
 
-GitHub Actions `.github/workflows/sima-api.yml` проверяет `uv lock --check`, locked installation, совпадение export и 2 ASGI теста. Первый прогон в этой репозитории — [run 42006671690: PASS](https://github.com/Simplkz/SIMA/actions/runs/42006671690), 2/2 теста. Текущие подробности приведены в `docs/implementation-status.md`.
+GitHub Actions `.github/workflows/sima-api.yml` проверяет `uv lock --check`, locked installation, совпадение export и 2 ASGI теста. Первый прогон — [run 42006671690: PASS](https://github.com/Simplkz/SIMA/actions/runs/42006671690); повторный прогон на обновлённом snapshot — [run 42006932642: PASS](https://github.com/Simplkz/SIMA/actions/runs/42006932642). Оба выполнили lock check/export comparison и прошли **2/2 теста**. Текущие подробности приведены в `docs/implementation-status.md`.
 
 ## Границы и безопасность
 

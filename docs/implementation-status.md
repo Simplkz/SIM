@@ -26,7 +26,9 @@
 - Первая read-only попытка **42004413768: FAIL** только на сравнении пути файла в автогенерируемом заголовке; unit-тесты не запускались в этом прогоне. Ошибка исправлена, итоговый прогон выше прошёл.
 
 ## Проверка в новом репозитории
-GitHub Actions [run 42006671690: PASS](https://github.com/Simplkz/SIMA/actions/runs/42006671690) на импорте commit `bc698f5a3eae0b44246423671f000ac505c11b4a`: `uv lock --check`, `uv sync --locked`, hash-export comparison и **2/2 ASGI tests** прошли. Подтверждены GitHub-hosted Linux runner и Python 3.14.10. Это проверка API-каркаса и lock, не проверка доменной схемы или production.
+GitHub Actions [run 42006671690: PASS](https://github.com/Simplkz/SIMA/actions/runs/42006671690) на импорте commit `bc698f5a3eae0b44246423671f000ac505c11b4a`: `uv lock --check`, `uv sync --locked`, hash-export comparison и **2/2 ASGI tests** прошли.
+Повторный run [42006932642: PASS](https://github.com/Simplkz/SIMA/actions/runs/42006932642) на commit `6cbdbf35f3b5236d26ead9ac1db029ba7e950fa2` также прошёл после синхронизации API README; те же lock/export проверки и **2/2 теста** успешны.
+Оба прогона использовали GitHub-hosted Linux runner и Python 3.14.10. Это проверка API-каркаса и lock, не доменной схемы или production.
 
 ## Не завершено
 - CP-001: утвердить сегмент R1, границы, контрольные кейсы и данные для тестирования.

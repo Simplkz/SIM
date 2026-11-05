@@ -3,6 +3,8 @@
 **Status:** technical defaults were approved for contract design by the project owner’s instruction on 2026-11-05; no schema or API is implemented. Legal field/retention review remains open under CP-002.  
 **Scope:** organization catalog, legal entities, warehouses, suppliers, supplier offers, imports and historical snapshots. No migrations, API handlers or access policies are changed by this document.
 
+CP-010 narrows the approved CP-005 technical defaults into a reviewable catalog contract proposal: [CP-010 catalog proposal](CP-010-CATALOG-CONTRACT-PROPOSAL.md). That proposal separates already-approved tenant/legal-entity boundaries from catalog-specific decisions awaiting owner confirmation. Do not create CP-010 schema/API before that confirmation.
+
 ## Core ownership model
 
 Keep three boundaries explicit:

@@ -3,12 +3,16 @@ import json
 import unittest
 import uuid
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
-from sima.main import app
+from sima.config import Settings
+from sima.main import app, create_app
 
 
 async def asgi_get(
-    path: str, request_headers: list[tuple[bytes, bytes]] | None = None
+    path: str,
+    request_headers: list[tuple[bytes, bytes]] | None = None,
+    target_app: Any = app,
 ) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = []
     receive_count = 0
@@ -41,7 +45,7 @@ async def asgi_get(
         "client": ("127.0.0.1", 12345),
         "server": ("testserver", 80),
     }
-    await app(scope, receive, send)
+    await target_app(scope, receive, send)
     return messages
 
 
@@ -61,7 +65,7 @@ class LivenessTests(unittest.TestCase):
         self.assertEqual(response["status"], 200)
         self.assertEqual(json.loads(response_body(messages)), {"status": "ok"})
 
-    def test_readiness_is_not_reported_until_database_probe_exists(self) -> None:
+    def test_readiness_without_database_configuration_returns_not_ready(self) -> None:
         messages = asyncio.run(asgi_get("/health/ready"))
         response = response_start(messages)
 
@@ -69,6 +73,40 @@ class LivenessTests(unittest.TestCase):
         self.assertEqual(
             json.loads(response_body(messages)),
             {"status": "not_ready", "reason": "database_not_configured"},
+        )
+
+    def test_readiness_reports_unreachable_database_without_details(self) -> None:
+        configured_app = create_app(
+            Settings("test", "INFO", "postgresql://sima:synthetic@127.0.0.1:5432/sima")
+        )
+        with patch("sima.main.database_tcp_reachable", new_callable=AsyncMock) as probe:
+            probe.return_value = False
+            messages = asyncio.run(
+                asgi_get("/health/ready", target_app=configured_app)
+            )
+
+        response = response_start(messages)
+        self.assertEqual(response["status"], 503)
+        self.assertEqual(
+            json.loads(response_body(messages)),
+            {"status": "not_ready", "reason": "database_unreachable"},
+        )
+
+    def test_readiness_reports_tcp_reachability(self) -> None:
+        configured_app = create_app(
+            Settings("test", "INFO", "postgresql://sima:synthetic@127.0.0.1:5432/sima")
+        )
+        with patch("sima.main.database_tcp_reachable", new_callable=AsyncMock) as probe:
+            probe.return_value = True
+            messages = asyncio.run(
+                asgi_get("/health/ready", target_app=configured_app)
+            )
+
+        response = response_start(messages)
+        self.assertEqual(response["status"], 200)
+        self.assertEqual(
+            json.loads(response_body(messages)),
+            {"status": "ready", "checks": {"database_tcp": "reachable"}},
         )
 
     def test_request_id_is_server_generated_and_security_headers_are_present(self) -> None:

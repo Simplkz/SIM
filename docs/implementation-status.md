@@ -100,3 +100,11 @@ The CP-005 schema contracts verify composite tenant/legal-entity FK rejection an
 ## CP-007 catalog permission matrix decision
 
 Owner confirmed the strict read-only matrix on 2026-11-05: verified tenant members read only that tenant’s shared catalog; unauthenticated/nonmembers and cross-tenant queries are denied; all writes and worker mutations remain denied; no application roles are introduced. See `docs/domain/CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md` for the design proposal.
+
+## CP-011 — поставщики и предложения (проект контракта)
+
+- На ветке `codex/sima-cp011-supplier-offers-contract-20261106` подготовлен документ `docs/domain/CP-011-SUPPLIER-OFFER-CONTRACT-PROPOSAL.md`; контракт предложен владельцу и ещё не подтверждён.
+- Это документационный этап: схема, миграции, API, UI, права и новые роли не менялись.
+- CP-010 родительский head `c6e1cf32242c22bef00cdc3c8027cebdb6b0f272` получил подтверждённый API CI [run 42087589504](https://github.com/Simplkz/SIMA/actions/runs/42087589504): PostgreSQL/migration/contracts и **60/60 тестов**; Web CI [run 42087589487](https://github.com/Simplkz/SIMA/actions/runs/42087589487): TypeScript, Playwright **4/4**, Next.js production build. Эти проверки относятся к CP-010 parent, не к CP-011 документу.
+- Открытые решения: область карточки поставщика и её связь с legal entity; идентификаторы и хранение; нормализация внешнего SKU; ценовая база; семантика скидки, MOQ/кратности и срока поставки; Incoterms/условия оплаты; актуальность версий и матрица доступа.
+- Все записи и примеры остаются синтетическими. Полный G0 не пройден; реальные документы, клиентские данные и пилот запрещены. Реальное хранение остаётся заблокированным до CP-002 review и утверждения CP-012 file policy.

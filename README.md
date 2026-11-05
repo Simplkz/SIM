@@ -84,3 +84,7 @@ GitHub Actions [run 42072296247](https://github.com/Simplkz/SIMA/actions/runs/42
 - Web CI [run 42084751170](https://github.com/Simplkz/SIMA/actions/runs/42084751170): TypeScript passed, Playwright **4/4 passed**, Next.js production build passed. Это существующий CP-009 shell; интеграции каталога в UI нет.
 - Проверки проходили в GitHub-hosted ephemeral окружении; локальные тесты и hosted Preview не запускались. Не затронуты main, staging или production. Полный G0 остаётся **NOT PASSED**, реальные данные и пилот заблокированы.
 - Design будущих записей упаковок и характеристик без включения write доступов описан в [CP-007/010 permission & revision design](docs/domain/CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md). Назначение будущих grants, archive упаковки и правила смены схемы характеристик ещё требуют решения. После них — отдельный этап write API/UI; CP-002 правовая/retention проверка остаётся открытой.
+
+## CP-011 — Поставщики и предложения
+
+Подготовлен проект доменного контракта в [CP-011 proposal](docs/domain/CP-011-SUPPLIER-OFFER-CONTRACT-PROPOSAL.md) на отдельной feature-ветке. Это документация для решения владельца, не реализация: миграции, API, UI и write grants не добавлены. Предложены tenant-scoped карточка поставщика, явная связь с legal entity, ручное сопоставление внешнего SKU и неизменяемые версии предложений с сохранением валюты и ценовой базы. Точные правила SKU, MOQ, скидок, срока поставки и доступа оставлены для подтверждения. Режим остаётся synthetic-only; G0 не пройден.

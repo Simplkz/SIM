@@ -4,11 +4,14 @@ services:
     environment:
       POSTGRES_DB: sima
       POSTGRES_USER: sima
-      POSTGRES_PASSWORD: ${SIMA_LOCAL_DB_PASSWORD:-sima_local_only_change_me}
+      POSTGRES_PASSWORD: ${SIMA_LOCAL_BOOTSTRAP_PASSWORD:-sima_local_bootstrap_only_change_me}
+      SIMA_LOCAL_MIGRATOR_PASSWORD: ${SIMA_LOCAL_MIGRATOR_PASSWORD:-sima_local_migrator_only_change_me}
+      SIMA_LOCAL_APP_PASSWORD: ${SIMA_LOCAL_APP_PASSWORD:-sima_local_app_only_change_me}
     ports:
       - "127.0.0.1:${SIMA_LOCAL_DB_PORT:-55432}:5432"
     volumes:
       - sima-postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U sima -d sima"]
       interval: 5s
@@ -22,7 +25,7 @@ services:
     environment:
       SIMA_ENV: ${SIMA_ENV:-development}
       SIMA_LOG_LEVEL: ${SIMA_LOG_LEVEL:-INFO}
-      SIMA_DATABASE_URL: ${SIMA_DATABASE_URL:-postgresql://sima:${SIMA_LOCAL_DB_PASSWORD:-sima_local_only_change_me}@db:5432/sima}
+      SIMA_DATABASE_URL: ${SIMA_DATABASE_URL:-postgresql+psycopg://sima_app:sima_local_app_only_change_me@db:5432/sima}
     depends_on:
       db:
         condition: service_healthy
@@ -35,6 +38,18 @@ services:
       retries: 12
       start_period: 10s
     restart: unless-stopped
+
+  migrate:
+    profiles: ["migration"]
+    build:
+      context: ./apps/api
+    entrypoint: ["alembic"]
+    command: ["upgrade", "head"]
+    environment:
+      SIMA_MIGRATION_DATABASE_URL: ${SIMA_MIGRATION_DATABASE_URL:-postgresql+psycopg://sima_migrator:sima_local_migrator_only_change_me@db:5432/sima}
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   sima-postgres-data:

@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from typing import Mapping
+from urllib.parse import urlsplit
 
 
 _ALLOWED_ENVIRONMENTS = frozenset({"development", "test", "staging", "production"})
@@ -35,12 +36,15 @@ class Settings:
             raise ConfigurationError(f"SIMA_LOG_LEVEL must be one of: {allowed}")
 
         database_url = source.get("SIMA_DATABASE_URL", "").strip() or None
-        if database_url is not None and not database_url.startswith(
-            ("postgres://", "postgresql://", "postgresql+")
-        ):
-            raise ConfigurationError(
-                "SIMA_DATABASE_URL must use a PostgreSQL connection scheme"
+        if database_url is not None:
+            parsed_database_url = urlsplit(database_url)
+            is_postgresql = parsed_database_url.scheme in {"postgres", "postgresql"} or (
+                parsed_database_url.scheme.startswith("postgresql+")
             )
+            if not is_postgresql or not parsed_database_url.netloc or not parsed_database_url.path.strip("/"):
+                raise ConfigurationError(
+                    "SIMA_DATABASE_URL must be a valid PostgreSQL URL with a database name"
+                )
         if environment in _DATABASE_ENVIRONMENTS and database_url is None:
             raise ConfigurationError(
                 f"SIMA_DATABASE_URL is required when SIMA_ENV={environment}"

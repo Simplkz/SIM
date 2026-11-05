@@ -13,6 +13,8 @@ on:
   pull_request:
     paths:
       - "apps/api/**"
+      - "compose.yaml"
+      - ".env.example"
       - ".github/workflows/sima-api.yml"
   workflow_dispatch:
 

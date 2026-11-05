@@ -96,7 +96,7 @@ def install_catalog_routes(
             with active.tenant_transaction(tenant_token(request), str(x_sima_tenant_id)) as (connection, context):
                 rows = connection.execute(
                     """
-                    SELECT id, name, is_archived
+                    SELECT id, name, is_archived, revision
                     FROM public.catalog_categories
                     WHERE tenant_id = %s AND (%s OR NOT is_archived)
                     ORDER BY lower(name), id
@@ -106,7 +106,12 @@ def install_catalog_routes(
                 return {
                     "tenant_id": context.tenant_id,
                     "categories": [
-                        {"id": str(row[0]), "name": row[1], "archived": bool(row[2])}
+                        {
+                            "id": str(row[0]),
+                            "name": row[1],
+                            "archived": bool(row[2]),
+                            "revision": row[3],
+                        }
                         for row in rows
                     ],
                 }

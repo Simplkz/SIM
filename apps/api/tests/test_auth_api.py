@@ -208,18 +208,49 @@ class AuthSessionApiTests(unittest.TestCase):
 
     def test_challenge_token_session_tenant_rls_revocation_and_replay(self) -> None:
         state, nonce, challenge_cookie = self._challenge()
+        cookie_value = challenge_cookie.split("=", 1)[1]
+        challenge_hash = hashlib.sha256(cookie_value.encode("ascii")).digest()
+        expected_state_hash = hashlib.sha256(state.encode("ascii")).digest()
+        expected_nonce_hash = hashlib.sha256(nonce.encode("ascii")).digest()
+        self.expected_state, self.expected_nonce = state, nonce
+        self.expected_challenge_hash = challenge_hash
+        row = self.admin.execute(
+            "SELECT state_hash, nonce_hash, consumed_at FROM oidc_login_challenges WHERE challenge_hash = %s",
+            (challenge_hash,),
+        ).fetchone()
+        self.assertEqual(row, (expected_state_hash, expected_nonce_hash, None))
+        probe = self.admin.execute(
+            "SELECT public.sima_consume_oidc_challenge(%s, %s, %s)",
+            (challenge_hash, expected_state_hash, expected_nonce_hash),
+        ).fetchone()[0]
+        self.admin.rollback()
+        self.assertTrue(probe)
 
-        bad_nonce = self._exchange(state, "wrong-synthetic-nonce", challenge_cookie,
-                                   self._token("wrong-synthetic-nonce"))
+        bad_nonce_token = self._token("wrong-synthetic-nonce")
+        self.assertEqual(OIDCVerifier(self.settings, StaticJwks(self.jwk)).verify(bad_nonce_token).nonce,
+                         "wrong-synthetic-nonce")
+        bad_nonce = self._exchange(state, "wrong-synthetic-nonce", challenge_cookie, bad_nonce_token)
         self.assertEqual(response_start(bad_nonce)["status"], 401)
+        row = self.admin.execute(
+            "SELECT consumed_at FROM oidc_login_challenges WHERE challenge_hash = %s",
+            (challenge_hash,),
+        ).fetchone()
+        self.assertEqual(row, (None,))
+
         accepted_token = self._token(nonce)
+        self.assertEqual(OIDCVerifier(self.settings, StaticJwks(self.jwk)).verify(accepted_token).nonce, nonce)
         accepted = self._exchange(state, nonce, challenge_cookie, accepted_token)
         start = response_start(accepted)
-        self.assertEqual(start["status"], 200)
+        self.assertEqual(start["status"], 200, response_body(accepted).decode("utf-8"))
         response_headers = dict(start["headers"])
         self.assertEqual(response_headers[b"cache-control"], b"no-store")
-        session_cookie = response_headers[b"set-cookie"].decode("ascii").split(";", 1)[0]
-        self.assertTrue(session_cookie.startswith("sima_session="))
+        set_cookies = [
+            value.decode("ascii") for name, value in start["headers"] if name == b"set-cookie"
+        ]
+        session_cookie = next(
+            cookie.split(";", 1)[0] for cookie in set_cookies
+            if cookie.startswith("sima_session=")
+        )
         session_token = session_cookie.split("=", 1)[1]
         self.assertEqual(json.loads(response_body(accepted)), {"authenticated": True})
 

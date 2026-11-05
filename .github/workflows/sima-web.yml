@@ -1,0 +1,59 @@
+name: SIMA Web · CP-009
+
+on:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - ".github/workflows/sima-web.yml"
+      - "README.md"
+      - "docs/implementation-status.md"
+      - "tasks/**"
+  push:
+    branches:
+      - "codex/sima-**"
+    paths:
+      - "apps/web/**"
+      - ".github/workflows/sima-web.yml"
+      - "README.md"
+      - "docs/implementation-status.md"
+      - "tasks/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sima-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web typecheck, browser contracts, production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: apps/web/.node-version
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install pinned npm
+        run: |
+          npm install --global npm@11.20.0
+          test "$(npm --version)" = "11.20.0"
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Browser acceptance
+        run: npm run test:e2e
+      - name: Production build
+        run: npm run build

@@ -2,7 +2,7 @@
 
 **Дата:** 2026-11-05  
 **Репозиторий:** `Simplkz/SIMA` (private)  
-**Ветка:** `codex/sima-cp008-audit-outbox-20261105`  
+**Ветка:** `codex/sima-cp009-web-shell-20261105`  
 **Источник content snapshot:** `Simplkz/CostPilot` branch `codex/sima-foundation-20261105`, commit `22174943367aca3104a0e0ede43b4b475792382c`.  
 **Перенос:** SIMA-only документы и минимальный API; полная история CostPilot и legacy-приложение не копируются.
 
@@ -52,7 +52,7 @@
 
 ## Следующий шаг по плану
 
-CP-004–007 имеют успешные GitHub CI-проверки. CP-008 dispatcher/handler contract and synthetic event flow прошли GitHub Actions run 42066982373 (47/47 tests and full migration cycle). Technical G1 recheck passed for the implemented synthetic CP-006–008 scope; the record distinguishes test evidence from full gate/sign-off. Next planned stage is CP-009 UI; owner-provided SIMA screenshot is recorded as a design reference only. Full G0 remains NOT PASSED, so real data and pilot are prohibited.
+CP-004–007 имеют успешные GitHub CI-проверки. CP-008 dispatcher/handler contract and synthetic event flow прошли GitHub Actions run 42066982373 (47/47 tests and full migration cycle). Technical G1 recheck passed for the implemented synthetic CP-006–008 scope; the record distinguishes test evidence from full gate/sign-off. CP-009 web scaffold is implemented on the separate CP-009 branch; see the verified run below. Full G0 remains NOT PASSED, so real data and pilot are prohibited.
 
 ## Текущее продолжение
 
@@ -73,5 +73,16 @@ The CP-005 schema contracts verify composite tenant/legal-entity FK rejection an
 - CP-006/007 предыдущий run [42057395294: PASS](https://github.com/Simplkz/SIMA/actions/runs/42057395294), 36/36 tests. Повторный полный контрактный run [42066982373: PASS](https://github.com/Simplkz/SIMA/actions/runs/42066982373) на code commit `9c3ad75916e6f57b14c5fc6874c4fd137e1ab165`: lock/export, loopback-only Compose, PostgreSQL, Alembic upgrade/downgrade/re-upgrade, readiness и **47/47 tests**. Локальные Windows-тесты не запускались.
 - **G1 technical recheck:** PASS в указанном synthetic scope для auth/session, identity RLS и audit/outbox worker contract. Это не внешнее security-аудиторское заключение и не разрешение принимать реальные данные. Полный G0 остаётся NOT PASSED; юридические, налоговые, infra/backup и независимые review-вопросы открыты. G1 record: `docs/decisions/G1-TECHNICAL-RECHECK-2026-11-05.md`.
 - Ограничения: provider не выбран; authorization-code/PKCE, MFA, invites, recovery и onboarding отсутствуют; нет доменных таблиц/API и постоянного worker/scheduler; dead-letter retry доступен только мигратору; нет queue UI, внешнего WORM и независимого security review. Тесты доказывают только синтетические контракты.
-- Владелец приложил визуальный ориентир SIMA для CP-009: тёмная navy боковая панель, фиолетовые акценты, обзор, склад, поставки, калькулятор и аналитика. Макет принят как входной дизайн-материал; UI здесь не реализован и не проверен браузером.
+- Владелец приложил визуальный ориентир SIMA для CP-009: тёмная navy-навигация и фиолетовые акценты. Первичный адаптивный UI реализован и проверен GitHub Actions; в этом каркасе доступны только обзор и честное пустое состояние каталога.
 - Полный G0 и production readiness не пройдены. Не использовать реальные данные, пилот, staging или production.
+
+## CP-009 — веб-каркас
+
+- Feature branch: `codex/sima-cp009-web-shell-20261105`; draft [PR #5](https://github.com/Simplkz/SIMA/pull/5), base CP-008 branch `codex/sima-cp008-audit-outbox-20261105`.
+- Проверенный web code commit: `68ad70df879746ab44c075758df01d7ee7afabb5`.
+- [GitHub Actions run 42072296247](https://github.com/Simplkz/SIMA/actions/runs/42072296247): dependency install with pinned Node.js 26.13.0/npm 11.20.0 PASS; TypeScript PASS; Playwright **4/4 PASS** (RU/KZ labels, demo path/catalog empty state/exit, synthetic tenant switch clears page state, keyboard/mobile navigation and no horizontal overflow); Next.js 15.5.28 production build PASS.
+- Superseded first web run [42071577770](https://github.com/Simplkz/SIMA/actions/runs/42071577770) failed three browser assertions because of ambiguous selectors; assertions and mobile hidden-nav keyboard access were corrected and rerun successfully.
+- CP-008 API baseline run [42067443096](https://github.com/Simplkz/SIMA/actions/runs/42067443096): **47/47 tests PASS** before CP-009; no API files were changed in CP-009.
+- Implemented: `apps/web` responsive Next.js shell, accessible navy/purple menu, RU/KZ label dictionary, overview and explicit catalog empty state, synthetic-only organization selector, page-local query reset, non-auth demo route and disabled SSO. No UI control calls the API or represents a real session.
+- Not implemented: OIDC browser flow, provider setup, API/data loading, server-rendered tenant selection, catalog schema or CRUD, roles/permissions UI, notification service, domain operations, public Preview. Local machine/browser checks were not run; browser tests ran inside GitHub Actions only.
+- No `main`, staging or production changes. Full G0 remains NOT PASSED; real data and pilot remain blocked.

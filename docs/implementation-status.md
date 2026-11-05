@@ -2,7 +2,7 @@
 
 **Дата:** 2026-11-05  
 **Репозиторий:** `Simplkz/SIMA` (private)  
-**Ветка:** `codex/sima-foundation-20261105`  
+**Ветка:** `codex/sima-cp005-base-schema-20261105`  
 **Источник content snapshot:** `Simplkz/CostPilot` branch `codex/sima-foundation-20261105`, commit `22174943367aca3104a0e0ede43b4b475792382c`.  
 **Перенос:** SIMA-only документы и минимальный API; полная история CostPilot и legacy-приложение не копируются.
 
@@ -20,13 +20,13 @@
 
 ## Реализовано
 
-- FastAPI-каркас `apps/api`: `GET /health/live`; `GET /health/ready` пока всегда отвечает 503, так как реальная DB connectivity probe не реализована.
+- FastAPI-каркас `apps/api`: `GET /health/live`; `GET /health/ready` сообщает TCP-доступность PostgreSQL и не выводит учетные данные.
 - Конфигурация `SIMA_ENV`, `SIMA_LOG_LEVEL`, `SIMA_DATABASE_URL` с проверкой допустимых значений и PostgreSQL URL. Неправильные URL преобразуются в безопасную ошибку без вывода значения.
 - Server-generated request ID и защитные HTTP-заголовки для API-ответов.
 - Unit/ASGI contracts для настроек, ошибок readiness, request ID, заголовков и неизвестного пути.
 - Python runtime закреплён на 3.14.10; FastAPI 0.161.1 и Uvicorn 0.54.0 зафиксированы напрямую.
 - `uv.lock` содержит транзитивные версии и artifact hashes; `requirements.txt` — сгенерированный hash-pinned export.
-- GitHub Actions содержит read-only lock/API workflow.
+- GitHub Actions проверяет закреплённые зависимости, hash-pinned export, loopback-only Compose, PostgreSQL smoke, цикл Alembic upgrade/downgrade/re-upgrade и тесты на синтетических данных.
 - План domain contracts для каталога, поставщиков и tenant/legal entity boundaries: `docs/domain/catalog-supplier-contracts.md`. Это проект документации, не схема/код.
 - Root `.env.example` не содержит секретов; `.gitignore` закрывает Python-кэши, окружения, локальные базы и env-файлы.
 
@@ -46,10 +46,18 @@
 - CP-003: направление архитектуры принято; владелец взял техническую ответственность/координацию. Provider quote, размещение, стоимость/SLA и backup/RPO/RTO не подтверждены; backup-контакт ещё не определён.
 - Полный G0 для пилота/реальных данных не пройден. Действует ограниченное owner-разрешение на synthetic-only разработку; не подключать реальных клиентов, hosted pilot, staging/production или внешнюю AI-обработку.
 - Технические defaults CP-005 приняты для реализации, но юридическая валидация реквизитов и retention остаётся открытой.
-- CP-004 частичный: добавлены pinned Dockerfiles, loopback-only Compose с PostgreSQL, bounded TCP readiness, PowerShell quickstart и CI Compose smoke test. Ни локальный запуск, ни текущий PR-CI ещё не подтверждены; readiness пока не проверяет аутентифицированный SQL или миграции.
-- База данных, миграции, Auth/OIDC, tenant context, RLS/isolation, persistent audit/outbox, worker и пользовательские API-операции не реализованы.
+- CP-004 завершён по GitHub CI: pinned Dockerfiles/actions, Python 3.14.10, uv 0.13.7, hash-pinned lock/export, loopback-only Compose и PostgreSQL/API smoke подтверждены run 42038002409. Локальный Windows Compose пользователем не запускался; readiness проверяет только TCP.
+- CP-005 реализовал начальную tenant/user/legal-entity/membership-схему, отдельные роли migrator/app и synthetic relational/grant tests. Auth/OIDC (CP-006), row-visibility RLS (CP-007), persistent audit/outbox (CP-008), worker и пользовательские API-операции ещё не реализованы.
 - Legacy-файлы не удалялись; CostPilot не объединён с SIMA.
 
 ## Следующий шаг по плану
 
-Завершить CP-004 после успешного PR GitHub Actions run на текущем snapshot и фактического Windows Compose smoke. TCP readiness не заменяет SQL credentials/schema checks; этот следующий уровень добавляется вместе с CP-005 migrations. Затем выполнить CP-005: базовые миграции tenants/users/legal_entities/memberships и audit foundation, composite tenant-scoped references, отдельные migration/app roles и синтетические A/B contract tests. После CP-005 — CP-006 auth/OIDC; CP-007 изоляция и права; CP-008 persistent audit/outbox; контроль G1 до любых реальных файлов. Полный G0 остаётся NOT PASSED.
+CP-004 и CP-005 имеют успешные GitHub CI-проверки. Следующие этапы: CP-006 auth/OIDC; CP-007 серверная авторизация, RLS и отрицательные тесты чтения между tenant; CP-008 persistent audit/outbox; затем G1. Полный G0 остаётся NOT PASSED, поэтому клиентские данные и пилот запрещены.
+
+## Текущее продолжение
+
+CP-004: подтверждён GitHub PR run 42038002409 на CP-004 ветке. Проверены lock/sync/export, 14/14 unit/ASGI tests, Compose PostgreSQL/API и ответ TCP readiness. Локальный Windows запуск не проводился.
+
+CP-005: initial Alembic identity migration, synthetic A/B relational contract tests, and separate least-privilege migration/app roles are implemented on `codex/sima-cp005-base-schema-20261105`. After fixing the migration URL password interpolation, test `PYTHONPATH`, and generated export newline, strict committed-lock GitHub Actions run 42041397536 passed on head `5000fc9208c35fc3753d1932e7bc47bf5e369a8a`: 20/20 tests, lock/export check, Compose PostgreSQL smoke, migration upgrade/downgrade/re-upgrade, and TCP readiness. Earlier failed attempts 42039945573, 42040502386, and 42041044957 are superseded by this passing run.
+
+The schema contracts verify composite tenant/legal-entity FK rejection and DB role grants, not row visibility isolation. RLS/API authorization remain CP-007; authentication is CP-006; persistent audit/outbox remains CP-008. Full G0 is NOT PASSED; no real data or pilot. CI uses ephemeral synthetic data; local Windows Compose was not run.

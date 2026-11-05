@@ -4,7 +4,7 @@
 
 ## Текущий этап
 
-Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL, валидируемую конфигурацию и защитные HTTP-заголовки. TCP-check не подтверждает credentials, схему или миграции. БД, Auth/OIDC, tenant-контекст, аудит и бизнес-операции ещё не реализованы. Проект не готов к пилоту или production.
+Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL. CP-005 добавил начальную Alembic-схему identity и синтетические PostgreSQL-контракты; readiness по-прежнему не подтверждает credentials, схему или статус миграций. Auth/OIDC, row-level изоляция, постоянный аудит и доменные бизнес-операции ещё не реализованы. Проект не готов к пилоту или production.
 
 Решение владельца разрешает только разработку и проверки с синтетическими данными в отдельной GitHub feature-ветке. Полный G0 не пройден; ограничения и открытые риски перечислены в [статусе реализации](docs/implementation-status.md).
 
@@ -24,10 +24,9 @@
 
 ## Python runtime и проверки
 
-Runtime закреплён: Python `3.14.10`, FastAPI `0.161.1`, Uvicorn `0.54.0`, uv `0.13.7`. `apps/api/uv.lock` фиксирует транзитивные зависимости; hash-pinned `requirements.txt` сверяется CI.
+Runtime: Python 3.14.10 and uv 0.13.7. API dependencies are exact-version pinned; uv.lock records transitive versions and hashes, while requirements.txt is its hash-pinned export. CP-004 GitHub Actions run 42038002409 passed lock/export validation, 14/14 unit/ASGI tests, and the ephemeral loopback Compose smoke. CI action commits and the ubuntu-24.04 runner label are pinned. Local Windows Compose was not run.
 
-Исторические GitHub Actions [run 42006671690](https://github.com/Simplkz/SIMA/actions/runs/42006671690) и [run 42006932642](https://github.com/Simplkz/SIMA/actions/runs/42006932642) прошли lock/export проверки и **2/2 ранних ASGI теста**. Они не покрывают текущие изменения конфигурации, TCP readiness и Compose smoke test. Для текущего push branch combined status не предоставил проверок; CI нужно подтвердить PR-run до объявления CP-004 завершённым. Локальные тесты не запускались. Точные результаты приведены в `docs/implementation-status.md`.
-
+CP-005 добавляет Alembic-миграции и синтетические PostgreSQL-контракты связей. Строгий CI для текущего CP-005 head `5000fc9208c35fc3753d1932e7bc47bf5e369a8a` прошёл: lock и экспорт совпали, миграция прошла upgrade → downgrade → upgrade, Compose-smoke завершился, 20/20 тестов успешны. Роль приложения пока не имеет доступа к таблицам; аутентификация относится к CP-006, RLS и видимость строк — к CP-007. Для psycopg остаются открытыми лицензионная и supply-chain проверки CP-002.
 ## Локальная среда
 
 В Windows PowerShell из корня репозитория:
@@ -36,6 +35,7 @@ Runtime закреплён: Python `3.14.10`, FastAPI `0.161.1`, Uvicorn `0.54.0
 Copy-Item .env.example .env
 docker compose config --quiet
 docker compose up --build --detach
+docker compose --profile migration run --rm migrate upgrade head
 Invoke-WebRequest http://127.0.0.1:8000/health/ready
 docker compose down
 ```
@@ -50,4 +50,4 @@ Staging, production и платежи не настроены этим пере�
 
 ## Следующий шаг
 
-Следовать плану blueprint: завершить CP-004 (воспроизводимое окружение и успешный актуальный CI) → CP-005 базовые schema/migrations и синтетические A/B contract tests → CP-006 auth/OIDC → CP-007 tenant isolation/RLS → CP-008 persistent audit/outbox → G1 review → CP-010/011 каталог. Полный G0, клиентские данные и hosted pilot остаются заблокированы до сбора проверяющих и инфраструктурных доказательств.
+Продолжить по плану: CP-006 — идентификация и аутентификация; CP-007 — авторизация и tenant-scoped RLS с тестами фактической видимости между tenant; CP-008 — неизменяемый аудит и outbox. Затем провести G1-проверку контрактов и эксплуатационных контролей. Полный G0 остаётся NOT PASSED: правовые, финансовые и инфраструктурные риски не закрыты, поэтому реальные данные и пилот заблокированы.

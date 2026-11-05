@@ -51,6 +51,8 @@ class DispatchBatchResult:
 class OutboxDispatcher:
     """Claim work and atomically run a registered handler with inbox/completion.
 
+    Handler registrations use the exact (event_type, event_version) pair;
+    unknown versions fail closed instead of being sent to an older handler.
     The claim transaction commits before handler execution, so a process crash
     leaves a lease that can expire and be reclaimed. For each claimed event,
     the handler's domain writes, inbox insert, and outbox completion share one
@@ -60,7 +62,7 @@ class OutboxDispatcher:
 
     def __init__(
         self,
-        handlers: Mapping[str, OutboxEventHandler],
+        handlers: Mapping[tuple[str, int], OutboxEventHandler],
         *,
         consumer_name: str,
         retry_delay_seconds: int = 30,
@@ -100,7 +102,7 @@ class OutboxDispatcher:
                         event.lease_token,
                     )
                     if is_first_delivery:
-                        handler = self._handlers.get(event.event_type)
+                        handler = self._handlers.get((event.event_type, event.event_version))
                         if handler is None:
                             raise OutboxHandlerError("handler_not_registered")
                         handler(connection, event)

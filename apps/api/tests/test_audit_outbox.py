@@ -419,7 +419,7 @@ class AuditOutboxTests(unittest.TestCase):
             raise RuntimeError("synthetic failure details must not be persisted")
 
         crashing = OutboxDispatcher(
-            {"test.effect.recorded": crash_after_effect},
+            {("test.effect.recorded", 1): crash_after_effect},
             consumer_name="synthetic.effect-handler",
             retry_delay_seconds=0,
         )
@@ -455,7 +455,7 @@ class AuditOutboxTests(unittest.TestCase):
             self._apply_synthetic_effect(connection, event)
 
         dispatcher = OutboxDispatcher(
-            {"test.effect.recorded": handle},
+            {("test.effect.recorded", 1): handle},
             consumer_name="synthetic.effect-handler",
             retry_delay_seconds=0,
         )
@@ -498,6 +498,41 @@ class AuditOutboxTests(unittest.TestCase):
             1,
         )
 
+    def test_dispatcher_rejects_unregistered_event_version(self) -> None:
+        receipt = self._append()
+        self.admin.execute(
+            "UPDATE outbox_events SET event_version = 2 WHERE id = %s",
+            (receipt.outbox_event_id,),
+        )
+        self.admin.commit()
+        calls: list[str] = []
+
+        def handle(connection, event) -> None:
+            calls.append("called")
+
+        dispatcher = OutboxDispatcher(
+            {("test.effect.recorded", 1): handle},
+            consumer_name="synthetic.effect-handler",
+            retry_delay_seconds=0,
+        )
+        result = dispatcher.run_once(self._worker_connection)
+        self.assertEqual((result.claimed, result.completed, result.failed), (1, 0, 1))
+        self.assertEqual(calls, [])
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT status, last_error_code FROM outbox_events WHERE id = %s",
+                (receipt.outbox_event_id,),
+            ).fetchone(),
+            ("pending", "handler_not_registered"),
+        )
+        self.assertEqual(
+            self.admin.execute(
+                "SELECT count(*) FROM inbox_events WHERE outbox_event_id = %s",
+                (receipt.outbox_event_id,),
+            ).fetchone()[0],
+            0,
+        )
+
     def test_dispatch_handler_cannot_mutate_another_tenant_effect(self) -> None:
         effect_id = uuid4()
         with self.sessions.tenant_transaction(
@@ -514,7 +549,7 @@ class AuditOutboxTests(unittest.TestCase):
             subject_id=effect_id,
         )
         dispatcher = OutboxDispatcher(
-            {"test.effect.recorded": self._apply_synthetic_effect},
+            {("test.effect.recorded", 1): self._apply_synthetic_effect},
             consumer_name="synthetic.effect-handler",
             retry_delay_seconds=0,
         )

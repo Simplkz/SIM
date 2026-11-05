@@ -1,12 +1,20 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from sima.auth_api import install_auth_routes
 from sima.config import Settings
 from sima.database_probe import database_tcp_reachable
 from sima.middleware import SecurityHeadersMiddleware
+from sima.oidc import OIDCVerifier
+from sima.sessions import SessionStore
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    oidc_verifier: OIDCVerifier | None = None,
+    session_store: SessionStore | None = None,
+) -> FastAPI:
     active_settings = settings or Settings.from_environment()
     app = FastAPI(
         title="SIMA API",
@@ -17,6 +25,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = active_settings
     app.add_middleware(SecurityHeadersMiddleware)
+
+    verifier = oidc_verifier
+    if verifier is None and all(
+        (active_settings.oidc_issuer, active_settings.oidc_audience, active_settings.oidc_jwks_url)
+    ):
+        verifier = OIDCVerifier(active_settings)
+    sessions = session_store or (
+        SessionStore(active_settings) if active_settings.database_url is not None else None
+    )
+    install_auth_routes(app, active_settings, verifier, sessions)
 
     @app.get("/health/live", include_in_schema=False)
     async def liveness() -> dict[str, str]:

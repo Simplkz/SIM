@@ -4,11 +4,11 @@
 
 ## Текущий этап
 
-Репозиторий содержит SIMA blueprint, проектные документы и минимальный FastAPI каркас. API пока отвечает только `GET /health/live`. Он не подключён к базе, Auth, tenant-контексту, каталогам или финансовым операциям. Проект не готов к пилоту или production.
+Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и намеренно неготовый `GET /health/ready` (503 до подключения реального DB probe), валидируемую конфигурацию и защитные HTTP-заголовки. БД, Auth/OIDC, tenant-контекст, аудит и бизнес-операции ещё не реализованы. Проект не готов к пилоту или production.
 
 ## Структура
 
-- `apps/api/` — FastAPI каркас, lock и ASGI tests.
+- `apps/api/` — FastAPI-каркас, lock, конфигурация, readiness/liveness и ASGI tests.
 - `docs/blueprint/` — исходный план и архитектурные материалы SIMA.
 - `docs/product-scope.md` — черновик паспорта R1.
 - `docs/compliance/data-map.md` — начальная карта данных CP-002; требует повторной проверки для SIMA.

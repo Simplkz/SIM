@@ -122,6 +122,7 @@ class CatalogDatabaseContracts(unittest.TestCase):
                     "DELETE FROM public.users WHERE id = ANY(%s)",
                     ([self.user_a, self.user_b],),
                 )
+                cleanup.execute("SET CONSTRAINTS ALL IMMEDIATE")
                 cleanup.execute(
                     "ALTER TABLE public.audit_events ENABLE TRIGGER USER"
                 )
@@ -308,7 +309,7 @@ class CatalogDatabaseContracts(unittest.TestCase):
                     (self.tenant_a, self.product_a, definition_id),
                 )
 
-        with self.assertRaises(ForeignKeyViolation):
+        with self.assertRaises(psycopg.errors.CheckViolation):
             with self.admin.transaction():
                 self.admin.execute(
                     """

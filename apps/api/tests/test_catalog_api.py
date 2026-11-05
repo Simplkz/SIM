@@ -32,7 +32,7 @@ class _Connection:
 
     def execute(self, query: str, parameters: object = None) -> _Cursor:
         self.statements.append((query, parameters))
-        if "catalog_units" in query:
+        if "FROM public.catalog_units" in query:
             return _Cursor([("EA", "count", "штука", "шт.")])
         return _Cursor([])
 

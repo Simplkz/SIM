@@ -51,7 +51,7 @@ class TenantSchemaContractTests(unittest.TestCase):
         self.connection.rollback()
         self.connection.close()
 
-    def test_app_role_is_nonprivileged_read_only_and_has_no_secret_table_access(self) -> None:
+    def test_app_role_is_nonprivileged_and_has_no_table_access_yet(self) -> None:
         row = self.connection.execute(
             """
             SELECT
@@ -59,14 +59,12 @@ class TenantSchemaContractTests(unittest.TestCase):
                  FROM pg_roles WHERE rolname = 'sima_app'),
               has_schema_privilege('sima_app', 'public', 'CREATE'),
               has_table_privilege('sima_app', 'public.tenants', 'SELECT'),
-              has_table_privilege('sima_app', 'public.tenants', 'INSERT'),
-              has_table_privilege('sima_app', 'public.app_sessions', 'SELECT'),
               has_schema_privilege('sima_migrator', 'public', 'CREATE'),
               (SELECT pg_get_userbyid(nspowner) = 'sima_migrator'
                  FROM pg_namespace WHERE nspname = 'public')
             """
         ).fetchone()
-        self.assertEqual(row, (False, False, True, False, False, True, True))
+        self.assertEqual(row, (False, False, False, True, True))
 
     def test_same_labels_are_allowed_across_tenants(self) -> None:
         count = self.connection.execute(

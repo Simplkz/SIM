@@ -44,15 +44,10 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          uv lock
+          uv lock --check
           uv sync --locked --no-install-project
           uv export --locked --format requirements.txt --no-emit-project --output-file requirements.txt
-          printf 'SIMA_UV_LOCK_BEGIN\n'
-          base64 -w 0 uv.lock
-          printf '\nSIMA_UV_LOCK_END\n'
-          printf 'SIMA_REQUIREMENTS_BEGIN\n'
-          base64 -w 0 requirements.txt
-          printf '\nSIMA_REQUIREMENTS_END\n'
+          git diff --exit-code -- uv.lock requirements.txt
       - name: Verify loopback-only Compose ports and start synthetic database
         env:
           SIMA_LOCAL_BOOTSTRAP_PASSWORD: sima_ci_bootstrap_synthetic
@@ -74,5 +69,4 @@ jobs:
           echo
           cd apps/api
           PYTHONPATH=src SIMA_TEST_DATABASE_URL="postgresql://sima_migrator:sima_ci_migrator_synthetic@127.0.0.1:55432/sima" \
-            SIMA_TEST_APP_DATABASE_URL="postgresql://sima_app:sima_ci_app_synthetic@127.0.0.1:55432/sima" \
             uv run --locked --no-sync python -m unittest discover -s tests -p "test_*.py" -v

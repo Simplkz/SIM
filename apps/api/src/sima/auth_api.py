@@ -85,37 +85,38 @@ def install_auth_routes(
         return {"authenticated": True}
 
     @app.get("/v1/auth/session")
-    def current_session(
-        sima_session: Annotated[str | None, Cookie(alias=settings.session_cookie_name)] = None,
-    ) -> dict[str, object]:
+    def current_session(request: Request, response: Response) -> dict[str, object]:
         if sessions is None:
             raise HTTPException(status_code=503, detail="authentication_not_configured")
+        response.headers["Cache-Control"] = "no-store"
         try:
-            return sessions.list_tenants(sima_session)
+            return sessions.list_tenants(request.cookies.get(settings.session_cookie_name))
         except SessionNotFound:
             raise HTTPException(status_code=401, detail="authentication_required") from None
 
     @app.get("/v1/tenant-context")
     def selected_tenant_context(
         x_sima_tenant_id: Annotated[UUID, Header(alias="X-SIMA-Tenant-ID")],
-        sima_session: Annotated[str | None, Cookie(alias=settings.session_cookie_name)] = None,
+        request: Request,
+        response: Response,
     ) -> dict[str, str]:
         if sessions is None:
             raise HTTPException(status_code=503, detail="authentication_not_configured")
+        response.headers["Cache-Control"] = "no-store"
         try:
-            return sessions.tenant_context(sima_session, str(x_sima_tenant_id))
+            return sessions.tenant_context(
+                request.cookies.get(settings.session_cookie_name),
+                str(x_sima_tenant_id),
+            )
         except SessionNotFound:
             raise HTTPException(status_code=401, detail="authentication_required") from None
         except TenantNotFound:
             raise HTTPException(status_code=404, detail="tenant_not_found") from None
 
     @app.post("/v1/auth/logout", status_code=204)
-    def logout(
-        response: Response,
-        sima_session: Annotated[str | None, Cookie(alias=settings.session_cookie_name)] = None,
-    ) -> Response:
+    def logout(request: Request, response: Response) -> Response:
         if sessions is not None:
-            sessions.revoke(sima_session)
+            sessions.revoke(request.cookies.get(settings.session_cookie_name))
         response.delete_cookie(
             key=settings.session_cookie_name,
             path="/v1",

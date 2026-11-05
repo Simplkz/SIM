@@ -258,7 +258,9 @@ class AuthSessionApiTests(unittest.TestCase):
             "/v1/auth/session", headers=[(b"cookie", session_cookie.encode("ascii"))],
             target_app=self.app,
         ))
-        self.assertEqual(response_start(current)["status"], 200)
+        current_start = response_start(current)
+        self.assertEqual(current_start["status"], 200, response_body(current).decode("utf-8"))
+        self.assertEqual(dict(current_start["headers"])[b"cache-control"], b"no-store")
         tenants = json.loads(response_body(current))["tenants"]
         self.assertEqual([row["id"] for row in tenants], [str(self.tenant_a)])
 
@@ -268,7 +270,9 @@ class AuthSessionApiTests(unittest.TestCase):
                      (b"x-sima-tenant-id", str(self.tenant_a).encode("ascii"))],
             target_app=self.app,
         ))
-        self.assertEqual(response_start(selected)["status"], 200)
+        selected_start = response_start(selected)
+        self.assertEqual(selected_start["status"], 200, response_body(selected).decode("utf-8"))
+        self.assertEqual(dict(selected_start["headers"])[b"cache-control"], b"no-store")
         self.assertEqual(json.loads(response_body(selected))["tenant_id"], str(self.tenant_a))
         denied = asyncio.run(asgi_request(
             "/v1/tenant-context",

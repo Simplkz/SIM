@@ -26,14 +26,17 @@ class SettingsTests(unittest.TestCase):
                 ):
                     Settings.from_environment({"SIMA_ENV": environment})
 
-    def test_database_url_must_use_postgresql_scheme(self) -> None:
-        with self.assertRaisesRegex(ConfigurationError, "PostgreSQL"):
-            Settings.from_environment(
-                {
-                    "SIMA_ENV": "development",
-                    "SIMA_DATABASE_URL": "https://not-a-database.invalid",
-                }
-            )
+    def test_database_url_must_be_a_well_formed_postgresql_url(self) -> None:
+        for url in (
+            "https://not-a-database.invalid",
+            "postgresql+://bad",
+            "postgresql://localhost",
+        ):
+            with self.subTest(url=url):
+                with self.assertRaisesRegex(ConfigurationError, "valid PostgreSQL URL"):
+                    Settings.from_environment(
+                        {"SIMA_ENV": "development", "SIMA_DATABASE_URL": url}
+                    )
 
     def test_valid_postgresql_configuration_is_accepted(self) -> None:
         settings = Settings.from_environment(

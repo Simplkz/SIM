@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from sima.config import Settings
 from sima.main import create_app
 from sima.oidc import OIDCVerifier
-from sima.sessions import SessionStore, TenantNotFound
+from sima.sessions import OIDCReplay, SessionStore, TenantNotFound
 from test_oidc import StaticJwks, _b64url_integer
 
 
@@ -134,6 +134,27 @@ class AuthSessionApiTests(unittest.TestCase):
             oidc_jwks_url=f"{self.issuer}/jwks",
         )
         self.sessions = SessionStore(self.settings)
+        self.issue_errors: list[str] = []
+        self.issue_diagnostics: list[dict[str, bool]] = []
+        self.expected_state: str | None = None
+        self.expected_nonce: str | None = None
+        self.expected_challenge_hash: bytes | None = None
+        original_issue = self.sessions.issue
+        def record_issue_error(id_token, state, challenge_cookie, principal):
+            self.issue_diagnostics.append({
+                "state_matches": state == self.expected_state,
+                "nonce_matches": principal.nonce == self.expected_nonce,
+                "cookie_hash_matches": (
+                    hashlib.sha256((challenge_cookie or "").encode("ascii")).digest()
+                    == self.expected_challenge_hash
+                ),
+            })
+            try:
+                return original_issue(id_token, state, challenge_cookie, principal)
+            except OIDCReplay as exc:
+                self.issue_errors.append(str(exc))
+                raise
+        self.sessions.issue = record_issue_error
         self.app = create_app(
             self.settings,
             oidc_verifier=OIDCVerifier(self.settings, StaticJwks(self.jwk)),
@@ -241,7 +262,7 @@ class AuthSessionApiTests(unittest.TestCase):
         self.assertEqual(OIDCVerifier(self.settings, StaticJwks(self.jwk)).verify(accepted_token).nonce, nonce)
         accepted = self._exchange(state, nonce, challenge_cookie, accepted_token)
         start = response_start(accepted)
-        self.assertEqual(start["status"], 200, response_body(accepted).decode("utf-8"))
+        self.assertEqual(start["status"], 200, response_body(accepted).decode("utf-8") + repr(self.issue_errors) + repr(self.issue_diagnostics))
         response_headers = dict(start["headers"])
         self.assertEqual(response_headers[b"cache-control"], b"no-store")
         session_cookie = response_headers[b"set-cookie"].decode("ascii").split(";", 1)[0]

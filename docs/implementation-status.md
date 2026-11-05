@@ -2,7 +2,7 @@
 
 **Дата:** 2026-11-05  
 **Репозиторий:** `Simplkz/SIMA` (private)  
-**Ветка:** `codex/sima-cp006-007-auth-rls-20261105`  
+**Ветка:** `codex/sima-cp008-audit-outbox-20261105`  
 **Источник content snapshot:** `Simplkz/CostPilot` branch `codex/sima-foundation-20261105`, commit `22174943367aca3104a0e0ede43b4b475792382c`.  
 **Перенос:** SIMA-only документы и минимальный API; полная история CostPilot и legacy-приложение не копируются.
 
@@ -47,12 +47,12 @@
 - Полный G0 для пилота/реальных данных не пройден. Действует ограниченное owner-разрешение на synthetic-only разработку; не подключать реальных клиентов, hosted pilot, staging/production или внешнюю AI-обработку.
 - Технические defaults CP-005 приняты для реализации, но юридическая валидация реквизитов и retention остаётся открытой.
 - CP-004 завершён по GitHub CI: pinned Dockerfiles/actions, Python 3.14.10, uv 0.13.7, hash-pinned lock/export, loopback-only Compose и PostgreSQL/API smoke подтверждены run 42038002409. Локальный Windows Compose пользователем не запускался; readiness проверяет только TCP.
-- CP-005 реализовал начальную tenant/user/legal-entity/membership-схему, отдельные роли migrator/app и synthetic relational/grant tests. CP-006/007 baseline is implemented and verified on the current feature branch: provider-neutral signed ID-token validation and session/tenant context; RLS row-visibility coverage for identity/legal-entity tables. GitHub Actions run 42057395294 passed. CP-008 audit/outbox, provider login flow, MFA, invitations, worker and domain API routes remain unimplemented.
+- CP-005 реализовал начальную tenant/user/legal-entity/membership-схему, отдельные роли migrator/app и synthetic relational/grant tests. CP-006/007 baseline проходит contract tests на проверенной parent-ветке. CP-008 добавил append-only audit/outbox и ограниченные worker-функции; теперь есть one-shot dispatcher/handler contract и синтетическое подключение команды к обработчику. GitHub Actions run 42066982373 passed **47/47 tests**. Постоянный worker process, настоящие domain tables/handlers/API, админский retry и provider login lifecycle остаются незавершёнными.
 - Legacy-файлы не удалялись; CostPilot не объединён с SIMA.
 
 ## Следующий шаг по плану
 
-CP-004 и CP-005 имеют успешные GitHub CI-проверки. Отдельная CP-006/007 ветка добавляет provider-neutral auth/session foundation, tenant context, RLS и synthetic row-visibility contracts; GitHub Actions run 42057395294 прошёл 36/36 тестов и полный миграционный цикл. Следующий этап после CI — CP-008 persistent audit/outbox, затем G1 только после закрытия G0-блокеров. Полный G0 остаётся NOT PASSED, поэтому клиентские данные и пилот запрещены.
+CP-004–007 имеют успешные GitHub CI-проверки. CP-008 dispatcher/handler contract and synthetic event flow прошли GitHub Actions run 42066982373 (47/47 tests and full migration cycle). Technical G1 recheck passed for the implemented synthetic CP-006–008 scope; the record distinguishes test evidence from full gate/sign-off. Next planned stage is CP-009 UI; owner-provided SIMA screenshot is recorded as a design reference only. Full G0 remains NOT PASSED, so real data and pilot are prohibited.
 
 ## Текущее продолжение
 
@@ -60,17 +60,18 @@ CP-004: подтверждён GitHub PR run 42038002409 на CP-004 ветке.
 
 CP-005: initial Alembic identity migration, synthetic A/B relational contract tests, and separate least-privilege migration/app roles are implemented on `codex/sima-cp005-base-schema-20261105`. After fixing the migration URL password interpolation, test `PYTHONPATH`, and generated export newline, strict committed-lock GitHub Actions run 42041397536 passed on head `5000fc9208c35fc3753d1932e7bc47bf5e369a8a`: 20/20 tests, lock/export check, Compose PostgreSQL smoke, migration upgrade/downgrade/re-upgrade, and TCP readiness. Earlier failed attempts 42039945573, 42040502386, and 42041044957 are superseded by this passing run.
 
-The schema contracts verify composite tenant/legal-entity FK rejection and DB role grants, not row visibility isolation. RLS/API authorization remain CP-007; authentication is CP-006; persistent audit/outbox remains CP-008. Full G0 is NOT PASSED; no real data or pilot. CI uses ephemeral synthetic data; local Windows Compose was not run.
+The CP-005 schema contracts verify composite tenant/legal-entity FK rejection and DB role grants; CP-006/007 later added auth and row-visibility isolation. CP-008 adds persistent audit/outbox primitives. Full G0 is NOT PASSED; no real data or pilot. CI uses ephemeral synthetic data; local Windows Compose was not run.
 
 
-## CP-006/007 — текущая ветка
+## CP-006/007/008 — текущая ветка
 
-- Работа выполняется только через GitHub на `codex/sima-cp006-007-auth-rls-20261105`, поверх CP-005. `main`, staging и production не менялись.
-- CP-006 baseline: RS256/JWKS ID-token verifier с exact issuer/audience и одноразовым nonce; state/nonce cookie challenge; одноразовая проверка ID token; opaque HttpOnly/SameSite session cookie с хешем в БД; server-side logout; tenant list из живых memberships; выбор tenant проверяется под RLS. Удаление membership инвалидирует сессии пользователя. Email/имя не читаются и не сохраняются.
-- CP-007 baseline: RLS/ FORCE RLS, read-only app grants на `users`, `tenants`, `memberships`, `legal_entities`, `membership_legal_entity_scopes`; транзакционные user/tenant settings ставятся после проверки session + membership на одном соединении.
-- Синтетические контракты используют созданный в тесте RSA ключ и временные fixtures A/B; CI подключается отдельно как migrator и app. Проверяются отсутствующий контекст, подмена tenant header, scope legal entity, отказ прямой записи, сброс контекста после commit, logout, повторное использование challenge/token и отзыв сессий при удалении membership.
-- **Точный CP-006/007 GitHub Actions результат:** [run 42057395294: PASS](https://github.com/Simplkz/SIMA/actions/runs/42057395294) на code commit `9f43a37a88ea1e7daebab5ca5327151a4ee0be9c`; строгая проверка `uv.lock`/hash-export, loopback Compose, PostgreSQL smoke, Alembic upgrade/downgrade/re-upgrade и 36/36 тестов прошли. Локальные Windows-тесты не запускались.
-- Провайдер не выбран; реальные issuer credentials/JWKS не применялись. Не реализованы authorization-code/callback/PKCE, MFA, приглашения, восстановление, onboarding, rate limiting и origin policy.
-- RLS test scope ограничен существующими identity/legal-entity tables. Нет доменных таблиц, файлов, exports, jobs или worker; CP-007 не считается закрытым целиком.
-- PostgreSQL GUC tenant context защищает от случайного пропуска фильтра при корректном API-контракте, но сам по себе не защищает от произвольного SQL, выполненного с украденными app credentials. Нужны параметризованный SQL, защита credentials и дальнейший threat review.
-- Идентификаторы OIDC `issuer/subject` остаются потенциально персональными данными; юридическая и privacy-проверка CP-002 не закрыта. Полный G0/G1 не пройден; только synthetic development.
+- Работа выполняется только через GitHub на `codex/sima-cp008-audit-outbox-20261105`, поверх CP-005 и проверенного CP-006/007. `main`, staging и production не менялись.
+- CP-006 baseline: RS256/JWKS ID-token verifier с exact issuer/audience и одноразовым nonce; state/nonce cookie challenge; opaque HttpOnly/SameSite session cookie с хешем в БД; server-side logout; tenant list из живых memberships; выбор tenant проверяется под RLS. Удаление membership инвалидирует сессии пользователя. Email/имя не читаются и не сохраняются.
+- CP-007 baseline: RLS/FORCE RLS, read-only app grants на identity/legal-entity таблицах; user/tenant context устанавливается после проверки session и membership на одном соединении. Контракты охватывают межтенантную видимость, отсутствие/подмену контекста и сброс контекста после транзакции.
+- CP-008 worker contract: `OutboxDispatcher.run_once` принимает worker connection factory и allowlist обработчиков по `event_type`. Claim lease коммитится до вызова handler; handler effect, inbox key и completion атомарны. Ошибка откатывает handler-транзакцию и сохраняет лишь безопасный `error_code`; при потере lease повторного изменения нет.
+- Synthetic tests реализуют команду создания fixture + audit/outbox в одной tenant transaction, сбой handler после изменения строки с rollback/retry, replay через inbox без повторного эффекта, отказ от неизвестной версии event type без вызова handler и запрет изменять строку tenant A событием tenant B.
+- CP-006/007 предыдущий run [42057395294: PASS](https://github.com/Simplkz/SIMA/actions/runs/42057395294), 36/36 tests. Повторный полный контрактный run [42066982373: PASS](https://github.com/Simplkz/SIMA/actions/runs/42066982373) на code commit `9c3ad75916e6f57b14c5fc6874c4fd137e1ab165`: lock/export, loopback-only Compose, PostgreSQL, Alembic upgrade/downgrade/re-upgrade, readiness и **47/47 tests**. Локальные Windows-тесты не запускались.
+- **G1 technical recheck:** PASS в указанном synthetic scope для auth/session, identity RLS и audit/outbox worker contract. Это не внешнее security-аудиторское заключение и не разрешение принимать реальные данные. Полный G0 остаётся NOT PASSED; юридические, налоговые, infra/backup и независимые review-вопросы открыты. G1 record: `docs/decisions/G1-TECHNICAL-RECHECK-2026-11-05.md`.
+- Ограничения: provider не выбран; authorization-code/PKCE, MFA, invites, recovery и onboarding отсутствуют; нет доменных таблиц/API и постоянного worker/scheduler; dead-letter retry доступен только мигратору; нет queue UI, внешнего WORM и независимого security review. Тесты доказывают только синтетические контракты.
+- Владелец приложил визуальный ориентир SIMA для CP-009: тёмная navy боковая панель, фиолетовые акценты, обзор, склад, поставки, калькулятор и аналитика. Макет принят как входной дизайн-материал; UI здесь не реализован и не проверен браузером.
+- Полный G0 и production readiness не пройдены. Не использовать реальные данные, пилот, staging или production.

@@ -7,6 +7,7 @@ services:
       POSTGRES_PASSWORD: ${SIMA_LOCAL_BOOTSTRAP_PASSWORD:-sima_local_bootstrap_only_change_me}
       SIMA_LOCAL_MIGRATOR_PASSWORD: ${SIMA_LOCAL_MIGRATOR_PASSWORD:-sima_local_migrator_only_change_me}
       SIMA_LOCAL_APP_PASSWORD: ${SIMA_LOCAL_APP_PASSWORD:-sima_local_app_only_change_me}
+      SIMA_LOCAL_WORKER_PASSWORD: ${SIMA_LOCAL_WORKER_PASSWORD:-sima_local_worker_only_change_me}
     ports:
       - "127.0.0.1:${SIMA_LOCAL_DB_PORT:-55432}:5432"
     volumes:

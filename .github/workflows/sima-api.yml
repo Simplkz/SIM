@@ -53,6 +53,7 @@ jobs:
           SIMA_LOCAL_BOOTSTRAP_PASSWORD: sima_ci_bootstrap_synthetic
           SIMA_LOCAL_MIGRATOR_PASSWORD: sima_ci_migrator_synthetic
           SIMA_LOCAL_APP_PASSWORD: sima_ci_app_synthetic
+          SIMA_LOCAL_WORKER_PASSWORD: sima_ci_worker_synthetic
           SIMA_LOCAL_DB_PORT: "55432"
           SIMA_API_PORT: "8000"
         run: |
@@ -70,4 +71,5 @@ jobs:
           cd apps/api
           PYTHONPATH=src SIMA_TEST_DATABASE_URL="postgresql://sima_migrator:sima_ci_migrator_synthetic@127.0.0.1:55432/sima" \
             SIMA_TEST_APP_DATABASE_URL="postgresql://sima_app:sima_ci_app_synthetic@127.0.0.1:55432/sima" \
+            SIMA_TEST_WORKER_DATABASE_URL="postgresql://sima_worker:sima_ci_worker_synthetic@127.0.0.1:55432/sima" \
             uv run --locked --no-sync python -m unittest discover -s tests -p "test_*.py" -v

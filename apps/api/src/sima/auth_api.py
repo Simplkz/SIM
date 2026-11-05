@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Cookie, FastAPI, Header, HTTPException, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from sima.config import Settings
@@ -45,9 +45,7 @@ def install_auth_routes(
     def exchange_identity_token(
         payload: IdentityTokenExchange,
         response: Response,
-        challenge_cookie: Annotated[
-            str | None, Cookie(alias=settings.oidc_challenge_cookie_name)
-        ] = None,
+        request: Request,
     ) -> dict[str, str]:
         if verifier is None or sessions is None:
             raise HTTPException(status_code=503, detail="authentication_not_configured")
@@ -57,6 +55,7 @@ def install_auth_routes(
             raise HTTPException(status_code=503, detail="identity_provider_unavailable") from None
         except InvalidIdentityToken:
             raise HTTPException(status_code=401, detail="invalid_identity_token") from None
+        challenge_cookie = request.cookies.get(settings.oidc_challenge_cookie_name)
         try:
             issued = sessions.issue(payload.id_token, payload.state, challenge_cookie, principal)
         except OIDCReplay:

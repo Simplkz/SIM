@@ -144,6 +144,7 @@ class AuthSessionApiTests(unittest.TestCase):
             self.issue_diagnostics.append({
                 "state_matches": state == self.expected_state,
                 "nonce_matches": principal.nonce == self.expected_nonce,
+                "cookie_present": bool(challenge_cookie),
                 "cookie_hash_matches": (
                     hashlib.sha256((challenge_cookie or "").encode("ascii")).digest()
                     == self.expected_challenge_hash

@@ -14,7 +14,14 @@ SIMA развивается отдельно от CostPilot. Blueprint нахо�
 | CP-007 | Права и RLS | Identity baseline implemented; CP-008 worker-fixture recheck passed | FORCE RLS and read-only app grants on current identity/legal-entity tables; synthetic real-app-role tests cover cross-tenant/entity visibility, missing/spoofed context, transaction reset and membership revocation. CP-008 additionally proves one synthetic worker handler cannot mutate a foreign-tenant row; real domain data/jobs/files and their RLS policies do not yet exist |
 | CP-008 | Постоянный аудит и outbox | Dispatcher/handler contract и synthetic event flow реализованы; CI PASS (run 42066982373); production этап не завершён | Append-only audit + transactional outbox; one-shot dispatcher; тесты commit/rollback, handler retry, inbox replay без дубля, отказ неизвестной версии события и межтенантный отказ; 47/47 tests. Нужны постоянный worker/scheduler, настоящие domain tables/handlers/API, одобренный admin retry и threat/retention review |
 | G1 | Проверка основы | Технический recheck PASS в synthetic scope; полный sign-off открыт | Run 42066982373: 47/47, включая CP-006/007 и CP-008 dispatcher/version/replay/isolation contracts. Не является внешним security review или снятием G0; реальные данные/пилот остаются заблокированы |
+| CP-009 | Веб-каркас | Реализован; GitHub Actions PASS (run 42072296247) | Web commit `68ad70df879746ab44c075758df01d7ee7afabb5`; pinned npm CI, TypeScript PASS, Playwright 4/4 PASS, Next 15.5.28 production build PASS. UI-only synthetic tenant switching/empty catalog; OIDC/API/domain forms absent; draft PR #5 |
 | CP-010–020 | Каталог, импорт, расчёты, закупки | Не реализовано в SIMA | Сверить требования с legacy; переносить только по согласованным контрактам |
 | CP-021–025 | Эксплуатация и платный пилот | Не подтверждено | Коммерческие, юридические, backup/restore, безопасность и пилотная приёмка |
 | CP-026–030 | Запасы, продажи, интеграции, аналитика | Не реализовано | Нужны источники данных, методы, tenant/legal boundaries и интеграционные решения |
 | CP-031–033 | AI и автоматизация | Отложено | Не запускать без отдельной политики данных, риска, лимитов и ручного контроля |
+
+## CP-009 web acceptance details
+
+[GitHub Actions run 42072296247](https://github.com/Simplkz/SIMA/actions/runs/42072296247) passed on web code commit `68ad70df879746ab44c075758df01d7ee7afabb5`: TypeScript, 4/4 Playwright browser contracts, and Next.js production build. The browser run checks only synthetic interface state; it is not a real login, tenant authorization test, API integration test, or hosted Preview.
+
+Draft PR: [#5](https://github.com/Simplkz/SIMA/pull/5), branch `codex/sima-cp009-web-shell-20261105`. No merge, main update, staging, production, or public deployment.

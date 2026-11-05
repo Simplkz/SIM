@@ -43,15 +43,43 @@ def upgrade() -> None:
             id uuid NOT NULL DEFAULT gen_random_uuid(),
             name text NOT NULL,
             is_archived boolean NOT NULL DEFAULT false,
+            revision integer NOT NULL DEFAULT 1,
             created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now(),
             CONSTRAINT pk_catalog_categories PRIMARY KEY (tenant_id, id),
             CONSTRAINT fk_catalog_categories_tenant
                 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE RESTRICT,
             CONSTRAINT ck_catalog_categories_name
-                CHECK (char_length(btrim(name)) BETWEEN 1 AND 128)
+                CHECK (char_length(btrim(name)) BETWEEN 1 AND 128),
+            CONSTRAINT ck_catalog_categories_revision CHECK (revision > 0)
         );
         CREATE INDEX ix_catalog_categories_tenant_name
             ON public.catalog_categories (tenant_id, lower(name), id);
+
+        CREATE TABLE public.catalog_category_revisions (
+            tenant_id uuid NOT NULL,
+            category_id uuid NOT NULL,
+            revision integer NOT NULL,
+            operation text NOT NULL,
+            actor_user_id uuid NOT NULL,
+            name text NOT NULL,
+            is_archived boolean NOT NULL,
+            recorded_at timestamptz NOT NULL DEFAULT now(),
+            CONSTRAINT pk_catalog_category_revisions
+                PRIMARY KEY (tenant_id, category_id, revision),
+            CONSTRAINT fk_catalog_category_revisions_category
+                FOREIGN KEY (tenant_id, category_id)
+                REFERENCES public.catalog_categories(tenant_id, id) DEFERRABLE INITIALLY DEFERRED,
+            CONSTRAINT fk_catalog_category_revisions_tenant
+                FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE RESTRICT,
+            CONSTRAINT fk_catalog_category_revisions_actor
+                FOREIGN KEY (actor_user_id) REFERENCES public.users(id) ON DELETE RESTRICT,
+            CONSTRAINT ck_catalog_category_revisions_operation
+                CHECK (operation IN ('created', 'updated', 'archived', 'restored')),
+            CONSTRAINT ck_catalog_category_revisions_revision CHECK (revision > 0)
+        );
+        CREATE INDEX ix_catalog_category_revisions_tenant_recorded
+            ON public.catalog_category_revisions (tenant_id, recorded_at, category_id, revision);
 
         CREATE FUNCTION public.sima_is_valid_gtin(p_gtin text)
         RETURNS boolean
@@ -281,6 +309,92 @@ def upgrade() -> None:
             BEFORE INSERT OR UPDATE ON public.catalog_attribute_values
             FOR EACH ROW EXECUTE FUNCTION public.sima_validate_catalog_attribute_value();
 
+        CREATE FUNCTION public.sima_catalog_category_revision()
+        RETURNS trigger
+        LANGUAGE plpgsql
+        SECURITY DEFINER
+        SET search_path = pg_catalog, public
+        AS $function$
+        DECLARE
+            v_tenant_id uuid;
+            v_actor_user_id uuid;
+            v_request_id uuid;
+            v_operation text;
+        BEGIN
+            v_tenant_id := NULLIF(current_setting('sima.tenant_id', true), '')::uuid;
+            v_actor_user_id := NULLIF(current_setting('sima.user_id', true), '')::uuid;
+            IF v_tenant_id IS NULL OR v_actor_user_id IS NULL
+               OR v_tenant_id <> NEW.tenant_id
+               OR NOT EXISTS (
+                    SELECT 1 FROM public.memberships AS membership
+                    WHERE membership.tenant_id = NEW.tenant_id
+                      AND membership.user_id = v_actor_user_id
+               ) THEN
+                RAISE EXCEPTION 'verified tenant membership required for category mutation'
+                    USING ERRCODE = '42501';
+            END IF;
+
+            IF TG_OP = 'INSERT' THEN
+                IF NEW.revision <> 1 THEN
+                    RAISE EXCEPTION 'new catalog category must start at revision one'
+                        USING ERRCODE = '40001';
+                END IF;
+                v_operation := 'created';
+            ELSE
+                IF NEW.id <> OLD.id OR NEW.tenant_id <> OLD.tenant_id
+                   OR NEW.revision <> OLD.revision + 1 THEN
+                    RAISE EXCEPTION 'stale or immutable catalog category revision'
+                        USING ERRCODE = '40001';
+                END IF;
+                IF NEW.is_archived AND NOT OLD.is_archived THEN
+                    v_operation := 'archived';
+                ELSIF OLD.is_archived AND NOT NEW.is_archived THEN
+                    v_operation := 'restored';
+                ELSE
+                    v_operation := 'updated';
+                END IF;
+            END IF;
+
+            NEW.updated_at := now();
+            v_request_id := COALESCE(
+                NULLIF(current_setting('sima.request_id', true), '')::uuid,
+                gen_random_uuid()
+            );
+
+            INSERT INTO public.catalog_category_revisions (
+                tenant_id, category_id, revision, operation, actor_user_id, name, is_archived
+            )
+            VALUES (
+                NEW.tenant_id, NEW.id, NEW.revision, v_operation, v_actor_user_id,
+                NEW.name, NEW.is_archived
+            );
+
+            PERFORM 1 FROM public.sima_record_audit_outbox(
+                gen_random_uuid(), v_request_id, 'catalog.category.' || v_operation,
+                'catalog_category', NEW.id, NULL
+            );
+            RETURN NEW;
+        END
+        $function$;
+
+        CREATE TRIGGER catalog_categories_revision_audit
+            BEFORE INSERT OR UPDATE ON public.catalog_categories
+            FOR EACH ROW EXECUTE FUNCTION public.sima_catalog_category_revision();
+
+        CREATE FUNCTION public.sima_reject_catalog_category_delete()
+        RETURNS trigger
+        LANGUAGE plpgsql
+        SET search_path = pg_catalog, public
+        AS $function$
+        BEGIN
+            RAISE EXCEPTION 'catalog categories are archived instead of deleted'
+                USING ERRCODE = '55000';
+        END
+        $function$;
+        CREATE TRIGGER catalog_categories_no_delete
+            BEFORE DELETE ON public.catalog_categories
+            FOR EACH ROW EXECUTE FUNCTION public.sima_reject_catalog_category_delete();
+
         CREATE FUNCTION public.sima_catalog_product_revision()
         RETURNS trigger
         LANGUAGE plpgsql
@@ -373,12 +487,15 @@ def upgrade() -> None:
         SET search_path = pg_catalog, public
         AS $function$
         BEGIN
-            RAISE EXCEPTION 'catalog product revisions are append-only'
+            RAISE EXCEPTION 'catalog revisions are append-only'
                 USING ERRCODE = '55000';
         END
         $function$;
         CREATE TRIGGER catalog_product_revisions_append_only
             BEFORE UPDATE OR DELETE ON public.catalog_product_revisions
+            FOR EACH ROW EXECUTE FUNCTION public.sima_reject_catalog_revision_mutation();
+        CREATE TRIGGER catalog_category_revisions_append_only
+            BEFORE UPDATE OR DELETE ON public.catalog_category_revisions
             FOR EACH ROW EXECUTE FUNCTION public.sima_reject_catalog_revision_mutation();
 
         CREATE FUNCTION public.sima_reject_catalog_product_delete()
@@ -428,6 +545,7 @@ def upgrade() -> None:
         BEGIN
             FOREACH v_table IN ARRAY ARRAY[
                 'catalog_categories',
+                'catalog_category_revisions',
                 'catalog_products',
                 'catalog_product_revisions',
                 'catalog_product_packages',
@@ -469,6 +587,8 @@ def upgrade() -> None:
             ON public.catalog_units FROM PUBLIC, sima_app, sima_worker;
         REVOKE ALL ON FUNCTION public.sima_is_valid_gtin(text) FROM PUBLIC, sima_app, sima_worker;
         REVOKE ALL ON FUNCTION public.sima_validate_catalog_attribute_value() FROM PUBLIC, sima_app, sima_worker;
+        REVOKE ALL ON FUNCTION public.sima_catalog_category_revision() FROM PUBLIC, sima_app, sima_worker;
+        REVOKE ALL ON FUNCTION public.sima_reject_catalog_category_delete() FROM PUBLIC, sima_app, sima_worker;
         REVOKE ALL ON FUNCTION public.sima_catalog_product_revision() FROM PUBLIC, sima_app, sima_worker;
         REVOKE ALL ON FUNCTION public.sima_reject_catalog_revision_mutation() FROM PUBLIC, sima_app, sima_worker;
         REVOKE ALL ON FUNCTION public.sima_reject_catalog_product_delete() FROM PUBLIC, sima_app, sima_worker;
@@ -482,10 +602,15 @@ def downgrade() -> None:
         """
         DROP TRIGGER catalog_products_category_guard ON public.catalog_products;
         DROP FUNCTION public.sima_guard_catalog_product_category();
+        DROP TRIGGER catalog_categories_no_delete ON public.catalog_categories;
+        DROP FUNCTION public.sima_reject_catalog_category_delete();
+        DROP TRIGGER catalog_categories_revision_audit ON public.catalog_categories;
+        DROP TRIGGER catalog_category_revisions_append_only ON public.catalog_category_revisions;
         DROP TRIGGER catalog_products_no_delete ON public.catalog_products;
         DROP FUNCTION public.sima_reject_catalog_product_delete();
         DROP TRIGGER catalog_product_revisions_append_only ON public.catalog_product_revisions;
         DROP FUNCTION public.sima_reject_catalog_revision_mutation();
+        DROP FUNCTION public.sima_catalog_category_revision();
         DROP TRIGGER catalog_products_revision_audit ON public.catalog_products;
         DROP FUNCTION public.sima_catalog_product_revision();
         DROP TRIGGER catalog_attribute_value_typed ON public.catalog_attribute_values;
@@ -495,6 +620,7 @@ def downgrade() -> None:
         DROP TABLE public.catalog_attribute_definitions;
         DROP TABLE public.catalog_product_packages;
         DROP TABLE public.catalog_product_revisions;
+        DROP TABLE public.catalog_category_revisions;
         DROP TABLE public.catalog_products;
         DROP FUNCTION public.sima_is_valid_gtin(text);
         DROP TABLE public.catalog_categories;

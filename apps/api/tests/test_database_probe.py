@@ -1,3 +1,4 @@
+import asyncio
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -10,7 +11,7 @@ class DatabaseProbeTests(unittest.IsolatedAsyncioTestCase):
             writer.close()
             await writer.wait_closed()
 
-        server = await __import__("asyncio").start_server(
+        server = await asyncio.start_server(
             close_connection, "127.0.0.1", 0
         )
         try:

@@ -12,7 +12,7 @@ This is a minimal FastAPI process. It exposes `GET /health/live` for process liv
 
 ## Checks
 
-A previous GitHub Actions run on the initial API scaffold passed **2/2 tests** at [run 42006932642](https://github.com/Simplkz/SIMA/actions/runs/42006932642). The current branch adds configuration URL edge cases, TCP-probe unit tests, a Docker Compose smoke test and loopback-only ports. The current push result was unavailable through the connected status endpoint; a draft PR will be used to surface the PR-triggered CI result. No local test run was performed. Do not treat the historical 2/2 result as verification of the current revision.
+GitHub Actions [run 42057395294](https://github.com/Simplkz/SIMA/actions/runs/42057395294) passed on code commit `9f43a37a88ea1e7daebab5ca5327151a4ee0be9c`: strict committed-lock/export verification, loopback-only Compose validation, ephemeral PostgreSQL start, Alembic upgrade/downgrade/re-upgrade, readiness smoke, and **36/36 synthetic unit/ASGI/database-contract tests**. No local Windows test run was performed. This CI result covers only the synthetic GitHub-hosted environment.
 
 Configuration comes from `.env` or process variables. Copy the root `.env.example` for local synthetic development; it contains no credentials. `SIMA_ENV` accepts development/test/staging/production. Staging and production require a PostgreSQL URL and all OIDC issuer/audience/JWKS settings. Remote identity and JWKS URLs require HTTPS; HTTP is accepted only for loopback development/test. Configuration errors do not print values.
 
@@ -50,4 +50,4 @@ This is not production-ready authentication or an independent defense against ar
 
 Still missing: actual OIDC authorization-code/PKCE callback and provider registration, provider choice, MFA enforcement for privileged roles, invitations, recovery, rate limiting, origin policy, membership administration and audit/outbox. There are no domain routes/jobs/files yet; CP-007 coverage is limited to current identity/legal-entity tables. Keep G0 NOT PASSED and synthetic-only.
 
-Run the synthetic test suite in CI with both database roles configured; the workflow owns the ephemeral PostgreSQL lifecycle. No local Windows database run is implied. Exact run results are recorded in the implementation-status document.
+Exact verification: GitHub Actions run 42057395294 passed **36/36 tests** plus strict lock/export, loopback Compose, ephemeral PostgreSQL, migration cycle, and readiness checks. The workflow owns and removes its ephemeral database volume. No local Windows database run is implied; exact scope is recorded in the implementation-status document.

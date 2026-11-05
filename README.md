@@ -4,7 +4,7 @@
 
 ## Текущий этап
 
-Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL. CP-005 добавил начальную Alembic-схему identity и синтетические PostgreSQL-контракты; readiness по-прежнему не подтверждает credentials, схему или статус миграций. На текущей ветке CP-006/007 подготовлена provider-neutral проверка OIDC ID-токена, короткий серверный сеанс и tenant-scoped RLS для таблиц identity. Реальный OIDC-провайдер, полный authorization-code/PKCE flow, MFA, приглашения, восстановление и доменные API пока не подключены; строгие GitHub CI-проверки этой ветки ещё ожидаются. CP-008 audit/outbox и доменные операции не реализованы. Проект не готов к пилоту или production.
+Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL. CP-005 добавил начальную Alembic-схему identity и синтетические PostgreSQL-контракты; readiness по-прежнему не подтверждает credentials, схему или статус миграций. На текущей ветке CP-006/007 реализована provider-neutral проверка OIDC ID-токена, короткий серверный сеанс, tenant context и tenant-scoped RLS для таблиц identity; строгий GitHub Actions run 42057395294 прошёл 36/36 синтетических тестов. Реальный OIDC-провайдер, полный authorization-code/PKCE flow, MFA, приглашения, восстановление и доменные API пока не подключены. CP-008 audit/outbox и доменные операции не реализованы. Проект не готов к пилоту или production.
 
 Решение владельца разрешает только разработку и проверки с синтетическими данными в отдельной GitHub feature-ветке. Полный G0 не пройден; ограничения и открытые риски перечислены в [статусе реализации](docs/implementation-status.md).
 
@@ -26,7 +26,7 @@
 
 Runtime: Python 3.14.10 and uv 0.13.7. API dependencies are exact-version pinned; uv.lock records transitive versions and hashes, while requirements.txt is its hash-pinned export. CP-004 GitHub Actions run 42038002409 passed lock/export validation, 14/14 unit/ASGI tests, and the ephemeral loopback Compose smoke. CI action commits and the ubuntu-24.04 runner label are pinned. Local Windows Compose was not run.
 
-CP-005 имеет строгий GitHub CI PASS на head `5000fc9208c35fc3753d1932e7bc47bf5e369a8a`: lock/export, миграционный цикл, Compose-smoke и 20/20 тестов. В CP-006/007 приложение получает только SELECT через RLS и вызывает ограниченные security-definer процедуры для challenge/session. Итоговая проверка CP-006/007 на отдельной ветке ожидается; реальные провайдеры и данные не использовались. Для psycopg остаются открытыми лицензионная и supply-chain проверки CP-002.
+CP-005 имеет строгий GitHub CI PASS на head `5000fc9208c35fc3753d1932e7bc47bf5e369a8a`: lock/export, миграционный цикл, Compose-smoke и 20/20 тестов. В CP-006/007 приложение получает только SELECT через RLS и вызывает ограниченные security-definer процедуры для challenge/session. GitHub Actions run 42057395294 на code commit `9f43a37a88ea1e7daebab5ca5327151a4ee0be9c` подтвердил lock/export, миграционный цикл и 36/36 тестов; использовались только синтетические данные. Для psycopg остаются открытыми лицензионная и supply-chain проверки CP-002.
 ## Локальная среда
 
 В Windows PowerShell из корня репозитория:
@@ -55,6 +55,6 @@ Staging, production и платежи не настроены этим пере�
 
 ## CP-006/007 — текущий GitHub этап
 
-Отдельная feature-ветка `codex/sima-cp006-007-auth-rls-20261105` добавляет OIDC ID-token verification (RS256/JWKS, issuer/audience/nonce), одноразовые state/nonce challenge, хешированные opaque cookies, серверный logout и tenant context в одной транзакции. RLS действует на identity-таблицах tenant/legal entity; application DB role не пишет membership и не читает таблицы сессий. Проверки используют только синтетические RSA-ключи и PostgreSQL fixtures A/B.
+Отдельная feature-ветка `codex/sima-cp006-007-auth-rls-20261105` добавляет OIDC ID-token verification (RS256/JWKS, issuer/audience/nonce), одноразовые state/nonce challenge, хешированные opaque cookies, серверный logout и tenant context в одной транзакции. RLS действует на identity-таблицах tenant/legal entity; application DB role не пишет membership и не читает таблицы сессий. GitHub Actions run [42057395294](https://github.com/Simplkz/SIMA/actions/runs/42057395294) подтвердил миграции и **36/36 синтетических тестов** на code commit `9f43a37a88ea1e7daebab5ca5327151a4ee0be9c`; тесты используют синтетические RSA-ключи и PostgreSQL fixtures A/B.
 
 Это ограниченная основа, а не законченный вход: провайдер не выбран, authorize/callback/PKCE, MFA, приглашения, восстановление и onboarding не сделаны. Нет доменных таблиц, файлов, экспортов или worker, поэтому они не покрыты RLS текущего этапа. Подробные ограничения и результат CI записываются в [статус реализации](docs/implementation-status.md).

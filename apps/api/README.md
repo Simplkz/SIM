@@ -33,3 +33,6 @@ docker compose down
 ```
 
 Compose binds the API and database ports to loopback only and stores local PostgreSQL data in the named `sima-postgres-data` volume. Plain `docker compose down` keeps the volume. Do not run `docker compose down --volumes` unless you intentionally want to erase local development data. The default password is a synthetic local-only value; do not reuse it outside this stack. This stack has no migrations yet.
+
+
+CP-005 dependencies are pinned in pyproject.toml and uv.lock, and requirements.txt is generated from that lock with hashes. Alembic applies the identity schema. GitHub Actions checks upgrade, downgrade-to-base, and re-upgrade on an ephemeral PostgreSQL 16 database, then runs synthetic contract tests in a transaction with rollback cleanup. The final strict-lock CI result is pending.

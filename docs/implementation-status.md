@@ -53,3 +53,11 @@
 ## Следующий шаг по плану
 
 Завершить CP-004 после успешного PR GitHub Actions run на текущем snapshot и фактического Windows Compose smoke. TCP readiness не заменяет SQL credentials/schema checks; этот следующий уровень добавляется вместе с CP-005 migrations. Затем выполнить CP-005: базовые миграции tenants/users/legal_entities/memberships и audit foundation, composite tenant-scoped references, отдельные migration/app roles и синтетические A/B contract tests. После CP-005 — CP-006 auth/OIDC; CP-007 изоляция и права; CP-008 persistent audit/outbox; контроль G1 до любых реальных файлов. Полный G0 остаётся NOT PASSED.
+
+## Текущее продолжение
+
+CP-004: подтверждён GitHub PR run 42038002409 на CP-004 ветке. Проверены lock/sync/export, 14/14 unit/ASGI tests, Compose PostgreSQL/API и ответ TCP readiness. Локальный Windows запуск не проводился.
+
+CP-005: initial Alembic schema, synthetic A/B contract tests and least-privilege migration/app roles are implemented on branch codex/sima-cp005-base-schema-20261105. First CI attempts exposed a migration URL password mismatch and then missing PYTHONPATH in the test step; both fixes, committed lock/export files, and strict-lock CI are now in the branch. The final CI run on the strict committed lock is pending. The passing database portion is not counted as CP-005 acceptance until the whole strict workflow passes.
+
+The schema contract verifies composite tenant/legal-entity FK rejection and DB role grants, not row visibility isolation. RLS/API authorization remain CP-007; authentication is CP-006; persistent audit/outbox remains CP-008. Full G0 is NOT PASSED; no real data or pilot.

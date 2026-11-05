@@ -24,10 +24,9 @@
 
 ## Python runtime и проверки
 
-Runtime закреплён: Python `3.14.10`, FastAPI `0.161.1`, Uvicorn `0.54.0`, uv `0.13.7`. `apps/api/uv.lock` фиксирует транзитивные зависимости; hash-pinned `requirements.txt` сверяется CI.
+Runtime: Python 3.14.10 and uv 0.13.7. API dependencies are exact-version pinned; uv.lock records transitive versions and hashes, while requirements.txt is its hash-pinned export. CP-004 GitHub Actions run 42038002409 passed lock/export validation, 14/14 unit/ASGI tests, and the ephemeral loopback Compose smoke. CI action commits and the ubuntu-24.04 runner label are pinned. Local Windows Compose was not run.
 
-Исторические GitHub Actions [run 42006671690](https://github.com/Simplkz/SIMA/actions/runs/42006671690) и [run 42006932642](https://github.com/Simplkz/SIMA/actions/runs/42006932642) прошли lock/export проверки и **2/2 ранних ASGI теста**. Они не покрывают текущие изменения конфигурации, TCP readiness и Compose smoke test. Для текущего push branch combined status не предоставил проверок; CI нужно подтвердить PR-run до объявления CP-004 завершённым. Локальные тесты не запускались. Точные результаты приведены в `docs/implementation-status.md`.
-
+CP-005 adds Alembic migrations and synthetic PostgreSQL relationship contracts. The current CP-005 PR must pass a strict committed-lock run before this stage is accepted. The app DB role has no table access yet; authentication and row-level isolation remain CP-006/007. The psycopg adapter is LGPL-3.0-only and the pinned PyPI release has no provenance; license and supply-chain review remain open under CP-002.
 ## Локальная среда
 
 В Windows PowerShell из корня репозитория:
@@ -36,6 +35,7 @@ Runtime закреплён: Python `3.14.10`, FastAPI `0.161.1`, Uvicorn `0.54.0
 Copy-Item .env.example .env
 docker compose config --quiet
 docker compose up --build --detach
+docker compose --profile migration run --rm migrate upgrade head
 Invoke-WebRequest http://127.0.0.1:8000/health/ready
 docker compose down
 ```
@@ -50,4 +50,4 @@ Staging, production и платежи не настроены этим пере�
 
 ## Следующий шаг
 
-Следовать плану blueprint: завершить CP-004 (воспроизводимое окружение и успешный актуальный CI) → CP-005 базовые schema/migrations и синтетические A/B contract tests → CP-006 auth/OIDC → CP-007 tenant isolation/RLS → CP-008 persistent audit/outbox → G1 review → CP-010/011 каталог. Полный G0, клиентские данные и hosted pilot остаются заблокированы до сбора проверяющих и инфраструктурных доказательств.
+Завершить CP-005 миграциями tenants/users/legal_entities/memberships, минимальными DB roles и синтетическими FK/role-grant contract tests. Затем CP-006 auth/OIDC, CP-007 permissions/RLS, CP-008 persistent audit/outbox и G1 review. Юридические, финансовые и инфраструктурные риски остаются; реальные данные и пилот заблокированы.

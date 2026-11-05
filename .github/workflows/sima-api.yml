@@ -39,24 +39,15 @@ jobs:
           python-version-file: apps/api/.python-version
       - name: Install pinned uv lock tool
         run: python -m pip install --disable-pip-version-check --no-deps uv==0.13.7
-      - name: Resolve, export, and show lock for GitHub-only lock bootstrap
+      - name: Verify committed lock, sync environment, and export requirements
         working-directory: apps/api
         env:
           PYTHONPATH: src
         run: |
-          uv lock
+          uv lock --check
           uv sync --locked --no-install-project
           uv export --locked --format requirements.txt --no-emit-project --output-file requirements.txt
-          python - <<'PY'
-          from pathlib import Path
-          for filename, marker in [
-              ("uv.lock", "SIMA_GENERATED_UV_LOCK"),
-              ("requirements.txt", "SIMA_GENERATED_REQUIREMENTS"),
-          ]:
-              print(f"----- {marker}_BEGIN -----")
-              print(Path(filename).read_text(encoding="utf-8"), end="")
-              print(f"----- {marker}_END -----")
-          PY
+          git diff --exit-code -- uv.lock requirements.txt
       - name: Verify loopback-only Compose ports and start synthetic database
         env:
           SIMA_LOCAL_BOOTSTRAP_PASSWORD: sima_ci_bootstrap_synthetic
@@ -77,5 +68,5 @@ jobs:
           curl --fail --silent http://127.0.0.1:8000/health/ready
           echo
           cd apps/api
-          SIMA_TEST_DATABASE_URL="postgresql://sima_migrator:sima_ci_migrator_synthetic@127.0.0.1:55432/sima" \
+          PYTHONPATH=src SIMA_TEST_DATABASE_URL="postgresql://sima_migrator:sima_ci_migrator_synthetic@127.0.0.1:55432/sima" \
             uv run --locked --no-sync python -m unittest discover -s tests -p "test_*.py" -v

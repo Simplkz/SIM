@@ -31,6 +31,8 @@ class SettingsTests(unittest.TestCase):
             "https://not-a-database.invalid",
             "postgresql+://bad",
             "postgresql://localhost",
+            "postgresql://[invalid/sima",
+            "postgresql://localhost:99999/sima",
         ):
             with self.subTest(url=url):
                 with self.assertRaisesRegex(ConfigurationError, "valid PostgreSQL URL"):

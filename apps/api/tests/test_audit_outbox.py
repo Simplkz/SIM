@@ -54,6 +54,14 @@ class AuditOutboxTests(unittest.TestCase):
                 """
             )
             admin.execute(
+                """
+                CREATE POLICY sima_cp008_test_effects_migrator_all
+                ON sima_cp008_test_effects TO sima_migrator
+                USING (true)
+                WITH CHECK (true)
+                """
+            )
+            admin.execute(
                 "GRANT SELECT, INSERT ON sima_cp008_test_effects TO sima_app"
             )
 

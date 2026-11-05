@@ -1,4 +1,4 @@
-FROM python:3.14.10-slim
+FROM python:3.14.10-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -13,7 +13,6 @@ RUN python -m pip install --require-hashes -r /app/requirements.txt
 
 COPY src /app/src
 
-RUN useradd --system --uid 10001 --create-home sima
 USER 10001:10001
 
 EXPOSE 8000

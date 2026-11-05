@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from sima.config import Settings
 from sima.main import create_app
 from sima.oidc import OIDCVerifier
-from sima.sessions import OIDCReplay, SessionStore, TenantNotFound
+from sima.sessions import SessionStore, TenantNotFound
 from test_oidc import StaticJwks, _b64url_integer
 
 
@@ -134,15 +134,6 @@ class AuthSessionApiTests(unittest.TestCase):
             oidc_jwks_url=f"{self.issuer}/jwks",
         )
         self.sessions = SessionStore(self.settings)
-        self.issue_errors: list[str] = []
-        original_issue = self.sessions.issue
-        def record_issue_error(*args, **kwargs):
-            try:
-                return original_issue(*args, **kwargs)
-            except OIDCReplay as exc:
-                self.issue_errors.append(str(exc))
-                raise
-        self.sessions.issue = record_issue_error
         self.app = create_app(
             self.settings,
             oidc_verifier=OIDCVerifier(self.settings, StaticJwks(self.jwk)),
@@ -221,11 +212,19 @@ class AuthSessionApiTests(unittest.TestCase):
         challenge_hash = hashlib.sha256(cookie_value.encode("ascii")).digest()
         expected_state_hash = hashlib.sha256(state.encode("ascii")).digest()
         expected_nonce_hash = hashlib.sha256(nonce.encode("ascii")).digest()
+        self.expected_state, self.expected_nonce = state, nonce
+        self.expected_challenge_hash = challenge_hash
         row = self.admin.execute(
             "SELECT state_hash, nonce_hash, consumed_at FROM oidc_login_challenges WHERE challenge_hash = %s",
             (challenge_hash,),
         ).fetchone()
         self.assertEqual(row, (expected_state_hash, expected_nonce_hash, None))
+        probe = self.admin.execute(
+            "SELECT public.sima_consume_oidc_challenge(%s, %s, %s)",
+            (challenge_hash, expected_state_hash, expected_nonce_hash),
+        ).fetchone()[0]
+        self.admin.rollback()
+        self.assertTrue(probe)
 
         bad_nonce_token = self._token("wrong-synthetic-nonce")
         self.assertEqual(OIDCVerifier(self.settings, StaticJwks(self.jwk)).verify(bad_nonce_token).nonce,
@@ -242,7 +241,7 @@ class AuthSessionApiTests(unittest.TestCase):
         self.assertEqual(OIDCVerifier(self.settings, StaticJwks(self.jwk)).verify(accepted_token).nonce, nonce)
         accepted = self._exchange(state, nonce, challenge_cookie, accepted_token)
         start = response_start(accepted)
-        self.assertEqual(start["status"], 200, response_body(accepted).decode("utf-8") + repr(self.issue_errors))
+        self.assertEqual(start["status"], 200, response_body(accepted).decode("utf-8"))
         response_headers = dict(start["headers"])
         self.assertEqual(response_headers[b"cache-control"], b"no-store")
         session_cookie = response_headers[b"set-cookie"].decode("ascii").split(";", 1)[0]

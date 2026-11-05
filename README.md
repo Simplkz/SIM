@@ -4,13 +4,14 @@
 
 ## Текущий этап
 
-Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и намеренно неготовый `GET /health/ready` (503 до подключения реального DB probe), валидируемую конфигурацию и защитные HTTP-заголовки. БД, Auth/OIDC, tenant-контекст, аудит и бизнес-операции ещё не реализованы. Проект не готов к пилоту или production.
+Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL, валидируемую конфигурацию и защитные HTTP-заголовки. TCP-check не подтверждает credentials, схему или миграции. БД, Auth/OIDC, tenant-контекст, аудит и бизнес-операции ещё не реализованы. Проект не готов к пилоту или production.
 
 Решение владельца разрешает только разработку и проверки с синтетическими данными в отдельной GitHub feature-ветке. Полный G0 не пройден; ограничения и открытые риски перечислены в [статусе реализации](docs/implementation-status.md).
 
 ## Структура
 
-- `apps/api/` — FastAPI-каркас, lock, конфигурация, readiness/liveness и ASGI tests.
+- `apps/api/` — FastAPI-каркас, hash-pinned lock, конфигурация, Dockerfile, readiness/liveness и ASGI/unit tests.
+- `compose.yaml` — loopback-only локальный PostgreSQL и API; `docker compose down` сохраняет именованный том.
 - `docs/blueprint/` — исходный план и архитектурные материалы SIMA.
 - `docs/product-scope.md` — черновик паспорта R1.
 - `docs/compliance/data-map.md` — начальная карта данных CP-002; требует повторной проверки для SIMA.
@@ -25,7 +26,21 @@
 
 Runtime закреплён: Python `3.14.10`, FastAPI `0.161.1`, Uvicorn `0.54.0`, uv `0.13.7`. `apps/api/uv.lock` фиксирует транзитивные зависимости; hash-pinned `requirements.txt` сверяется CI.
 
-Исторические GitHub Actions [run 42006671690](https://github.com/Simplkz/SIMA/actions/runs/42006671690) и [run 42006932642](https://github.com/Simplkz/SIMA/actions/runs/42006932642) прошли lock/export проверки и **2/2 ранних ASGI теста**. Они не покрывают текущие изменения конфигурации. Для текущей версии branch combined status вернул **0 status checks**, а доступный workflow-runs connector не отдаёт push runs; текущий CI и unit tests не подтверждены. Точные SHA и ограничения записаны в `docs/implementation-status.md`.
+Исторические GitHub Actions [run 42006671690](https://github.com/Simplkz/SIMA/actions/runs/42006671690) и [run 42006932642](https://github.com/Simplkz/SIMA/actions/runs/42006932642) прошли lock/export проверки и **2/2 ранних ASGI теста**. Они не покрывают текущие изменения конфигурации, TCP readiness и Compose smoke test. Для текущего push branch combined status не предоставил проверок; CI нужно подтвердить PR-run до объявления CP-004 завершённым. Локальные тесты не запускались. Точные результаты приведены в `docs/implementation-status.md`.
+
+## Локальная среда
+
+В Windows PowerShell из корня репозитория:
+
+```powershell
+Copy-Item .env.example .env
+docker compose config --quiet
+docker compose up --build --detach
+Invoke-WebRequest http://127.0.0.1:8000/health/ready
+docker compose down
+```
+
+Порты API и PostgreSQL привязаны к loopback. Локальные данные сохраняются в named volume; обычный `docker compose down` его не удаляет. `docker compose down --volumes` удаляет локальную БД. Синтетический пароль из `.env.example` предназначен только для локального стенда.
 
 ## Границы и безопасность
 

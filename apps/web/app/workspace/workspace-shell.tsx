@@ -41,6 +41,7 @@ const dictionary = {
     accessText: "Эта демонстрация не выполняет вход, не подтверждает роль и не обращается к tenant API.",
     menuOpen: "Открыть навигацию",
     menuClose: "Закрыть навигацию",
+    scrimClose: "Закрыть боковое меню",
     statusLabel: "Состояние",
     systemStatus: "Каркас интерфейса",
     notConnected: "интеграции не подключены",
@@ -76,6 +77,7 @@ const dictionary = {
     accessText: "Бұл демонстрация жүйеге кірмейді, рөлді растамайды және tenant API-ге қосылмайды.",
     menuOpen: "Навигацияны ашу",
     menuClose: "Навигацияны жабу",
+    scrimClose: "Бүйірлік мәзірді жабу",
     statusLabel: "Күйі",
     systemStatus: "Интерфейс қаңқасы",
     notConnected: "интеграциялар қосылмаған",
@@ -144,7 +146,7 @@ export function WorkspaceShell() {
       >
         <Icon name="menu" />
       </button>
-      {menuOpen && <button className="nav-scrim" aria-label={t.menuClose} onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <button className="nav-scrim" aria-label={t.scrimClose} onClick={() => setMenuOpen(false)} />}
       <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`} id="primary-navigation">
         <Link href="/workspace" className="brand-lockup sidebar-brand" aria-label="SIMA">
           <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M18 2.8 31.2 10.4v15.2L18 33.2 4.8 25.6V10.4L18 2.8Z" /><path d="m23.8 10.2-8.3 1.1-5.2 5.2 8.3-1.1 5.2-5.2Zm-11.6 8.1 8.3-1.1 5.2 5.2-8.3 1.1-5.2-5.2Z" /></svg></span>

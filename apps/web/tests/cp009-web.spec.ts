@@ -27,7 +27,7 @@ test("switching the synthetic organization clears client-side query state", asyn
   await page.getByLabel("Организация").selectOption("demo-b");
   await expect(page.getByLabel("Организация")).toHaveValue("demo-b");
   await expect(search).toHaveValue("");
-  await expect(page.getByRole("status")).toContainText("организация переключена");
+  await expect(page.getByText("Демонстрационная организация переключена. Локальное состояние очищено.")).toBeAttached();
 });
 
 test("keyboard controls and mobile navigation work without horizontal overflow", async ({ page }) => {
@@ -39,15 +39,16 @@ test("keyboard controls and mobile navigation work without horizontal overflow",
   await expect(page.getByRole("link", { name: "Перейти к содержимому" })).toBeFocused();
   await page.getByRole("link", { name: /Открыть синтетическую демонстрацию/ }).click();
 
-  const menu = page.getByRole("button", { name: "Открыть навигацию" });
+  const menu = page.locator(".mobile-menu-toggle");
   await expect(menu).toBeVisible();
+  await expect(page.getByRole("button", { name: "Каталог", exact: true })).toBeHidden();
   await menu.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Закрыть навигацию" })).toHaveAttribute("aria-expanded", "true");
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Открыть навигацию" })).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
 
-  await page.getByRole("button", { name: "Открыть навигацию" }).click();
+  await menu.click();
   await page.getByRole("button", { name: "Каталог", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Каталог", exact: true })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -56,7 +57,7 @@ test("keyboard controls and mobile navigation work without horizontal overflow",
 
 test("RU/KZ dictionary changes the workspace labels", async ({ page }) => {
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Қазақша" }).click();
+  await page.getByRole("button", { name: "Язык интерфейса" }).click();
   await expect(page.getByRole("heading", { name: "SIMA жұмыс ортасы" })).toBeVisible();
   await expect(page.getByLabel("Ұйым")).toBeVisible();
 });

@@ -171,8 +171,8 @@ h1 { letter-spacing: -.045em; }
   .entry-visual { min-height: auto; padding: 48px 24px 54px; }
   .visual-content { max-width: 580px; }
   .visual-caption { right: 16px; bottom: 12px; }
-  .sidebar { position: fixed; left: 0; top: 0; width: min(290px, calc(100vw - 56px)); transform: translateX(-105%); transition: transform .2s ease; box-shadow: 20px 0 60px rgb(0 0 0 / 20%); }
-  .sidebar.sidebar-open { transform: translateX(0); }
+  .sidebar { position: fixed; left: 0; top: 0; width: min(290px, calc(100vw - 56px)); transform: translateX(-105%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; box-shadow: 20px 0 60px rgb(0 0 0 / 20%); }
+  .sidebar.sidebar-open { visibility: visible; transform: translateX(0); transition-delay: 0s; }
   .mobile-menu-toggle { position: fixed; left: 14px; top: 14px; z-index: 45; width: 42px; height: 42px; display: grid; place-items: center; color: #393650; border: 1px solid var(--line); border-radius: 11px; background: white; box-shadow: 0 4px 14px rgb(30 24 60 / 9%); }
   .nav-scrim { position: fixed; inset: 0; z-index: 25; display: block; border: 0; background: rgb(17 16 38 / 35%); }
   .topbar { padding-left: 68px; min-height: 73px; gap: 12px; }

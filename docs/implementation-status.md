@@ -1,0 +1,41 @@
+# SIMA — статус реализации
+
+**Дата:** 2026-11-05  
+**Репозиторий:** `Simplkz/SIMA` (private)  
+**Ветка:** `codex/sima-foundation-20261105`  
+**Источник content snapshot:** `Simplkz/CostPilot` branch `codex/sima-foundation-20261105`, commit `22174943367aca3104a0e0ede43b4b475792382c`.  
+**Перенос:** SIMA-only документы и минимальный API; полная история CostPilot и legacy-приложение не копируются.
+
+## Подтверждено
+- Владелец утвердил название SIMA, создал отдельный private GitHub repository и разрешил подключённой интеграции запись.
+- Blueprint из `docs/blueprint/` перенесён из CostPilot без удаления оригиналов.
+- Работа ведётся в отдельной feature-ветке; `main`, staging и production не изменялись.
+- CostPilot остаётся отдельным legacy-источником возможного выборочного повторного использования; схема и данные не переносились.
+
+## Реализовано
+- Минимальный FastAPI сервис `apps/api` с единственным `GET /health/live`. Endpoint проверяет только liveness процесса; БД, Auth, tenant-контекст и бизнес-операции отсутствуют.
+- Python runtime закреплён на 3.14.10; FastAPI 0.161.1 и Uvicorn 0.54.0 зафиксированы напрямую.
+- `uv.lock` содержит транзитивные версии и artifact hashes; `requirements.txt` — сгенерированный hash-pinned export.
+- GitHub Actions содержит read-only lock/API workflow.
+- План domain contracts для каталога, поставщиков и tenant/legal entity boundaries: `docs/domain/catalog-supplier-contracts.md`. Это проект документации, не схема/код.
+- Root `.gitignore` закрывает Python-кэши, окружения, локальные базы и env-файлы.
+
+## Источник-проверки до переноса
+- Lock-generation GitHub Actions в CostPilot run **42004055211: PASS**, оба ASGI теста прошли.
+- Итоговый read-only lock/API run в CostPilot **42004608929: PASS**: `uv lock --check`, `uv sync --locked`, сравнение экспортированного `requirements.txt`, **2/2 теста**.
+- Первая read-only попытка **42004413768: FAIL** только на сравнении пути файла в автогенерируемом заголовке; unit-тесты не запускались в этом прогоне. Ошибка исправлена, итоговый прогон выше прошёл.
+
+## Проверка в новом репозитории
+GitHub Actions запускается на этой ветке после импорта. **Результат destination-run пока ожидает выполнения и будет внесён после завершения.** Успех исходного репозитория не считается доказательством destination-run.
+
+## Не завершено
+- CP-001: утвердить сегмент R1, границы, контрольные кейсы и данные для тестирования.
+- CP-002: завершить data map, регионы и обработчики; привлечь специалиста по праву РК и владельца данных.
+- CP-003: принять решение по стеку, размещению, эксплуатации и расходам.
+- G0 не пройден. До него не внедрять доменную схему, перенос данных, финансовые формулы или production-инфраструктуру.
+- Контрактный документ остаётся предложением; до миграций нужны решения по ownership/uniqueness product codes, legal scope suppliers/offers, warehouse ownership, barcode, packaging, retention и существующим ролям.
+- Нет пользовательских API-операций, базы данных, авторизации, worker, файлового хранилища, платежей или внешнего AI.
+- CI/Preview не означает production readiness. Legacy-файлы не удалялись.
+
+## Следующий этап
+Получить PASS destination GitHub Actions. Затем закрывать CP-001–003/G0 и согласовывать доменные контракты прежде чем добавлять API или БД. Не менять CostPilot, staging или production.

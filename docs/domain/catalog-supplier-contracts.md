@@ -1,6 +1,6 @@
 # Catalog and supplier contracts — proposal
 
-**Status:** design proposal for CP-004/CP-005; not an approved schema or implementation.  
+**Status:** technical defaults were approved for contract design by the project owner’s instruction on 2026-11-05; no schema or API is implemented. Legal field/retention review remains open under CP-002.  
 **Scope:** organization catalog, legal entities, warehouses, suppliers, supplier offers, imports and historical snapshots. No migrations, API handlers or access policies are changed by this document.
 
 ## Core ownership model
@@ -82,6 +82,6 @@ For writes, use explicit schemas, server-side validation, idempotency keys for i
 This proposal does not define tax, FX, landed-cost, available-stock or replenishment formulas. It does not modify legacy schema or create tables.
 
 
-## Рекомендуемые значения по умолчанию для обсуждения (не утверждены)
+## Утверждённые технические defaults CP-005 (2026-11-05)
 
-Пакет CP-001–003/G0 рекомендует: общие для tenant товары со стабильными UUID; внутренний код необязателен и уникален в tenant; общий справочник поставщиков с условиями предложений в контексте legal entity; общие склады tenant с раздельным учётом остатков по legal entity; проверку tenant на сервере, RLS и composite foreign keys; ручное сопоставление неизвестных импортных строк; неизменяемые исходные snapshots документов. Это предложения, а не правила схемы. Подтвердить их до CP-005. См. [пакет решений](../decisions/CP-001-003-G0-review.md).
+Пакет CP-001–003/G0 рекомендует: общие для tenant товары со стабильными UUID; внутренний код необязателен и уникален в tenant; общий справочник поставщиков с условиями предложений в контексте legal entity; общие склады tenant с раздельным учётом остатков по legal entity; проверку tenant на сервере, RLS и composite foreign keys; ручное сопоставление неизвестных импортных строк; неизменяемые исходные snapshots документов. Это approved defaults для разработки контракта/схемы по прямому поручению владельца, но не правовая валидация реквизитов или retention. См. [пакет решений](../decisions/CP-001-003-G0-review.md).

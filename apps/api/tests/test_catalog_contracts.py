@@ -227,14 +227,15 @@ class CatalogDatabaseContracts(unittest.TestCase):
         with self.app.transaction():
             self._set_context(self.app, self.tenant_a, self.user_a)
             with self.assertRaises(InsufficientPrivilege):
-                self.app.execute(
-                    """
-                    INSERT INTO public.catalog_products
-                        (tenant_id, name, base_unit_code)
-                    VALUES (%s, 'Denied', 'EA')
-                    """,
-                    (self.tenant_a,),
-                )
+                with self.app.transaction():
+                    self.app.execute(
+                        """
+                        INSERT INTO public.catalog_products
+                            (tenant_id, name, base_unit_code)
+                        VALUES (%s, 'Denied', 'EA')
+                        """,
+                        (self.tenant_a,),
+                    )
 
         with self.app.transaction():
             self._set_context(self.app, self.user_a, self.tenant_b)

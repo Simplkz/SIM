@@ -86,10 +86,13 @@ The CP-005 schema contracts verify composite tenant/legal-entity FK rejection an
 - Implemented: `apps/web` responsive Next.js shell, accessible navy/purple menu, RU/KZ label dictionary, overview and explicit catalog empty state, synthetic-only organization selector, page-local query reset, non-auth demo route and disabled SSO. No UI control calls the API or represents a real session.
 - Not implemented: OIDC browser flow, provider setup, API/data loading, server-rendered tenant selection, catalog schema or CRUD, roles/permissions UI, notification service, domain operations, public Preview. Local machine/browser checks were not run; browser tests ran inside GitHub Actions only.
 - No `main`, staging or production changes. Full G0 remains NOT PASSED; real data and pilot remain blocked.
-## CP-010 — контракт каталога (ожидает подтверждения)
+## CP-010 — каталог (synthetic-only, реализован)
 
-- Feature branch: `codex/sima-cp010-catalog-contract-20261105`, основана на проверенной CP-009 ветке `codex/sima-cp009-web-shell-20261105` (head `55de1e6c26e555128b2350bd31eba644212c6179`).
-- Подготовлен документ `docs/domain/CP-010-CATALOG-CONTRACT-PROPOSAL.md`: отделены approved CP-005 defaults от CP-010 решений по коду, категориям, атрибутам, единицам, упаковкам/GTIN, ревизиям/архивированию и матрице записи.
-- Статус: **ожидает подтверждения владельца**. Таблицы, миграции, API, доменные write-пути и RLS policies CP-010 не созданы. Реализация начнётся только после явного подтверждения контракта.
-- Предлагаемые проверки после утверждения: две synthetic tenants; same-code isolation; RLS и composite FKs; нормализация leading zeros; размерность/упаковка; конкурирующие revision; immutable document snapshots; запрет записи без разрешённой существующей роли; cleanup fixtures.
-- CP-002 legal/retention review и полный G0 остаются открыты; только synthetic development разрешён. Не используется staging, production или Preview deployment.
+- **Решение владельца:** все предложенные правила CP-010 подтверждены 2026-11-05. Подробности и границы: `docs/domain/CP-010-CATALOG-CONTRACT-PROPOSAL.md`.
+- **Ветка:** `codex/sima-cp010-catalog-contract-20261105`; draft [PR #6](https://github.com/Simplkz/SIMA/pull/6), base CP-009 branch. Code head: `b1917e0dc01c0e980e3b814bba603978c8ad58fc`.
+- **Схема:** `0005_catalog` с tenant-scoped категориями/товарами, controlled UOM seed, GTIN checksum/unique index, exact numeric package quantities, typed category attributes, composite tenant FKs, forced RLS, immutable product revisions, archive-only lifecycle and transactional CP-008 audit/outbox.
+- **API:** authenticated/member-scoped GET for units, categories, product search/list/detail. Cross-tenant and missing session fail closed. Write endpoints return 403; app role is SELECT-only because the current identity schema has no roles/action matrix. No roles were introduced.
+- **Tests:** GitHub API run [42082374324](https://github.com/Simplkz/SIMA/actions/runs/42082374324) passed lock/export, loopback Compose, ephemeral PostgreSQL, migration upgrade/downgrade/re-upgrade, readiness and **58/58 unit/API/SQL tests**. Test fixtures clean their tenant data; CI removes its ephemeral database volume.
+- **Web:** run [42082374076](https://github.com/Simplkz/SIMA/actions/runs/42082374076) passed TypeScript, Playwright 4/4 and Next.js production build for the existing CP-009 shell. This does not test a catalog UI/API integration.
+- No local Windows tests, public Preview, staging, production or main merge. Full G0 remains NOT PASSED. Real data and pilot remain blocked.
+- **Limitations / next:** no catalog write role matrix or CRUD form; no imports, offers, supplier/legal-entity links, inventory or procurement. CP-002 legal/retention review remains open.

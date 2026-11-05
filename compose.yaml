@@ -25,6 +25,12 @@ services:
     environment:
       SIMA_ENV: ${SIMA_ENV:-development}
       SIMA_LOG_LEVEL: ${SIMA_LOG_LEVEL:-INFO}
+      SIMA_OIDC_ISSUER: ${SIMA_OIDC_ISSUER:-}
+      SIMA_OIDC_AUDIENCE: ${SIMA_OIDC_AUDIENCE:-}
+      SIMA_OIDC_JWKS_URL: ${SIMA_OIDC_JWKS_URL:-}
+      SIMA_OIDC_CHALLENGE_COOKIE_NAME: ${SIMA_OIDC_CHALLENGE_COOKIE_NAME:-sima_oidc_challenge}
+      SIMA_SESSION_TTL_SECONDS: ${SIMA_SESSION_TTL_SECONDS:-28800}
+      SIMA_SESSION_COOKIE_NAME: ${SIMA_SESSION_COOKIE_NAME:-sima_session}
       SIMA_DATABASE_URL: ${SIMA_DATABASE_URL:-postgresql+psycopg://sima_app:${SIMA_LOCAL_APP_PASSWORD:-sima_local_app_only_change_me}@db:5432/sima}
     depends_on:
       db:

@@ -69,4 +69,5 @@ jobs:
           echo
           cd apps/api
           PYTHONPATH=src SIMA_TEST_DATABASE_URL="postgresql://sima_migrator:sima_ci_migrator_synthetic@127.0.0.1:55432/sima" \
+            SIMA_TEST_APP_DATABASE_URL="postgresql://sima_app:sima_ci_app_synthetic@127.0.0.1:55432/sima" \
             uv run --locked --no-sync python -m unittest discover -s tests -p "test_*.py" -v

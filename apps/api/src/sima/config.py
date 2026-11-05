@@ -37,11 +37,23 @@ class Settings:
 
         database_url = source.get("SIMA_DATABASE_URL", "").strip() or None
         if database_url is not None:
-            parsed_database_url = urlsplit(database_url)
+            try:
+                parsed_database_url = urlsplit(database_url)
+                # Accessing port validates numeric syntax and the TCP port range.
+                _ = parsed_database_url.port
+            except ValueError:
+                raise ConfigurationError(
+                    "SIMA_DATABASE_URL must be a valid PostgreSQL URL with a database name"
+                ) from None
+
             is_postgresql = parsed_database_url.scheme in {"postgres", "postgresql"} or (
                 parsed_database_url.scheme.startswith("postgresql+")
             )
-            if not is_postgresql or not parsed_database_url.netloc or not parsed_database_url.path.strip("/"):
+            if (
+                not is_postgresql
+                or not parsed_database_url.hostname
+                or not parsed_database_url.path.strip("/")
+            ):
                 raise ConfigurationError(
                     "SIMA_DATABASE_URL must be a valid PostgreSQL URL with a database name"
                 )

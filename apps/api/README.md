@@ -1,6 +1,6 @@
 # SIMA API foundation
 
-This is a minimal FastAPI process. It exposes `GET /health/live` for process liveness and `GET /health/ready`, which deliberately returns 503 until a real database connectivity check is implemented. Neither endpoint checks tenant context, migrations or external services. API docs and OpenAPI routes remain disabled until an authenticated contract is ready.
+This is a minimal FastAPI process. It exposes `GET /health/live` for process liveness and `GET /health/ready`, which performs a bounded PostgreSQL TCP endpoint check. Readiness does not authenticate, execute SQL, verify migrations or assert tenant context; it is only a local dependency-reachability signal. API docs and OpenAPI routes remain disabled until an authenticated contract is ready.
 
 ## Locked runtime
 
@@ -12,10 +12,24 @@ This is a minimal FastAPI process. It exposes `GET /health/live` for process liv
 
 ## Checks
 
-A previous GitHub Actions run on the initial API scaffold passed **2/2 tests** at [run 42006932642](https://github.com/Simplkz/SIMA/actions/runs/42006932642). The current branch revision `5cbfc0ec` adds configuration and malformed-URL cases beyond that run. GitHub combined status currently returns no status checks for this revision; the connected workflow-runs tool only exposes pull-request-triggered runs, so the current push run cannot be verified through the available connector. No local test run was performed. Do not treat the historical 2/2 result as verification of the current revision.
+A previous GitHub Actions run on the initial API scaffold passed **2/2 tests** at [run 42006932642](https://github.com/Simplkz/SIMA/actions/runs/42006932642). The current branch adds configuration URL edge cases, TCP-probe unit tests, a Docker Compose smoke test and loopback-only ports. The current push result was unavailable through the connected status endpoint; a draft PR will be used to surface the PR-triggered CI result. No local test run was performed. Do not treat the historical 2/2 result as verification of the current revision.
 
 Configuration comes from `.env` or process variables. Copy the root `.env.example` for local development; it contains no credentials. `SIMA_ENV` accepts development/test/staging/production and `SIMA_LOG_LEVEL` accepts standard Python log levels. Staging and production require a PostgreSQL URL. Validation rejects malformed URLs without printing their values.
 
-`GET /health/live` reports process liveness only. `GET /health/ready` deliberately returns 503 until a database probe is implemented; setting a URL alone does not mean the service is ready. Responses receive a server-generated request ID and defensive API headers. TLS/HSTS and authentication are not implemented here.
+`GET /health/live` reports process liveness only. `GET /health/ready` returns 503 when no database URL is configured or TCP connection to its host/port fails. On success it reports only `database_tcp: reachable`; a TCP socket does not prove credentials, database name, schema or migration readiness. Responses receive a server-generated request ID and defensive API headers. TLS/HSTS and authentication are not implemented here.
 
-This is a development scaffold, not a production deployment artifact. OIDC, database connectivity, migrations, tenant isolation and persistent audit remain later CP tasks. See the [implementation status](../../docs/implementation-status.md).
+This is a development scaffold, not a production deployment artifact. OIDC, authenticated SQL queries, migrations, tenant isolation and persistent audit remain later CP tasks. See the [implementation status](../../docs/implementation-status.md).
+
+## Local development
+
+On Windows PowerShell, from the repository root:
+
+```powershell
+Copy-Item .env.example .env
+docker compose config --quiet
+docker compose up --build --detach
+Invoke-WebRequest http://127.0.0.1:8000/health/ready
+docker compose down
+```
+
+Compose binds the API and database ports to loopback only and stores local PostgreSQL data in the named `sima-postgres-data` volume. Plain `docker compose down` keeps the volume. Do not run `docker compose down --volumes` unless you intentionally want to erase local development data. The default password is a synthetic local-only value; do not reuse it outside this stack. This stack has no migrations yet.

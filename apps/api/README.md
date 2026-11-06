@@ -74,14 +74,14 @@ GitHub Actions API [run 42084751141](https://github.com/Simplkz/SIMA/actions/run
 
 No local Windows test or hosted Preview was performed. There is no catalog UI/API integration, import, supplier offer, legal-entity link, inventory or procurement. Package and attribute writes are not exposed and do not yet have product-revision snapshot semantics; a separate write contract must define them. GTIN is currently product-level. Legal/retention review and full G0 remain open.
 
-## CP-011 read-only supplier API
+## CP-011 read-only supplier API and web integration
 
-Migrations `0006_supplier_offers` and `0007_supplier_read_api` provide tenant-scoped supplier cards and immutable supplier offer-version reads.
+Migrations `0006_supplier_offers` and `0007_supplier_read_api` provide tenant-scoped supplier cards and immutable offer-version reads. `GET /v1/legal-entities` lists only legal entities explicitly scoped to the current user and active tenant. It requires the existing session cookie and `X-SIMA-Tenant-ID`; RLS and query predicates both enforce the scope.
 
-- The API verifies the session and selected-tenant membership before querying. Offer versions and quantity terms are returned only when the member has scope to the linked legal entity.
-- `sima_app` has EXECUTE only on two SECURITY DEFINER functions with fixed `search_path`; it has no direct supplier-table grants. `sima_worker` has no grants. Supplier identifiers are omitted and all writes remain denied.
-- Source Decimal amounts, currencies, date snapshots and package quantities are returned as stored; no currency conversion/comparison is performed.
+The Next.js workspace uses `GET /v1/auth/session` for available tenants, requires explicit tenant selection, verifies it through `GET /v1/tenant-context`, then requests scoped catalog, supplier and offer data. Responses are checked against the selected tenant before rendering. Offer requests require an explicit supplier and legal-entity selection. Stored price amounts/currencies are rendered unchanged.
 
-GitHub-hosted synthetic validation: initial run [42212358022: FAIL](https://github.com/Simplkz/SIMA/actions/runs/42212358022) found a nonexistent quantity-term column and UUID fixture comparison. After fixes, [42212849913: PASS](https://github.com/Simplkz/SIMA/actions/runs/42212849913): lock/export, loopback-only Compose, PostgreSQL, Alembic upgrade/downgrade/re-upgrade, **74/74 unit/API/SQL tests**. No local tests or hosted Preview were run.
+Browser requests stay same-origin through the Next rewrite configured by optional server-side `SIMA_API_ORIGIN`. Outside development loopback, the target must use HTTPS and contain only an origin (no path or credentials). No browser cross-origin credential configuration is introduced. OIDC browser flow/provider is not set up; without a server session the UI presents no organization or business records.
 
-Branch `codex/sima-cp011-supplier-read-api-20261106`, draft [PR #8](https://github.com/Simplkz/SIMA/pull/8), commit `071457eb9bd8c9f695c36548e464dc906bfdd782`. The PR is not merged. Supplier UI, import, quote comparison, currency conversion and procurement are not implemented. Full G0 remains NOT PASSED; only synthetic data is permitted.
+Security remains read-only: `sima_app` has EXECUTE only on the two fixed-search-path SECURITY DEFINER supplier read functions, no direct supplier-table grants, and `sima_worker` has no supplier grants. Supplier identifiers and all write routes remain unavailable. The legal-entity endpoint uses ordinary SELECT under existing RLS, and the SQL fixture verifies that an unscoped entity in an otherwise authorized tenant is invisible.
+
+GitHub-hosted synthetic validation on web code commit `25b01606329ff3af867561a5f61ef7213759d1d9`: web [run 42227899062: PASS](https://github.com/Simplkz/SIMA/actions/runs/42227899062) (TypeScript, Playwright **4/4**, Next.js production build); API [run 42227898735: PASS](https://github.com/Simplkz/SIMA/actions/runs/42227898735) (locked dependency/export, loopback-only PostgreSQL, Alembic upgrade/downgrade/re-upgrade, **75/75 unit/API/SQL tests**). Playwright uses route mocks, not a live server session. No local Windows checks, hosted Preview, real records, staging, or production were tested.

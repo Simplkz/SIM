@@ -1,8 +1,8 @@
 # SIMA — статус реализации
 
-**Дата:** 2026-11-05  
+**Дата:** 2026-11-06  
 **Репозиторий:** `Simplkz/SIMA` (private)  
-**Ветка:** `codex/sima-cp010-catalog-contract-20261105`  
+**Ветка:** `codex/sima-cp011-web-readonly-20261106`  
 **Источник content snapshot:** `Simplkz/CostPilot` branch `codex/sima-foundation-20261105`, commit `22174943367aca3104a0e0ede43b4b475792382c`.  
 **Перенос:** SIMA-only документы и минимальный API; полная история CostPilot и legacy-приложение не копируются.
 
@@ -73,7 +73,7 @@ The CP-005 schema contracts verify composite tenant/legal-entity FK rejection an
 - CP-006/007 предыдущий run [42057395294: PASS](https://github.com/Simplkz/SIMA/actions/runs/42057395294), 36/36 tests. Повторный полный контрактный run [42066982373: PASS](https://github.com/Simplkz/SIMA/actions/runs/42066982373) на code commit `9c3ad75916e6f57b14c5fc6874c4fd137e1ab165`: lock/export, loopback-only Compose, PostgreSQL, Alembic upgrade/downgrade/re-upgrade, readiness и **47/47 tests**. Локальные Windows-тесты не запускались.
 - **G1 technical recheck:** PASS в указанном synthetic scope для auth/session, identity RLS и audit/outbox worker contract. Это не внешнее security-аудиторское заключение и не разрешение принимать реальные данные. Полный G0 остаётся NOT PASSED; юридические, налоговые, infra/backup и независимые review-вопросы открыты. G1 record: `docs/decisions/G1-TECHNICAL-RECHECK-2026-11-05.md`.
 - Ограничения: provider не выбран; authorization-code/PKCE, MFA, invites, recovery и onboarding отсутствуют; нет доменных таблиц/API и постоянного worker/scheduler; dead-letter retry доступен только мигратору; нет queue UI, внешнего WORM и независимого security review. Тесты доказывают только синтетические контракты.
-- Владелец приложил визуальный ориентир SIMA для CP-009: тёмная navy-навигация и фиолетовые акценты. Первичный адаптивный UI реализован и проверен GitHub Actions; в этом каркасе доступны только обзор и честное пустое состояние каталога.
+- Владелец приложил визуальный ориентир SIMA для CP-009: тёмная navy-навигация и фиолетовые акценты. Адаптивный UI прошёл GitHub Actions; CP-011 подключил read-only tenant-scoped каталог и поставщиков через API. OIDC-вход и hosted Preview отсутствуют.
 - Полный G0 и production readiness не пройдены. Не использовать реальные данные, пилот, staging или production.
 
 ## CP-009 — веб-каркас
@@ -101,15 +101,25 @@ The CP-005 schema contracts verify composite tenant/legal-entity FK rejection an
 
 Owner confirmed the strict read-only matrix on 2026-11-05: verified tenant members read only that tenant’s shared catalog; unauthenticated/nonmembers and cross-tenant queries are denied; all writes and worker mutations remain denied; no application roles are introduced. See `docs/domain/CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md` for the design proposal.
 
-## CP-011 — read-only API поставщиков (synthetic-only)
+## CP-011 — read-only API и веб-интеграция (synthetic-only)
 
-Владелец подтвердил матрицу доступа CP-011. Миграции `0006_supplier_offers` и `0007_supplier_read_api` добавляют версионируемые записи предложений и ограниченный read API.
+Владелец подтвердил read-only матрицу CP-011. Миграции `0006_supplier_offers` и `0007_supplier_read_api` обеспечивают версионируемые предложения и чтение в tenant/legal-entity границах.
 
-- Сессия и membership проверяются до чтения; карточки поставщика доступны только в выбранном tenant. Offer versions и MOQ/order-multiple доступны только при scope пользователя к связанной legal entity.
-- `sima_app` имеет только EXECUTE на две `SECURITY DEFINER` функции с фиксированным `search_path`; прямого SELECT/INSERT/UPDATE/DELETE на supplier-таблицах нет. Worker не имеет grants. Идентификаторы не возвращаются; supplier writes явно запрещены.
-- Ответы содержат сохранённые суммы/валюты и quantity terms без валютных преобразований. Список имеет ограниченную пагинацию, история предложений — keyset-пагинацию.
-- Синтетические API/DB контракты покрывают tenant и legal-entity scope, запрет чужих/несвязанных строк, отсутствие table grants, запрет записи и сохранение исходных значений.
+- API проверяет сессию и membership выбранного tenant; карточки поставщиков видны только внутри tenant. Версии предложений/MOQ/order-multiple доступны только при scope к связанной legal entity.
+- Новый `GET /v1/legal-entities` возвращает только явно scoped entities активного tenant. RLS фикстура проверяет, что приложение не видит отдельную несвязанную entity того же tenant; чужой tenant также скрыт.
+- `sima_app` имеет только EXECUTE на две `SECURITY DEFINER` функции с фиксированным `search_path`; прямого доступа к supplier tables нет, `sima_worker` grants отсутствуют. Идентификаторы скрыты, записи запрещены.
+- Web выбирает tenant только из `GET /v1/auth/session`, затем проверяет его через `GET /v1/tenant-context`. Каталог/поставщики загружаются с `X-SIMA-Tenant-ID`; клиент проверяет, что ответы относятся к выбранному tenant, и сбрасывает данные/поиск/выборы при переключении.
+- Offer prices сохраняются как decimal+currency и отображаются без конвертации. Запрос версий требует явного выбора supplier и scoped legal entity.
+- Next rewrites проксируют same-origin `/v1/*` к optional server-side `SIMA_API_ORIGIN`; HTTPS обязателен вне loopback development. Провайдер OIDC не настроен, поэтому без сессии tenant и бизнес-данные не отображаются.
+- Browser tests используют только route-mocked синтетические ответы: 401/no-data, tenant/entity выбор, каталог/поставщики/offer, поиск/очистка, tenant switch reset, пустые состояния, клавиатура и mobile 390px без горизонтального overflow.
 
-Результаты GitHub Actions на commit `071457eb9bd8c9f695c36548e464dc906bfdd782`: первый run [42212358022: FAIL](https://github.com/Simplkz/SIMA/actions/runs/42212358022) обнаружил два дефекта (колонка quantity term и UUID фикстуры); после исправления [42212849913: PASS](https://github.com/Simplkz/SIMA/actions/runs/42212849913) — lock/export, loopback-only Compose, PostgreSQL, полный Alembic upgrade/downgrade/re-upgrade и **74/74 unit/API/SQL tests**. Локальные проверки, Web CI этого изменения и hosted Preview не запускались.
+Точные GitHub Actions на code commit `25b01606329ff3af867561a5f61ef7213759d1d9`:
 
-Ветка `codex/sima-cp011-supplier-read-api-20261106`, draft [PR #8](https://github.com/Simplkz/SIMA/pull/8) stacked поверх draft PR #7. Не слит; main/staging/production не менялись. UI, импорт, сравнение котировок, валютная конвертация и закупочные действия не реализованы. CP-002 остаётся без legal/tax sign-off; валютный справочник SIX ещё не снапшотирован/проверен; CP-012 parser и hosted storage не готовы. Полный G0 **NOT PASSED**, реальные данные и пилот запрещены.
+- Web [run 42227899062: PASS](https://github.com/Simplkz/SIMA/actions/runs/42227899062): pinned Node/npm, TypeScript, Playwright **4/4**, Next.js 15.5.28 production build.
+- API [run 42227898735: PASS](https://github.com/Simplkz/SIMA/actions/runs/42227898735): lock/export, loopback-only Compose/PostgreSQL, Alembic upgrade/downgrade/re-upgrade, **75/75 unit/API/SQL tests**.
+- Исправленные предыдущие web CI ошибки: [42227139047](https://github.com/Simplkz/SIMA/actions/runs/42227139047) — TS route matcher; [42227350146](https://github.com/Simplkz/SIMA/actions/runs/42227350146) — неверный раздел/селектор в Playwright. Оба исправления проверены финальным passing run.
+- Только GitHub-hosted CI выполнен; локальный Windows run, реальная cookie/OIDC сессия и hosted Preview не проверялись.
+
+Ветка `codex/sima-cp011-web-readonly-20261106`, draft [PR #9](https://github.com/Simplkz/SIMA/pull/9) stacked на PR #8. Последний code commit `25b01606329ff3af867561a5f61ef7213759d1d9`. PR #6/#7/#8 открыты как draft, GitHub показывал clean mergeable state, reviewer approvals и inline comments отсутствовали. Рекомендация: пока не сливать; после human review и явного владельческого одобрения пройти цепочку по порядку **#5 → #6 → #7 → #8 → #9**, обновляя base/rebase дочерних PR и повторяя CI. Слияния не выполнялись.
+
+CP-002/003 открыты, полный G0 **NOT PASSED**. Не подключены OIDC provider, production hosting/Preview, CRUD, импорт файлов, идентификаторы, quote comparison, конвертация и закупочные операции. CP-012 parser/политика эксплуатации файлов остаются незавершёнными. Реальные данные/пилот/staging/production заблокированы.

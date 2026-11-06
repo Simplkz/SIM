@@ -7,6 +7,7 @@ import time
 import tracemalloc
 import unittest
 import warnings
+from unittest.mock import patch
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from openpyxl import Workbook
@@ -91,6 +92,35 @@ def rewrite_zip(payload: bytes, replacements: dict[str, bytes], extras: dict[str
     return output.getvalue()
 
 
+
+
+def shared_string_workbook(*, cell_index: int, values: tuple[str, ...]) -> bytes:
+    payload = workbook_bytes()
+    sheet = zip_parts(payload)["xl/worksheets/sheet1.xml"]
+    replacement = f'<c r="A1" t="s"><v>{cell_index}</v></c>'.encode()
+    sheet, substitutions = re.subn(
+        rb'<c r="A1"[^>]*>.*?</c>',
+        replacement,
+        sheet,
+        count=1,
+        flags=re.DOTALL,
+    )
+    if substitutions != 1:
+        raise AssertionError("synthetic cell fixture was not found")
+    items = "".join(f"<si><t>{value}</t></si>" for value in values)
+    shared_strings = (
+        '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f"{items}</sst>"
+    ).encode()
+    return rewrite_zip(
+        payload,
+        {
+            "xl/worksheets/sheet1.xml": sheet,
+            "xl/sharedStrings.xml": shared_strings,
+        },
+    )
+
+
 def set_encrypted_flag(payload: bytes) -> bytes:
     result = bytearray(payload)
     for signature, flag_offset in ((b"PK\x03\x04", 6), (b"PK\x01\x02", 8)):
@@ -148,6 +178,19 @@ class XlsxParserTests(unittest.TestCase):
                 sheet_name="Синтетика",
             )
         self.assertEqual(caught.exception.code, "hidden_sheet_not_selectable")
+
+    def test_shared_string_count_limit_is_enforced(self) -> None:
+        payload = shared_string_workbook(cell_index=0, values=("SYN-0", "SYN-1"))
+        with self.assertRaises(XlsxParseError) as caught:
+            inspect_xlsx_bytes(payload, limits=limits(max_shared_strings=1))
+        self.assertEqual(caught.exception.code, "shared_string_limit_exceeded")
+
+    def test_out_of_range_shared_string_index_is_rejected_before_openpyxl(self) -> None:
+        payload = shared_string_workbook(cell_index=1, values=("SYN-ONLY",))
+        with patch("sima.xlsx_parser.load_workbook", side_effect=AssertionError("reader must not run")):
+            with self.assertRaises(XlsxParseError) as caught:
+                parse_xlsx_bytes(payload, limits=limits(), sheet_name="Синтетика")
+        self.assertEqual(caught.exception.code, "shared_string_index_invalid")
 
     def test_missing_sheet_is_rejected(self) -> None:
         with self.assertRaises(XlsxParseError) as caught:

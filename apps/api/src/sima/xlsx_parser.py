@@ -286,6 +286,7 @@ def _scan_worksheet(
     archive: ZipFile,
     path: str,
     limits: XlsxLimits,
+    shared_string_count: int,
 ) -> tuple[int, int, int]:
     stack = []
     current_row = 0
@@ -294,6 +295,7 @@ def _scan_worksheet(
     max_row = 0
     max_column = 0
     cell_count = 0
+    current_cell_type: str | None = None
     try:
         with archive.open(path, "r") as source:
             for event, element in SafeET.iterparse(
@@ -321,6 +323,7 @@ def _scan_worksheet(
                         last_column = 0
                         max_row = max(max_row, current_row)
                     elif tag == "c":
+                        current_cell_type = element.attrib.get("t")
                         reference = element.attrib.get("r")
                         if reference is None:
                             raise _error("cell_coordinate_invalid")
@@ -341,9 +344,24 @@ def _scan_worksheet(
                         text_length = sum(len(value) for value in element.itertext())
                         if text_length > limits.max_cell_characters:
                             raise _error("cell_size_limit_exceeded", row_number=current_row)
+                        if current_cell_type == "s":
+                            value_element = next(
+                                (child for child in element if _local_name(child.tag) == "v"),
+                                None,
+                            )
+                            raw_index = (
+                                value_element.text.strip()
+                                if value_element is not None and value_element.text is not None
+                                else ""
+                            )
+                            if not raw_index.isascii() or not raw_index.isdigit():
+                                raise _error("shared_string_index_invalid", row_number=current_row)
+                            if int(raw_index) >= shared_string_count:
+                                raise _error("shared_string_index_invalid", row_number=current_row)
                         if len(stack) > 1:
                             stack[-2].remove(element)
                         element.clear()
+                        current_cell_type = None
                     elif tag == "row":
                         if len(stack) > 1:
                             stack[-2].remove(element)
@@ -357,7 +375,7 @@ def _scan_worksheet(
     return max_row, max_column, cell_count
 
 
-def _scan_shared_strings(archive: ZipFile, path: str, limits: XlsxLimits) -> None:
+def _scan_shared_strings(archive: ZipFile, path: str, limits: XlsxLimits) -> int:
     stack = []
     count = 0
     try:
@@ -389,6 +407,7 @@ def _scan_shared_strings(archive: ZipFile, path: str, limits: XlsxLimits) -> Non
         raise
     except (DefusedXmlException, SafeET.ParseError, BadZipFile, OSError, ValueError):
         raise _error("shared_strings_xml_invalid_or_unsafe") from None
+    return count
 
 
 def _safe_xml_part(archive: ZipFile, path: str, limits: XlsxLimits):
@@ -481,10 +500,17 @@ def _read_outline(
     if not sheets:
         raise _error("workbook_has_no_worksheets")
 
+    shared_string_count = (
+        _scan_shared_strings(archive, "xl/sharedStrings.xml", limits)
+        if "xl/sharedStrings.xml" in names
+        else 0
+    )
     total_cells = 0
     for sheet in sheets:
         current = stats_by_name[sheet.name]
-        max_row, max_column, cell_count = _scan_worksheet(archive, current.path, limits)
+        max_row, max_column, cell_count = _scan_worksheet(
+            archive, current.path, limits, shared_string_count
+        )
         total_cells += cell_count
         if total_cells > limits.max_cells_total:
             raise _error("workbook_cell_limit_exceeded")
@@ -497,8 +523,6 @@ def _read_outline(
             cell_count,
         )
 
-    if "xl/sharedStrings.xml" in names:
-        _scan_shared_strings(archive, "xl/sharedStrings.xml", limits)
     return tuple(sheets), stats_by_name
 
 

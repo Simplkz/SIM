@@ -639,6 +639,11 @@ def _normalize_expected(
         )
 
     if expected_type in {"sale_line", "return_line"}:
+        _text(
+            payload.get("source_parent_record_id"),
+            "source_parent_identity_missing",
+            "source_parent_identity_invalid",
+        )
         business_date = _validate_date(payload.get("business_date"))
         quantity = _decimal(payload.get("quantity"), required=True)
         assert quantity is not None

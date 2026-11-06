@@ -1,4 +1,4 @@
-"""Synthetic-only, bounded, in-memory, read-only XLSX parsing."""
+"""Synthetic-only XLSX parsing using the shared read-only row contract."""
 
 from __future__ import annotations
 
@@ -17,15 +17,15 @@ from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 from openpyxl import load_workbook
 
+from sima.tabular_contract import (
+    ReadOnlyCell,
+    ReadOnlyParseError,
+    ReadOnlyRow,
+    validate_header_cells,
+)
 
-class XlsxParseError(ValueError):
-    """Stable, content-free XLSX error for a user-facing boundary."""
 
-    def __init__(self, code: str, *, row_number: int | None = None) -> None:
-        self.code = code
-        self.row_number = row_number
-        location = f" row={row_number}" if row_number is not None else ""
-        super().__init__(code + location)
+XlsxParseError = ReadOnlyParseError
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,16 +75,8 @@ class XlsxSheetInfo:
     state: str
 
 
-@dataclass(frozen=True, slots=True)
-class XlsxCell:
-    kind: str
-    value: str | int | float | bool | date | datetime | time | None
-
-
-@dataclass(frozen=True, slots=True)
-class XlsxRow:
-    row_number: int
-    cells: tuple[XlsxCell, ...]
+XlsxCell = ReadOnlyCell
+XlsxRow = ReadOnlyRow
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,8 +114,13 @@ _BLOCKED_PATHS = (
 )
 
 
-def _error(code: str, *, row_number: int | None = None) -> XlsxParseError:
-    return XlsxParseError(code, row_number=row_number)
+def _error(
+    code: str,
+    *,
+    row_number: int | None = None,
+    column_number: int | None = None,
+) -> XlsxParseError:
+    return XlsxParseError(code, row_number=row_number, column_number=column_number)
 
 
 def _local_name(tag: str) -> str:
@@ -592,7 +589,7 @@ def _iter_rows(
         # extents from validated cell references before this library call.
         worksheet.reset_dimensions()
         if stats.max_row == 0 or stats.max_column == 0:
-            return
+            raise _error("header_missing", row_number=1)
         for row_number, cells in enumerate(
             worksheet.iter_rows(
                 min_row=1,
@@ -602,10 +599,16 @@ def _iter_rows(
             start=1,
         ):
             values = tuple(_cell_value(cell) for cell in cells)
-            for cell in values:
+            for column_number, cell in enumerate(values, start=1):
                 if isinstance(cell.value, str) and len(cell.value) > limits.max_cell_characters:
-                    raise _error("cell_size_limit_exceeded", row_number=row_number)
-            yield XlsxRow(row_number, values)
+                    raise _error(
+                        "cell_size_limit_exceeded",
+                        row_number=row_number,
+                        column_number=column_number,
+                    )
+            if row_number == 1:
+                validate_header_cells(values)
+            yield ReadOnlyRow(row_number, values)
     except XlsxParseError:
         raise
     except (KeyError, BadZipFile, OSError, RuntimeError, ValueError, TypeError):
@@ -621,11 +624,12 @@ def parse_xlsx_bytes(
     limits: XlsxLimits,
     sheet_name: str | None,
 ) -> Iterator[XlsxRow]:
-    """Return rows from one explicitly selected visible worksheet.
+    """Return shared ReadOnlyRow values from one explicitly selected visible worksheet.
 
     The complete archive and XML preflight runs before openpyxl receives the
-    payload. Rows are yielded incrementally; callers must not collect unbounded
-    results in memory. Formula cells are marked and their values are discarded.
+    payload. Rows, including the source header at row 1, are yielded incrementally;
+    callers must not collect unbounded results in memory. Formula cells are marked
+    and their values are discarded.
     """
 
     outline = _preflight(payload, limits)

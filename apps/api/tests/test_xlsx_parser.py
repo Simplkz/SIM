@@ -12,6 +12,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from openpyxl import Workbook
 
+from sima.tabular_contract import ReadOnlyCell, ReadOnlyRow
+
 from sima.xlsx_parser import (
     XlsxLimits,
     XlsxParseError,
@@ -40,11 +42,16 @@ def limits(**overrides) -> XlsxLimits:
     return XlsxLimits(**values)
 
 
-def workbook_bytes(*, second_sheet: bool = False, hidden: bool = False) -> bytes:
+def workbook_bytes(
+    *,
+    second_sheet: bool = False,
+    hidden: bool = False,
+    header: tuple[str, ...] = ("sku", "quantity"),
+) -> bytes:
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Синтетика"
-    sheet.append(["sku", "quantity"])
+    sheet.append(list(header))
     sheet.append(["SYN-001", 4])
     sheet["B3"] = "=2+2"
     if second_sheet or hidden:
@@ -154,9 +161,12 @@ class XlsxParserTests(unittest.TestCase):
 
     def test_selected_sheet_is_read_incrementally_and_formula_is_unusable(self) -> None:
         rows = list(parse_xlsx_bytes(workbook_bytes(), limits=limits(), sheet_name="Синтетика"))
-        self.assertEqual(rows[0].cells[0].value, "sku")
-        self.assertEqual(rows[1].cells[0].value, "SYN-001")
-        self.assertEqual(rows[2].cells[1].kind, "formula")
+        self.assertTrue(all(isinstance(row, ReadOnlyRow) for row in rows))
+        self.assertEqual(rows[0].cells[0], ReadOnlyCell("text", "sku"))
+        self.assertEqual(rows[1].cells[0], ReadOnlyCell("text", "SYN-001"))
+        self.assertEqual(rows[1].cells[1], ReadOnlyCell("number", 4))
+        self.assertEqual(rows[2].cells[0], ReadOnlyCell("empty", None))
+        self.assertEqual(rows[2].cells[1], ReadOnlyCell("formula", None))
         self.assertIsNone(rows[2].cells[1].value)
 
     def test_formula_cached_result_is_not_accepted(self) -> None:
@@ -361,6 +371,39 @@ class XlsxParserTests(unittest.TestCase):
         self.assertEqual(row_count, 100_001)
         # This is a synthetic CI regression budget, not a production file limit.
         self.assertLess(peak_bytes, 256 * 1024 * 1024)
+
+    def test_header_validation_matches_csv_and_reports_shared_error_location(self) -> None:
+        cases = [
+            (("sku", ""), "header_missing", 2),
+            (("SKU", "sku"), "header_duplicate", 2),
+        ]
+        for header, expected_code, expected_column in cases:
+            with self.subTest(code=expected_code):
+                with self.assertRaises(XlsxParseError) as caught:
+                    list(
+                        parse_xlsx_bytes(
+                            workbook_bytes(header=header),
+                            limits=limits(),
+                            sheet_name="Синтетика",
+                        )
+                    )
+                self.assertEqual(caught.exception.code, expected_code)
+                self.assertEqual(caught.exception.row_number, 1)
+                self.assertEqual(caught.exception.record_number, 1)
+                self.assertEqual(caught.exception.column_number, expected_column)
+                self.assertNotIn("sku", str(caught.exception).casefold())
+
+    def test_invalid_row_error_uses_the_shared_error_contract(self) -> None:
+        payload = workbook_bytes()
+        sheet = zip_parts(payload)["xl/worksheets/sheet1.xml"]
+        sheet = sheet.replace(b'r="3"', b'r="100002"').replace(b'r="B3"', b'r="B100002"')
+        payload = rewrite_zip(payload, {"xl/worksheets/sheet1.xml": sheet})
+        with self.assertRaises(XlsxParseError) as caught:
+            inspect_xlsx_bytes(payload, limits=limits(max_rows=100_001))
+        self.assertEqual(caught.exception.code, "row_limit_exceeded")
+        self.assertEqual(caught.exception.row_number, 100002)
+        self.assertEqual(caught.exception.record_number, 100002)
+        self.assertIsNone(caught.exception.column_number)
 
 
 if __name__ == "__main__":

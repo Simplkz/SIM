@@ -3,6 +3,7 @@ from __future__ import annotations
 import unittest
 
 from sima.csv_parser import CsvLimits, CsvParseError, parse_csv_bytes
+from sima.tabular_contract import ReadOnlyCell, ReadOnlyRow
 
 
 def limits(
@@ -28,7 +29,12 @@ class CsvParserTests(unittest.TestCase):
         )
         self.assertEqual(table.delimiter, ",")
         self.assertEqual(table.headers, ("name", "quantity"))
-        self.assertEqual(table.records[0].values, ("Tea, black", "5"))
+        self.assertIsInstance(table.records[0], ReadOnlyRow)
+        self.assertEqual(table.records[0].row_number, 2)
+        self.assertEqual(
+            table.records[0].cells,
+            (ReadOnlyCell("text", "Tea, black"), ReadOnlyCell("text", "5")),
+        )
 
     def test_utf8_bom_is_removed_from_first_header(self) -> None:
         table = parse_csv_bytes(
@@ -41,7 +47,11 @@ class CsvParserTests(unittest.TestCase):
     def test_windows_1251_requires_explicit_choice(self) -> None:
         payload = "название;количество\nЧай;5\n".encode("cp1251")
         table = parse_csv_bytes(payload, limits=limits(), encoding="cp1251")
-        self.assertEqual(table.records[0].values, ("Чай", "5"))
+        self.assertEqual(
+            tuple(cell.value for cell in table.records[0].cells),
+            ("Чай", "5"),
+        )
+        self.assertTrue(all(cell.kind == "text" for cell in table.records[0].cells))
         with self.assertRaises(CsvParseError) as caught:
             parse_csv_bytes(payload, limits=limits())
         self.assertEqual(caught.exception.code, "encoding_invalid")
@@ -51,7 +61,7 @@ class CsvParserTests(unittest.TestCase):
             b"name,value\nitem,=1+1\n",
             limits=limits(),
         )
-        self.assertEqual(table.records[0].values[1], "=1+1")
+        self.assertEqual(table.records[0].cells[1], ReadOnlyCell("text", "=1+1"))
 
     def test_multiple_possible_delimiters_fail_closed(self) -> None:
         with self.assertRaises(CsvParseError) as caught:
@@ -137,6 +147,24 @@ class CsvParserTests(unittest.TestCase):
             limits(max_data_rows=-1)
         with self.assertRaisesRegex(ValueError, "max_columns_must_be_positive_integer"):
             limits(max_columns=0)
+
+    def test_empty_csv_fields_use_the_shared_empty_cell_type(self) -> None:
+        table = parse_csv_bytes(b"name,quantity\nitem,\n", limits=limits())
+        self.assertEqual(table.records[0].cells[1], ReadOnlyCell("empty", None))
+
+    def test_malformed_row_error_uses_shared_location_without_echoing_data(self) -> None:
+        marker = "SYNTHETIC_PRIVATE_SENTINEL"
+        with self.assertRaises(CsvParseError) as caught:
+            parse_csv_bytes(
+                f"name,quantity\n{marker}\n".encode(),
+                limits=limits(),
+                delimiter=",",
+            )
+        self.assertEqual(caught.exception.code, "row_width_mismatch")
+        self.assertEqual(caught.exception.row_number, 2)
+        self.assertEqual(caught.exception.record_number, 2)
+        self.assertIsNone(caught.exception.column_number)
+        self.assertNotIn(marker, str(caught.exception))
 
 
 if __name__ == "__main__":

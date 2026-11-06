@@ -1,4 +1,4 @@
-"""Synthetic-only, in-memory CSV parsing with explicit caller-provided limits."""
+"""Synthetic-only CSV parsing using the shared read-only row contract."""
 
 from __future__ import annotations
 
@@ -7,29 +7,18 @@ import io
 from dataclasses import dataclass
 from typing import Literal
 
+from sima.tabular_contract import (
+    ReadOnlyCell,
+    ReadOnlyParseError,
+    ReadOnlyRow,
+    validate_header_cells,
+)
+
 Encoding = Literal["utf-8", "utf-8-sig", "cp1251"]
 _ALLOWED_DELIMITERS = (",", ";", "\t", "|")
 
 
-class CsvParseError(ValueError):
-    """A stable, content-free CSV error suitable for a user-facing boundary."""
-
-    def __init__(
-        self,
-        code: str,
-        *,
-        record_number: int | None = None,
-        column_number: int | None = None,
-    ) -> None:
-        self.code = code
-        self.record_number = record_number
-        self.column_number = column_number
-        location = ""
-        if record_number is not None:
-            location += f" record={record_number}"
-        if column_number is not None:
-            location += f" column={column_number}"
-        super().__init__(code + location)
+CsvParseError = ReadOnlyParseError
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,18 +41,17 @@ class CsvLimits:
             raise ValueError("max_cell_characters_exceeds_csv_runtime_limit")
 
 
-@dataclass(frozen=True, slots=True)
-class CsvRecord:
-    record_number: int
-    values: tuple[str, ...]
+CsvRecord = ReadOnlyRow
 
 
 @dataclass(frozen=True, slots=True)
 class CsvTable:
+    """CSV metadata plus data-only rows; source headers remain separate and unchanged."""
+
     encoding: str
     delimiter: str
     headers: tuple[str, ...]
-    records: tuple[CsvRecord, ...]
+    records: tuple[ReadOnlyRow, ...]
 
 
 def _decode(payload: bytes, encoding: Encoding) -> tuple[str, str]:
@@ -146,41 +134,39 @@ def parse_csv_bytes(
         if headers_list is None or not headers_list:
             raise CsvParseError("header_missing")
         if len(headers_list) > limits.max_columns:
-            raise CsvParseError("column_limit_exceeded", record_number=1)
+            raise CsvParseError("column_limit_exceeded", row_number=1)
 
-        normalized_headers: list[str] = []
         for index, header in enumerate(headers_list, start=1):
             if len(header) > limits.max_cell_characters:
                 raise CsvParseError(
                     "cell_size_limit_exceeded",
-                    record_number=1,
+                    row_number=1,
                     column_number=index,
                 )
-            normalized = header.strip().casefold()
-            if not normalized:
-                raise CsvParseError("header_missing", record_number=1, column_number=index)
-            if normalized in normalized_headers:
-                raise CsvParseError("header_duplicate", record_number=1, column_number=index)
-            normalized_headers.append(normalized)
+        validate_header_cells(tuple(ReadOnlyCell("text", header) for header in headers_list))
 
-        records: list[CsvRecord] = []
+        records: list[ReadOnlyRow] = []
         for record_number, row in enumerate(reader, start=2):
             if not row or (len(row) == 1 and row[0] == ""):
                 continue
             if len(row) > limits.max_columns:
-                raise CsvParseError("column_limit_exceeded", record_number=record_number)
+                raise CsvParseError("column_limit_exceeded", row_number=record_number)
             if len(row) != len(headers_list):
-                raise CsvParseError("row_width_mismatch", record_number=record_number)
+                raise CsvParseError("row_width_mismatch", row_number=record_number)
             for column_number, value in enumerate(row, start=1):
                 if len(value) > limits.max_cell_characters:
                     raise CsvParseError(
                         "cell_size_limit_exceeded",
-                        record_number=record_number,
+                        row_number=record_number,
                         column_number=column_number,
                     )
             if len(records) >= limits.max_data_rows:
-                raise CsvParseError("row_limit_exceeded", record_number=record_number)
-            records.append(CsvRecord(record_number=record_number, values=tuple(row)))
+                raise CsvParseError("row_limit_exceeded", row_number=record_number)
+            cells = tuple(
+                ReadOnlyCell("empty", None) if value == "" else ReadOnlyCell("text", value)
+                for value in row
+            )
+            records.append(ReadOnlyRow(row_number=record_number, cells=cells))
     except CsvParseError:
         raise
     except csv.Error:

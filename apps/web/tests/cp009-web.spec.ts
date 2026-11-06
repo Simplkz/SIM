@@ -1,61 +1,193 @@
 import { expect, test } from "@playwright/test";
 
-test("opens the synthetic workspace, views the honest catalog empty state, and exits", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Порядок в поставках/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Войти через SSO" })).toBeDisabled();
-  await page.getByRole("link", { name: /Открыть синтетическую демонстрацию/ }).click();
+const TENANT_A = "00000000-0000-4000-8000-000000000001";
+const TENANT_B = "00000000-0000-4000-8000-000000000002";
+const ENTITY_A = "00000000-0000-4000-8000-000000000021";
+const SUPPLIER_A = "00000000-0000-4000-8000-000000000011";
+const PRODUCT_A = "00000000-0000-4000-8000-000000000041";
 
-  await expect(page.getByText(/ДЕМО · ТОЛЬКО СИНТЕТИКА/)).toBeVisible();
-  await expect(page.getByText(/OIDC-вход не подключён/)).toBeVisible();
-  await page.getByRole("button", { name: "Каталог", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Каталог", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Каталог ещё не подключён" })).toBeVisible();
-  await expect(page.getByText(/не показываются вымышленные товары/)).toBeVisible();
+const productA = {
+  id: PRODUCT_A,
+  internal_code: "SYN-A-01",
+  name: "Synthetic Alpha product",
+  description: null,
+  category: null,
+  base_unit: { code: "EA", label: "штука", symbol: "шт." },
+  gtin: null,
+  archived: false,
+  revision: 1,
+};
+const supplierA = {
+  id: SUPPLIER_A,
+  display_name: "Synthetic Alpha supplier",
+  legal_name: "Synthetic Alpha supplier LLP",
+  registered_country_code: "KZ",
+  archived: false,
+  revision: 1,
+  created_at: "2026-11-06T10:00:00+00:00",
+  updated_at: "2026-11-06T10:00:00+00:00",
+};
+const offerA = {
+  offer_id: "00000000-0000-4000-8000-000000000031",
+  product_id: PRODUCT_A,
+  revision: 1,
+  price: {
+    amount: "1200.0000",
+    currency_code: "KZT",
+    basis: "package",
+    base_unit_code: "EA",
+    package_id: null,
+    package_base_quantity: "12.000",
+  },
+  received_at: "2026-11-06T10:00:00+00:00",
+  valid_from: "2026-11-01",
+  valid_until: null,
+  lead_time: { days: 5, day_type: "business" },
+  incoterms: { code: "FCA", edition: 2020, named_place: "Synthetic origin" },
+  payment_terms_source_text: "Synthetic prepayment",
+  quantity_terms: [{ kind: "minimum_order", quantity: "2.000", basis: "package", unit_code: "EA" }],
+};
 
-  await page.getByRole("link", { name: "Завершить демонстрацию" }).click();
-  await expect(page.getByRole("link", { name: /Открыть синтетическую демонстрацию/ })).toBeVisible();
-});
+async function fulfillJson(route: any, status: number, value: unknown) {
+  await route.fulfill({
+    status,
+    contentType: "application/json",
+    body: JSON.stringify(value),
+  });
+}
 
-test("switching the synthetic organization clears client-side query state", async ({ page }) => {
+async function mockNoSession(page: any) {
+  await page.route((url) => new URL(url).pathname === "/v1/auth/session", (route: any) =>
+    fulfillJson(route, 401, { detail: "authentication_required" }));
+}
+
+async function mockReadApi(page: any) {
+  await page.route("**/v1/auth/session", (route: any) =>
+    fulfillJson(route, 200, { tenants: [{ id: TENANT_A, name: "Synthetic Tenant Alpha" }, { id: TENANT_B, name: "Synthetic Tenant Beta" }] }));
+
+  await page.route((url) => new URL(url).pathname === "/v1/tenant-context", (route: any) => {
+    const tenantId = route.request().headers()["x-sima-tenant-id"];
+    if (tenantId === TENANT_A) return fulfillJson(route, 200, { tenant_id: TENANT_A, name: "Synthetic Tenant Alpha" });
+    if (tenantId === TENANT_B) return fulfillJson(route, 200, { tenant_id: TENANT_B, name: "Synthetic Tenant Beta" });
+    return fulfillJson(route, 404, { detail: "tenant_not_available" });
+  });
+
+  await page.route((url) => new URL(url).pathname === "/v1/legal-entities", (route: any) => {
+    const tenantId = route.request().headers()["x-sima-tenant-id"];
+    if (tenantId === TENANT_A) return fulfillJson(route, 200, { tenant_id: TENANT_A, legal_entities: [{ id: ENTITY_A, name: "Synthetic Alpha legal entity" }] });
+    return fulfillJson(route, 200, { tenant_id: TENANT_B, legal_entities: [] });
+  });
+
+  await page.route((url) => new URL(url).pathname === "/v1/catalog/products", (route: any) => {
+    const tenantId = route.request().headers()["x-sima-tenant-id"];
+    const query = new URL(route.request().url()).searchParams.get("q")?.toLowerCase() ?? "";
+    const products = tenantId === TENANT_A && (!query || "synthetic alpha product syn-a-01".includes(query)) ? [productA] : [];
+    return fulfillJson(route, 200, { tenant_id: tenantId, products });
+  });
+
+  await page.route((url) => new URL(url).pathname.startsWith("/v1/suppliers/") && new URL(url).pathname.endsWith("/offer-versions"), (route: any) => {
+    const tenantId = route.request().headers()["x-sima-tenant-id"];
+    const url = new URL(route.request().url());
+    const allowed = tenantId === TENANT_A && url.pathname.includes(SUPPLIER_A) && url.pathname.includes(ENTITY_A);
+    return fulfillJson(route, 200, {
+      tenant_id: tenantId,
+      supplier_id: allowed ? SUPPLIER_A : "00000000-0000-4000-8000-000000000099",
+      legal_entity_id: allowed ? ENTITY_A : "00000000-0000-4000-8000-000000000099",
+      offer_versions: allowed ? [offerA] : [],
+      has_more: false,
+      next_cursor: null,
+    });
+  });
+
+  await page.route((url) => new URL(url).pathname === "/v1/suppliers", (route: any) => {
+    const tenantId = route.request().headers()["x-sima-tenant-id"];
+    const query = new URL(route.request().url()).searchParams.get("q")?.toLowerCase() ?? "";
+    const suppliers = tenantId === TENANT_A && (!query || "synthetic alpha supplier synthetic alpha supplier llp".includes(query)) ? [supplierA] : [];
+    return fulfillJson(route, 200, { tenant_id: tenantId, suppliers });
+  });
+}
+
+test("no session never fabricates organizations or catalog records", async ({ page }) => {
+  await mockNoSession(page);
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Каталог", exact: true }).click();
-  const search = page.getByRole("textbox", { name: "Поиск каталога" });
-  await search.fill("локальный тестовый запрос");
-  await expect(search).toHaveValue("локальный тестовый запрос");
-
-  await page.getByLabel("Организация").selectOption("demo-b");
-  await expect(page.getByLabel("Организация")).toHaveValue("demo-b");
-  await expect(search).toHaveValue("");
-  await expect(page.getByText("Демонстрационная организация переключена. Локальное состояние очищено.")).toBeAttached();
+  await expect(page.getByText(/Вход через OIDC пока не подключён/)).toBeVisible();
+  await expect(page.getByLabel("Организация")).toBeDisabled();
+  await expect(page.getByText("Synthetic Tenant Alpha")).toHaveCount(0);
+  await expect(page.getByText("Synthetic Alpha product")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Демонстрационный вход отсутствует" })).toBeVisible();
 });
 
-test("keyboard controls and mobile navigation work without horizontal overflow", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  const entryOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  expect(entryOverflow).toBe(false);
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Перейти к содержимому" })).toBeFocused();
-  await page.getByRole("link", { name: /Открыть синтетическую демонстрацию/ }).click();
+test("tenant and legal-entity selections load scoped catalog, supplier offers, and clear stale data", async ({ page }) => {
+  const observedTenantHeaders: string[] = [];
+  const observedOfferContexts: string[] = [];
+  await mockReadApi(page);
+  await page.route((url) => new URL(url).pathname.startsWith("/v1/suppliers/") && new URL(url).pathname.endsWith("/offer-versions"), async (route: any) => {
+    observedOfferContexts.push((route.request().headers()["x-sima-tenant-id"] || "") + "|" + new URL(route.request().url()).pathname);
+    await route.fallback();
+  });
+  await page.route((url) => new URL(url).pathname === "/v1/catalog/products", async (route: any) => {
+    observedTenantHeaders.push(route.request().headers()["x-sima-tenant-id"] || "");
+    const tenantId = route.request().headers()["x-sima-tenant-id"];
+    const query = new URL(route.request().url()).searchParams.get("q")?.toLowerCase() ?? "";
+    const products = tenantId === TENANT_A && (!query || "synthetic alpha product syn-a-01".includes(query)) ? [productA] : [];
+    await fulfillJson(route, 200, { tenant_id: tenantId, products });
+  });
+  await page.goto("/workspace");
+  const organization = page.getByLabel("Организация");
+  await expect(organization).toBeEnabled();
+  await expect(organization).toHaveValue("");
+  await organization.selectOption(TENANT_A);
 
-  const menu = page.locator(".mobile-menu-toggle");
-  await expect(menu).toBeVisible();
-  await expect(page.getByRole("button", { name: "Каталог", exact: true })).toBeHidden();
+  await expect(page.locator(".topbar-heading strong")).toHaveText("Synthetic Tenant Alpha");
+  await expect(page.locator(".desktop-records").getByText("Synthetic Alpha product", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Synthetic Alpha supplier/ }).click();
+  await page.getByLabel("Юридическое лицо для предложений").selectOption(ENTITY_A);
+  await expect(page.getByText("1200.0000 KZT", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Конвертация не выполняется/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Добавить|Изменить|Сохранить/ })).toHaveCount(0);
+  expect(observedTenantHeaders.length).toBeGreaterThan(0);
+  expect(observedTenantHeaders.every((tenantId) => tenantId === TENANT_A)).toBe(true);
+  expect(observedOfferContexts.some((value) => value.startsWith(TENANT_A + "|") && value.includes(ENTITY_A))).toBe(true);
+
+  await page.getByRole("button", { name: "Каталог", exact: true }).click();
+  const search = page.getByRole("textbox", { name: "Поиск в каталоге" });
+  await search.fill("no-such-synthetic-item");
+  await expect(page.getByRole("heading", { name: "По запросу ничего не найдено" })).toBeVisible();
+  await page.getByRole("button", { name: "Очистить запрос" }).click();
+  await expect(search).toHaveValue("");
+  await expect(page.getByText("Synthetic Alpha product", { exact: true })).toBeVisible();
+
+  await organization.selectOption(TENANT_B);
+  await expect(page.locator(".topbar-heading strong")).toHaveText("Synthetic Tenant Beta");
+  await expect(page.getByRole("heading", { name: "В каталоге нет записей" })).toBeVisible();
+  await expect(search).toHaveValue("");
+  await expect(page.getByText("Synthetic Alpha product", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Поставщики", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Поставщиков пока нет" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Нет доступных юридических лиц" })).toBeVisible();
+});
+
+test("mobile navigation is keyboard operable and the page has no horizontal overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockReadApi(page);
+  await page.goto("/workspace");
+  const menu = page.getByRole("button", { name: "Открыть навигацию" });
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Открыть навигацию" })).toHaveAttribute("aria-expanded", "false");
 
-  await menu.click();
+  await page.getByLabel("Организация").selectOption(TENANT_A);
+  await page.getByRole("button", { name: "Открыть навигацию" }).click();
   await page.getByRole("button", { name: "Каталог", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Каталог", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Каталог товаров" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
 });
 
-test("RU/KZ dictionary changes the workspace labels", async ({ page }) => {
+test("RU/KZ dictionary changes workspace labels with no active session", async ({ page }) => {
+  await mockNoSession(page);
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Язык интерфейса" }).click();
   await expect(page.getByRole("heading", { name: "SIMA жұмыс ортасы" })).toBeVisible();

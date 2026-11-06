@@ -32,6 +32,8 @@ class _Connection:
 
     def execute(self, query: str, parameters: object = None) -> _Cursor:
         self.statements.append((query, parameters))
+        if "FROM public.legal_entities AS entity" in query:
+            return _Cursor([("00000000-0000-4000-8000-000000000022", "Synthetic entity A")])
         if "FROM public.catalog_units" in query:
             return _Cursor([("EA", "count", "штука", "шт.")])
         if "FROM public.catalog_categories" in query:
@@ -126,6 +128,25 @@ class CatalogApiTests(unittest.TestCase):
         self.assertEqual(_status(unavailable_tenant), 404)
         self.assertEqual(_status(allowed), 200)
         self.assertEqual(_body(allowed)["units"][0]["code"], "EA")
+
+    def test_legal_entity_read_requires_membership_and_applies_entity_scope(self) -> None:
+        missing = asyncio.run(_request(self.app, "/v1/legal-entities", cookie=None))
+        foreign = asyncio.run(_request(self.app, "/v1/legal-entities", tenant=TENANT_B))
+        allowed = asyncio.run(_request(self.app, "/v1/legal-entities"))
+        self.assertEqual(_status(missing), 401)
+        self.assertEqual(_status(foreign), 404)
+        self.assertEqual(_status(allowed), 200)
+        self.assertEqual(_body(allowed), {
+            "tenant_id": TENANT_A,
+            "legal_entities": [{
+                "id": "00000000-0000-4000-8000-000000000022",
+                "name": "Synthetic entity A",
+            }],
+        })
+        query, parameters = self.sessions.connection.statements[-1]
+        self.assertIn("membership_legal_entity_scopes", query)
+        self.assertIn("scope.user_id = %s", query)
+        self.assertEqual(parameters, (TENANT_A, TENANT_A, "00000000-0000-4000-8000-000000000010"))
 
     def test_category_read_includes_current_revision(self) -> None:
         response = asyncio.run(_request(self.app, "/v1/catalog/categories"))

@@ -33,10 +33,10 @@ export default function HomePage() {
             Провайдер OIDC и браузерный вход ещё не подключены.
           </p>
           <Link className="button button-primary" href="/workspace">
-            Открыть синтетическую демонстрацию <span aria-hidden="true">→</span>
+            Перейти к рабочей области <span aria-hidden="true">→</span>
           </Link>
           <p className="muted small demo-warning">
-            Только интерфейсный просмотр. Демо не создаёт сессию и не обращается к API.
+            Только интерфейсный просмотр. Без настроенного OIDC-входа рабочие данные и организации не будут показаны.
           </p>
         </div>
         <p className="entry-footnote">CP-009 · адаптивный веб-каркас</p>
@@ -65,7 +65,7 @@ export default function HomePage() {
             <div className="readiness-line" />
             <div className="readiness-node pending">
               <span className="node-symbol" aria-hidden="true">·</span>
-              <span><strong>Каталог API</strong><small>доменные данные не подключены</small></span>
+              <span><strong>Каталог API</strong><small>read-only API подключается сервером</small></span>
               <span className="node-state">ожидает</span>
             </div>
           </div>

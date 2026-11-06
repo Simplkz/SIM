@@ -16,7 +16,7 @@ class TenantRlsTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tenant_a, self.tenant_b = uuid4(), uuid4()
         self.user_a, self.user_b = uuid4(), uuid4()
-        self.entity_a, self.entity_b = uuid4(), uuid4()
+        self.entity_a, self.entity_a_unscoped, self.entity_b = uuid4(), uuid4(), uuid4()
         self.addCleanup(self._cleanup)
         self.admin = psycopg.connect(MIGRATOR_URL)
         self.app = psycopg.connect(APP_URL)
@@ -26,8 +26,10 @@ class TenantRlsTests(unittest.TestCase):
         )
         self.admin.execute("INSERT INTO users (id) VALUES (%s), (%s)", (self.user_a, self.user_b))
         self.admin.execute(
-            "INSERT INTO legal_entities (id, tenant_id, display_name) VALUES (%s, %s, %s), (%s, %s, %s)",
+            "INSERT INTO legal_entities (id, tenant_id, display_name) "
+            "VALUES (%s, %s, %s), (%s, %s, %s), (%s, %s, %s)",
             (self.entity_a, self.tenant_a, "Synthetic Entity A",
+             self.entity_a_unscoped, self.tenant_a, "Synthetic Entity A unscoped",
              self.entity_b, self.tenant_b, "Synthetic Entity B"),
         )
         self.admin.execute(
@@ -63,6 +65,7 @@ class TenantRlsTests(unittest.TestCase):
         entities = self.app.execute("SELECT id FROM legal_entities").fetchall()
         self.assertEqual([row[0] for row in tenants], [self.tenant_a])
         self.assertEqual([row[0] for row in entities], [self.entity_a])
+        self.assertNotIn(self.entity_a_unscoped, [row[0] for row in entities])
 
     def test_missing_context_fails_closed(self) -> None:
         counts = self.app.execute(

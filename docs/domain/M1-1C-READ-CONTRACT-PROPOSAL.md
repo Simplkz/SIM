@@ -1,7 +1,7 @@
 
 # M1 Contract Foundation — synthetic 1C read-contract proposal
 
-**Status:** draft for owner review; not approved for implementation.  
+**Status:** owner approved the recommended synthetic baseline on 2026-11-07; reference tests only, not a production implementation.  
 **Date:** 2026-11-07.  
 **Base:** SIMA M0 audit in PR #15, head b72c45062748c3c695271205040a8ab087cb3857.  
 **Scope:** canonical read contract for product master, warehouses, stock facts, posted sales and returns. Examples below are synthetic.  
@@ -58,7 +58,7 @@ The normalized internal envelope proposed for all five object types:
 | source_as_of | Business effective/as-of instant for snapshots or business date for documents |
 | extracted_at / received_at | Separate UTC timestamps assigned by the adapter/SIMA; never substituted for source time |
 | ingest_sequence | Monotonic sequence assigned within a source instance for replay ordering |
-| idempotency_key | Server-generated from source_instance_id + object_type + source_record_id + source_revision. It is not supplied by a user |
+| idempotency_key | Server-generated from tenant_id + source_instance_id + object_type + source_record_id + source_revision. It is not supplied by a user |
 | payload_hash | Hash of canonicalized normalized fields, used to detect conflicting replay; do not log raw payload |
 | record_status | Explicit source-mapped status; unknown values remain unknown and are not treated as posted/active |
 | quality_flags | Zero or more stable, content-free codes from the list below |
@@ -93,7 +93,7 @@ Quantities are decimal strings at source precision, plus source unit code. No bi
 1. If 1C exposes a documented revision or update sequence, preserve it verbatim with the adapter version.
 2. If it does not, a candidate synthetic fallback is source_updated_at + canonical payload hash. If both are absent, mark revision unknown and do not use last-write-wins; owner must approve an object-specific rule before implementing it.
 3. Same source identity + same revision + same hash is an idempotent replay. Same identity + same revision + different hash is a conflict and is quarantined; it never overwrites silently.
-4. A newer explicit revision is retained as a new version. A deletion/archive is accepted only as an explicit source tombstone/status. Absence from a partial or unverified extract cannot delete or archive a record.
+4. Preserve source revisions as opaque values unless the selected 1C interface documents a stable ordering. A distinct revision is appended, but it does not become the active/current projection solely because its text sorts later. Without a documented order, active-version selection is unresolved and no last-write-wins rule is applied. Deletion/archive is accepted only as an explicit source tombstone/status.
 5. Stock snapshots are versioned by source as-of and explicit scope; repeated delivery of the same snapshot is idempotent. The active/latest projection rule must be agreed separately and may not combine legal entities or source registers implicitly.
 6. Record source_updated_at, source_as_of, extracted_at, received_at and the last successful sync watermark separately.
 7. Freshness thresholds are **not set in this proposal**. Until per-domain thresholds and clock-skew rules are approved, freshness is unknown; the UI must not label the data fresh. Staleness never mutates source values.
@@ -119,7 +119,7 @@ After owner approval, add synthetic-only tests for:
 13. Out-of-order older revision cannot replace a newer one; missing source version does not invent an ordering.
 14. Invalid numeric text, timestamps and timezone values fail closed without returning the original payload in errors.
 
-These are proposed contracts, not existing passing tests. They do not authorize a database/API implementation or change the current read-only matrix.
+The baseline was approved by the owner on 2026-11-07. Synthetic vectors now live in `apps/api/tests/test_erp_read_contract_proposal.py`. This test-only reference oracle does not import or exercise SIMA runtime code and is not evidence of a working 1C integration or authorization path. It does not authorize a database/API implementation or change the current read-only matrix.
 
 ## 6. Migration and rollback plan
 
@@ -142,4 +142,4 @@ Recommended baseline for confirmation:
 7. **Sales/returns:** keep line-level sales and returns separate, exclude unknown/unposted records, and do not net them in M1. Monetary fields and netting await CP-001 professional review.
 8. **Units/retention:** no automatic unit conversion; unknown units are unresolved. Data retention and raw-payload policy remain blocked on CP-002 and G0.
 
-Reply “Подтверждаю рекомендуемый baseline” or specify changes by item. Until then, implementation remains paused at this design proposal; no tests/schema/API are added.
+The owner confirmed the recommended synthetic baseline on 2026-11-07. Remaining decisions are listed above and must be closed before mapping an actual 1C release, selecting production freshness behavior, or implementing persistence/integration.

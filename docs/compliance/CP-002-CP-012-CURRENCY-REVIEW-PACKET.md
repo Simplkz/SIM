@@ -59,3 +59,13 @@
 The owner confirmed: a Kazakhstan legal reviewer is not yet appointed; an accounting/tax reviewer is not yet appointed; whether a customs specialist is needed is not yet known. The owner remains accountable for coordinating the review. This status does not constitute legal/tax approval; CP-002 and full G0 remain open.
 
 Next owner action: identify and appoint the legal and accounting/tax reviewers, and ask the legal reviewer whether the R1 import scope requires a customs specialist. Until their written review is recorded, only synthetic data may be used.
+
+## 7. CP-001 outcome metrics confirmed by owner — 2026-11-06
+
+The owner confirmed three usefulness metrics for the initial pilot:
+
+1. Time from starting shipment preparation to a human-approved cost calculation.
+2. Share of shipment lines accepted without manual correction after import/reconciliation.
+3. Difference between planned and actual landed cost after actual expenses are confirmed.
+
+These are outcome measures, not calculation rules. Numeric targets are not set. Before measuring, define start/stop events, numerator/denominator, cohort, observation period, baseline and accountable person. The second metric depends on CP-012/013 import implementation; the third depends on confirmed actual expense capture and accountant/tax validation. The owner-confirmed metrics replace the earlier draft set in the 2026-11-05 G0 record; they do not change any financial formula or close CP-001. Source-of-truth mapping and professional validation of KZ-01/EA-01/IM-01 remain open.

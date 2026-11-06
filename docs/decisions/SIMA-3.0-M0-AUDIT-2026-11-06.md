@@ -50,6 +50,32 @@ M0–M4 — заявленный приоритет для будущего пи
 
 Инвентаризация основана на GitHub tree и проектных статус-документах; это не полный security/code review. Текущий тестовый набор и миграции остаются на своих ветках до решения по review/merge.
 
+## 4. Карта миграций и API на snapshot #14
+
+### Alembic migrations
+
+| Revision | Объекты |
+|---|---|
+| 0001 | `users`, `tenants`, `legal_entities`, `memberships`, `membership_legal_entity_scopes` |
+| 0002 | `auth_identities`, `app_sessions`, `oidc_login_challenges`, `oidc_token_exchanges` |
+| 0003 | Tenant RLS для identity/legal-entity scope; policies проверяют установленный серверный контекст |
+| 0004 | `audit_events`, `outbox_events`, `inbox_events` |
+| 0005 | `catalog_units`, `catalog_categories` и revisions, `catalog_products` и revisions, `catalog_product_packages`, `catalog_attribute_definitions`, `catalog_attribute_values` |
+| 0006 | `suppliers` и revisions, `supplier_identifiers`, legal-entity links, product mappings, offers и offer versions, quantity terms |
+| 0007 | Ограниченные supplier read functions/grants; таблицы suppliers остаются недоступны прямым grants app role |
+
+В Alembic цепочке 0001–0007 нет 1С connection/sync-run, canonical external-record inbox, sales/returns, stock snapshots/movements, KPI projections, recommendations, scenarios или purchase-order доменных таблиц SIMA 3.0. Они являются будущими решениями M1–M4, а не скрытой готовой функцией.
+
+### API и web surface
+
+В API проверены route decorators: auth challenge/session, tenant-context, logout; legal-entity/catalog read; supplier-card/offer-version read. Catalog и supplier mutation routes существуют как закрытые stubs и возвращают 403 `*_write_not_authorized`; они не являются CRUD. На snapshot нет routes для 1С integrations/sync, dashboard KPI, recommendations, scenarios, orders, AI assistant или writeback.
+
+Web snapshot содержит `/` и `/workspace`, workspace sections overview/catalog/suppliers и CP-009 Playwright contracts. Это shell с подключаемой read-only session/API поверх unmerged PR stack, не реализованный SIMA 3.0 dashboard и не доказательство работающего OIDC браузерного входа.
+
+### Test map
+
+API tests разделены по auth/OIDC/RLS, audit/outbox, catalog/supplier contracts, health/config, control-case fixture и CSV/XLSX parsing. Web содержит CP-009 Playwright contracts. GitHub run #14 подтверждает 117/117 API тестов и 4/4 Playwright. Покрытие не включает фактический 1С connector, KPI/decision rules, load/reconciliation тесты или real-provider login.
+
 ## 4. Формулы, тесты и безопасное сохранение
 
 В SIMA уже есть синтетические CP-001 контрольные кейсы и регрессионные проверки арифметики, но отсутствует внедрённый production расчётный движок. Старые costing/FX/tax наработки CostPilot нельзя считать автоматически перенесёнными или утверждёнными. Перед доменной реализацией нужно сопоставить исходные формулы, эталонные входы/выходы, версии, округление и источники данных; любое расхождение оформлять отдельным решением с финансовой проверкой.

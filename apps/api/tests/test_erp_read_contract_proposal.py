@@ -35,8 +35,12 @@ class ContractError(ValueError):
 class SourceBinding:
     tenant_id: str
     source_instance_id: str
-    # Synthetic mapping from source legal-entity reference to SIMA legal-entity ID.
+    # Synthetic mappings from source references into this source/tenant scope.
     legal_entities: dict[str, str]
+    product_refs: frozenset[str] = frozenset({"1c-product-a"})
+    warehouse_refs: frozenset[str] = frozenset({"1c-warehouse-a"})
+    sale_refs: frozenset[str] = frozenset({"1c-sale-a"})
+    units: dict[str, str] | None = None
 
 
 def normalize_scope(payload: dict[str, Any], binding: SourceBinding) -> dict[str, str]:
@@ -62,6 +66,14 @@ def normalize_scope(payload: dict[str, Any], binding: SourceBinding) -> dict[str
         if legal_entity_id is None:
             raise ContractError("legal_entity_mapping_unresolved")
         result["legal_entity_id"] = legal_entity_id
+        if payload.get("source_product_ref") not in binding.product_refs:
+            raise ContractError("source_reference_unresolved")
+        if payload.get("source_warehouse_ref") not in binding.warehouse_refs:
+            raise ContractError("source_reference_unresolved")
+        if object_type == "return_line":
+            original_sale = payload.get("source_original_sale_ref")
+            if original_sale is not None and original_sale not in binding.sale_refs:
+                raise ContractError("original_sale_reference_unresolved")
     return result
 
 
@@ -121,6 +133,21 @@ def confirmed_sale(status: str) -> bool:
     return status == "posted"
 
 
+def resolve_unit(source_unit: str, unit_mapping: dict[str, str]) -> tuple[str | None, str | None]:
+    mapped = unit_mapping.get(source_unit)
+    return (mapped, None) if mapped is not None else (None, "unknown_unit")
+
+
+def revision_fingerprint(
+    source_revision: str | None, source_updated_at: str | None, payload_hash: str | None
+) -> tuple[str, ...] | None:
+    if source_revision is not None:
+        return ("source_revision", source_revision)
+    if source_updated_at is not None and payload_hash is not None:
+        return ("fallback_candidate", source_updated_at, payload_hash)
+    return None
+
+
 def freshness_state(source_as_of: str, now: datetime, threshold_seconds: int | None) -> str:
     if threshold_seconds is None:
         return "unknown"
@@ -148,6 +175,7 @@ class SyntheticErpReadContractTests(unittest.TestCase):
             tenant_id="tenant-a",
             source_instance_id="source-a",
             legal_entities={"1c-entity-a": "sima-entity-a"},
+            units={"piece": "EA"},
         )
 
     def test_contract_covers_only_the_five_approved_read_objects(self) -> None:
@@ -158,7 +186,15 @@ class SyntheticErpReadContractTests(unittest.TestCase):
         for object_type in sorted(OBJECT_TYPES):
             payload = {"object_type": object_type, "source_record_id": "synthetic-1"}
             if object_type in {"inventory_balance", "sale_line", "return_line"}:
-                payload["source_legal_entity_ref"] = "1c-entity-a"
+                payload.update(
+                    {
+                        "source_legal_entity_ref": "1c-entity-a",
+                        "source_product_ref": "1c-product-a",
+                        "source_warehouse_ref": "1c-warehouse-a",
+                    }
+                )
+                if object_type == "return_line":
+                    payload["source_original_sale_ref"] = "1c-sale-a"
             normalized = normalize_scope(payload, self.binding_a)
             self.assertEqual(normalized["tenant_id"], "tenant-a")
             self.assertEqual(normalized["source_instance_id"], "source-a")
@@ -180,6 +216,49 @@ class SyntheticErpReadContractTests(unittest.TestCase):
                         self.binding_a,
                     )
                 self.assertEqual(error.exception.code, "payload_scope_forbidden")
+
+    def test_foreign_or_unmapped_product_and_warehouse_references_fail_closed(self) -> None:
+        for field, value in (
+            ("source_product_ref", "tenant-b-product"),
+            ("source_warehouse_ref", "tenant-b-warehouse"),
+        ):
+            with self.subTest(field=field):
+                payload = {
+                    "object_type": "sale_line",
+                    "source_record_id": "sale-line-1",
+                    "source_legal_entity_ref": "1c-entity-a",
+                    "source_product_ref": "1c-product-a",
+                    "source_warehouse_ref": "1c-warehouse-a",
+                    field: value,
+                }
+                with self.assertRaises(ContractError) as error:
+                    normalize_scope(payload, self.binding_a)
+                self.assertEqual(error.exception.code, "source_reference_unresolved")
+
+    def test_return_cannot_link_to_a_foreign_or_unmapped_sale(self) -> None:
+        with self.assertRaises(ContractError) as error:
+            normalize_scope(
+                {
+                    "object_type": "return_line",
+                    "source_record_id": "return-1",
+                    "source_legal_entity_ref": "1c-entity-a",
+                    "source_product_ref": "1c-product-a",
+                    "source_warehouse_ref": "1c-warehouse-a",
+                    "source_original_sale_ref": "tenant-b-sale",
+                },
+                self.binding_a,
+            )
+        self.assertEqual(error.exception.code, "original_sale_reference_unresolved")
+
+    def test_unmapped_unit_is_unresolved_and_never_converted(self) -> None:
+        self.assertEqual(resolve_unit("piece", self.binding_a.units or {}), ("EA", None))
+        self.assertEqual(resolve_unit("mystery-unit", self.binding_a.units or {}), (None, "unknown_unit"))
+
+    def test_timestamp_hash_fallback_is_a_candidate_not_an_ordering_rule(self) -> None:
+        fallback = revision_fingerprint(None, "2026-11-07T10:00:00Z", "hash-a")
+        self.assertEqual(fallback, ("fallback_candidate", "2026-11-07T10:00:00Z", "hash-a"))
+        self.assertIsNone(revision_fingerprint(None, None, "hash-a"))
+        self.assertEqual(revision_fingerprint("opaque-r2", None, None), ("source_revision", "opaque-r2"))
 
     def test_same_external_id_is_isolated_by_tenant_and_source_instance(self) -> None:
         a = identity_tuple("tenant-a", "source-a", "product", "same-1c-id")

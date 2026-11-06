@@ -191,6 +191,7 @@ class SyntheticErpReadContractTests(unittest.TestCase):
 
     def test_source_identity_is_preserved_and_codes_are_not_used_to_merge(self) -> None:
         first = case_payload("product-internal-code-preserves-leading-zeroes")
+        first["source_revision"] = "opaque-rev-1"
         first_record = normalize_product(first, self.context)
         self.assertEqual(first_record.source_record_id, "1c-product-001")
         self.assertEqual(first_record.source_code, "000042")

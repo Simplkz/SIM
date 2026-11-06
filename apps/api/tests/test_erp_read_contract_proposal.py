@@ -1,186 +1,57 @@
-"""Synthetic M1 acceptance vectors for the proposed read-only ERP contract.
+"""Synthetic executable tests for the pure SIMA ERP read-contract core.
 
-This module is intentionally test-only. It does not import or exercise SIMA runtime
-code, connect to 1C, persist records, or establish a production integration.
+The versioned JSON fixture is the oracle. Tests call runtime normalization functions;
+they do not connect to 1C, persist data, or establish an integration.
 """
 from __future__ import annotations
 
-import hashlib
+import copy
 import json
 import unittest
+from dataclasses import fields
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from sima.erp_contracts import (
+    ContractContext,
+    ContractError,
+    InventoryBalanceRecord,
+    ProductRecord,
+    ReturnLineRecord,
+    SaleLineRecord,
+    WarehouseRecord,
+    normalize_erp_record,
+    normalize_inventory_balance,
+    normalize_product,
+    normalize_return_line,
+    normalize_sale_line,
+    normalize_warehouse,
+)
 
-OBJECT_TYPES = {
-    "product",
-    "warehouse",
-    "inventory_balance",
-    "sale_line",
-    "return_line",
+
+FIXTURE_PATH = Path(__file__).parent / "fixtures" / "erp_read_contract.v1.json"
+OBJECT_TYPES = {"product", "warehouse", "inventory_balance", "sale_line", "return_line"}
+FORBIDDEN_DOMAIN_FIELDS = {
+    "available_quantity",
+    "currency",
+    "landed_cost",
+    "net_sales",
+    "profit",
+    "revenue",
+    "tax_amount",
+    "unit_price",
 }
 
 
-class ContractError(ValueError):
-    """Content-free contract rejection carrying a stable code only."""
-
-    def __init__(self, code: str) -> None:
-        super().__init__(code)
-        self.code = code
+def load_fixture() -> dict[str, Any]:
+    return json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
 
 
-@dataclass(frozen=True)
-class SourceBinding:
-    tenant_id: str
-    source_instance_id: str
-    # Synthetic mappings from source references into this source/tenant scope.
-    legal_entities: dict[str, str]
-    # Each reference is explicitly scoped to the mapped SIMA legal entity/entities.
-    product_entity_scopes: dict[str, frozenset[str]]
-    warehouse_entity_scopes: dict[str, frozenset[str]]
-    sale_entity_scopes: dict[str, str]
-    units: dict[str, str]
-
-
-def normalize_scope(payload: dict[str, Any], binding: SourceBinding) -> dict[str, str]:
-    """Test oracle: inject scope from the trusted binding; never trust payload scope."""
-    if any(key in payload for key in ("tenant_id", "source_instance_id", "sima_record_id")):
-        raise ContractError("payload_scope_forbidden")
-    object_type = payload.get("object_type")
-    source_record_id = payload.get("source_record_id")
-    if object_type not in OBJECT_TYPES:
-        raise ContractError("unknown_object_type")
-    if not isinstance(source_record_id, str) or not source_record_id.strip():
-        raise ContractError("source_identity_missing")
-
-    result = {
-        "tenant_id": binding.tenant_id,
-        "source_instance_id": binding.source_instance_id,
-        "object_type": object_type,
-        "source_record_id": source_record_id,
-    }
-    if object_type in {"inventory_balance", "sale_line", "return_line"}:
-        source_entity_ref = payload.get("source_legal_entity_ref")
-        legal_entity_id = binding.legal_entities.get(source_entity_ref)
-        if legal_entity_id is None:
-            raise ContractError("legal_entity_mapping_unresolved")
-        result["legal_entity_id"] = legal_entity_id
-        source_product = payload.get("source_product_ref")
-        if legal_entity_id not in binding.product_entity_scopes.get(source_product, frozenset()):
-            raise ContractError("source_reference_unresolved")
-        source_warehouse = payload.get("source_warehouse_ref")
-        if legal_entity_id not in binding.warehouse_entity_scopes.get(source_warehouse, frozenset()):
-            raise ContractError("source_reference_unresolved")
-        if object_type == "return_line":
-            original_sale = payload.get("source_original_sale_ref")
-            if original_sale is not None and binding.sale_entity_scopes.get(original_sale) != legal_entity_id:
-                raise ContractError("original_sale_reference_unresolved")
-    return result
-
-
-def identity_tuple(
-    tenant_id: str, source_instance_id: str, object_type: str, source_record_id: str
-) -> tuple[str, str, str, str]:
-    return tenant_id, source_instance_id, object_type, source_record_id
-
-
-def idempotency_key(
-    tenant_id: str,
-    source_instance_id: str,
-    object_type: str,
-    source_record_id: str,
-    source_revision: str,
-) -> str:
-    identity = [
-        tenant_id,
-        source_instance_id,
-        object_type,
-        source_record_id,
-        source_revision,
-    ]
-    canonical = json.dumps(identity, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-def replay_decision(
-    stored_revision: str | None,
-    stored_hash: str,
-    incoming_revision: str | None,
-    incoming_hash: str,
-) -> str:
-    """Opaque source revisions are compared for equality, never lexicographically."""
-    if incoming_revision is None:
-        return "ordering_unknown"
-    if stored_revision == incoming_revision:
-        return "noop" if stored_hash == incoming_hash else "revision_conflict"
-    return "append_version_order_unresolved"
-
-
-def quantity(value: str | None) -> Decimal | None:
-    if value is None:
-        return None
-    if not isinstance(value, str):
-        raise ContractError("invalid_decimal")
-    try:
-        parsed = Decimal(value)
-    except InvalidOperation as exc:
-        raise ContractError("invalid_decimal") from exc
-    if not parsed.is_finite():
-        raise ContractError("invalid_decimal")
-    return parsed
-
-
-def confirmed_sale(status: str) -> bool:
-    return status == "posted"
-
-
-def resolve_unit(source_unit: str, unit_mapping: dict[str, str]) -> tuple[str | None, str | None]:
-    mapped = unit_mapping.get(source_unit)
-    return (mapped, None) if mapped is not None else (None, "unknown_unit")
-
-
-def revision_fingerprint(
-    source_revision: str | None, source_updated_at: str | None, payload_hash: str | None
-) -> tuple[str, ...] | None:
-    if source_revision is not None:
-        return ("source_revision", source_revision)
-    if source_updated_at is not None and payload_hash is not None:
-        return ("fallback_candidate", source_updated_at, payload_hash)
-    return None
-
-
-def freshness_state(source_as_of: str, now: datetime, threshold_seconds: int | None) -> str:
-    if threshold_seconds is None:
-        return "unknown"
-    try:
-        instant = datetime.fromisoformat(source_as_of.replace("Z", "+00:00"))
-    except (TypeError, ValueError) as exc:
-        raise ContractError("invalid_timestamp") from exc
-    if instant.tzinfo is None:
-        raise ContractError("invalid_timestamp")
-    age = (now.astimezone(timezone.utc) - instant.astimezone(timezone.utc)).total_seconds()
-    return "stale" if age > threshold_seconds else "fresh"
-
-
-def inferred_deletions_from_snapshot_absence(
-    prior_ids: set[str], present_ids: set[str]
-) -> set[str]:
-    """Absence is never a tombstone; deletion requires an explicit source event."""
-    del prior_ids, present_ids
-    return set()
-
-
-def load_contract_fixture() -> dict[str, Any]:
-    fixture_path = Path(__file__).parent / "fixtures" / "erp_read_contract.v1.json"
-    return json.loads(fixture_path.read_text(encoding="utf-8"))
-
-
-def binding_from_fixture(fixture: dict[str, Any]) -> SourceBinding:
+def context_from_fixture(fixture: dict[str, Any]) -> ContractContext:
     raw = fixture["source_binding"]
-    return SourceBinding(
+    return ContractContext(
         tenant_id=raw["tenant_id"],
         source_instance_id=raw["source_instance_id"],
         legal_entities=raw["legal_entities"],
@@ -192,321 +63,363 @@ def binding_from_fixture(fixture: dict[str, Any]) -> SourceBinding:
         },
         sale_entity_scopes=raw["sale_entity_scopes"],
         units=raw["units"],
+        status_mappings=raw["status_mappings"],
     )
+
+
+def case_payload(case_id: str) -> dict[str, Any]:
+    fixture = load_fixture()
+    return copy.deepcopy(
+        next(case["payload"] for case in fixture["accepted"] if case["case_id"] == case_id)
+    )
+
+
+def collect_keys(value: Any) -> set[str]:
+    if isinstance(value, dict):
+        nested = set().union(*(collect_keys(item) for item in value.values()))
+        return set(value) | nested
+    if isinstance(value, list):
+        return set().union(*(collect_keys(item) for item in value))
+    return set()
 
 
 class SyntheticErpReadContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.binding_a = SourceBinding(
-            tenant_id="tenant-a",
-            source_instance_id="source-a",
-            legal_entities={
-                "1c-entity-a": "sima-entity-a",
-                "1c-entity-other": "sima-entity-other",
-            },
-            product_entity_scopes={
-                "1c-product-a": frozenset({"sima-entity-a"}),
-                "1c-product-other": frozenset({"sima-entity-other"}),
-            },
-            warehouse_entity_scopes={
-                "1c-warehouse-a": frozenset({"sima-entity-a"}),
-                "1c-warehouse-other": frozenset({"sima-entity-other"}),
-            },
-            sale_entity_scopes={
-                "1c-sale-a": "sima-entity-a",
-                "1c-sale-other": "sima-entity-other",
-            },
-            units={"piece": "EA"},
-        )
-        self.fixture = load_contract_fixture()
-        self.fixture_binding = binding_from_fixture(self.fixture)
+        self.fixture = load_fixture()
+        self.context = context_from_fixture(self.fixture)
 
-    def test_versioned_fixture_covers_all_five_objects_without_financial_fields(self) -> None:
-        fixture = self.fixture
-        self.assertEqual(fixture["contract_version"], "sima.erp-read.v1")
-        self.assertEqual(fixture["purpose"], "synthetic_contract_tests_only")
+    def assert_content_free_error(self, payload: dict[str, Any], code: str) -> None:
+        marker = "private-synthetic-payload-marker"
+        candidate = copy.deepcopy(payload)
+        candidate["not_allowed"] = marker
+        with self.assertRaises(ContractError) as raised:
+            normalize_erp_record(candidate, self.context)
+        self.assertEqual(raised.exception.code, code)
+        self.assertEqual(str(raised.exception), code)
+        self.assertNotIn(marker, str(raised.exception))
+        self.assertNotIn(str(candidate), str(raised.exception))
+
+    def test_fixture_is_synthetic_and_contains_only_five_approved_objects(self) -> None:
+        self.assertEqual(self.fixture["contract_version"], "sima.erp-read.v1")
+        self.assertEqual(self.fixture["purpose"], "synthetic_contract_tests_only")
         self.assertEqual(
-            {case["payload"]["object_type"] for case in fixture["accepted"]},
+            {case["payload"]["object_type"] for case in self.fixture["accepted"]},
             OBJECT_TYPES,
         )
-        forbidden_keys = {
-            "available_quantity",
-            "currency",
-            "landed_cost",
-            "net_sales",
-            "profit",
-            "revenue",
-            "tax_amount",
-            "unit_price",
+        self.assertFalse(FORBIDDEN_DOMAIN_FIELDS & collect_keys(self.fixture))
+
+    def test_accepted_fixture_vectors_call_runtime_normalizers(self) -> None:
+        type_by_name = {
+            "product": ProductRecord,
+            "warehouse": WarehouseRecord,
+            "inventory_balance": InventoryBalanceRecord,
+            "sale_line": SaleLineRecord,
+            "return_line": ReturnLineRecord,
         }
-
-        def collect_keys(value: Any) -> set[str]:
-            if isinstance(value, dict):
-                return set(value) | set().union(*(collect_keys(item) for item in value.values()))
-            if isinstance(value, list):
-                return set().union(*(collect_keys(item) for item in value))
-            return set()
-
-        self.assertFalse(forbidden_keys & collect_keys(fixture))
-
-    def test_accepted_versioned_fixture_vectors_match_server_scope(self) -> None:
         for case in self.fixture["accepted"]:
             with self.subTest(case=case["case_id"]):
-                normalized = normalize_scope(case["payload"], self.fixture_binding)
-                self.assertEqual(normalized, case["expected_scope"])
+                record = normalize_erp_record(case["payload"], self.context)
+                self.assertIsInstance(record, type_by_name[case["payload"]["object_type"]])
+                expected = case["expected_scope"]
+                self.assertEqual(record.tenant_id, expected["tenant_id"])
+                self.assertEqual(record.source_instance_id, expected["source_instance_id"])
+                self.assertEqual(record.object_type, expected["object_type"])
+                self.assertEqual(record.source_record_id, expected["source_record_id"])
+                if "legal_entity_id" in expected:
+                    self.assertEqual(record.legal_entity_ids, (expected["legal_entity_id"],))
 
-    def test_rejected_versioned_fixture_vectors_fail_with_content_free_codes(self) -> None:
+    def test_rejected_fixture_vectors_are_content_free_runtime_errors(self) -> None:
         for case in self.fixture["rejected"]:
             with self.subTest(case=case["case_id"]):
-                with self.assertRaises(ContractError) as error:
-                    normalize_scope(case["payload"], self.fixture_binding)
-                self.assertEqual(error.exception.code, case["expected_error"])
-                self.assertEqual(str(error.exception), case["expected_error"])
-                self.assertNotIn(case["case_id"], str(error.exception))
+                with self.assertRaises(ContractError) as raised:
+                    normalize_erp_record(case["payload"], self.context)
+                self.assertEqual(raised.exception.code, case["expected_error"])
+                self.assertEqual(str(raised.exception), case["expected_error"])
+                self.assertNotIn(case["case_id"], str(raised.exception))
+                self.assertNotIn(str(case["payload"]), str(raised.exception))
 
-    def test_contract_covers_only_the_five_approved_read_objects(self) -> None:
-        self.assertEqual(
-            OBJECT_TYPES,
-            {"product", "warehouse", "inventory_balance", "sale_line", "return_line"},
+    def test_trusted_tenant_and_source_context_are_not_payload_controlled(self) -> None:
+        payload = case_payload("product-internal-code-preserves-leading-zeroes")
+        normalized = normalize_product(payload, self.context)
+        self.assertEqual(normalized.tenant_id, "tenant-synthetic-a")
+        self.assertEqual(normalized.source_instance_id, "source-synthetic-a")
+
+        other_context = ContractContext(
+            tenant_id="tenant-synthetic-b",
+            source_instance_id="source-synthetic-b",
+            legal_entities=self.context.legal_entities,
+            product_entity_scopes=self.context.product_entity_scopes,
+            warehouse_entity_scopes=self.context.warehouse_entity_scopes,
+            sale_entity_scopes=self.context.sale_entity_scopes,
+            units=self.context.units,
+            status_mappings=self.context.status_mappings,
         )
-        for object_type in sorted(OBJECT_TYPES):
-            payload = {"object_type": object_type, "source_record_id": "synthetic-1"}
-            if object_type in {"inventory_balance", "sale_line", "return_line"}:
-                payload.update(
-                    {
-                        "source_legal_entity_ref": "1c-entity-a",
-                        "source_product_ref": "1c-product-a",
-                        "source_warehouse_ref": "1c-warehouse-a",
-                    }
-                )
-                if object_type == "return_line":
-                    payload["source_original_sale_ref"] = "1c-sale-a"
-            normalized = normalize_scope(payload, self.binding_a)
-            self.assertEqual(normalized["tenant_id"], "tenant-a")
-            self.assertEqual(normalized["source_instance_id"], "source-a")
+        other = normalize_product(payload, other_context)
+        self.assertEqual(other.tenant_id, "tenant-synthetic-b")
+        self.assertNotEqual(normalized.idempotency_key, other.idempotency_key)
 
-    def test_tenant_and_source_instance_are_injected_not_payload_controlled(self) -> None:
-        for forged in (
-            {"tenant_id": "tenant-b"},
-            {"source_instance_id": "source-b"},
-            {"sima_record_id": "foreign-internal-id"},
+    def test_payload_cannot_spoof_tenant_legal_entity_product_warehouse_or_sale(self) -> None:
+        payload = case_payload("return-is-a-separate-event")
+        for forbidden_key in (
+            "tenant_id",
+            "source_instance_id",
+            "legal_entity_id",
+            "legal_entity_ids",
+            "sima_record_id",
+            "sima_product_id",
+            "product_id",
+            "sima_warehouse_id",
+            "warehouse_id",
+            "original_sale_id",
         ):
-            with self.subTest(forged=forged):
-                with self.assertRaises(ContractError) as error:
-                    normalize_scope(
-                        {
-                            "object_type": "product",
-                            "source_record_id": "synthetic-1",
-                            **forged,
-                        },
-                        self.binding_a,
-                    )
-                self.assertEqual(error.exception.code, "payload_scope_forbidden")
+            with self.subTest(field=forbidden_key):
+                forged = copy.deepcopy(payload)
+                forged[forbidden_key] = "foreign-synthetic-value"
+                with self.assertRaises(ContractError) as raised:
+                    normalize_erp_record(forged, self.context)
+                self.assertEqual(raised.exception.code, "payload_scope_forbidden")
+                self.assertNotIn("foreign-synthetic-value", str(raised.exception))
 
-    def test_foreign_or_unmapped_product_and_warehouse_references_fail_closed(self) -> None:
-        for field, value in (
-            ("source_product_ref", "tenant-b-product"),
-            ("source_warehouse_ref", "tenant-b-warehouse"),
+    def test_payload_cannot_add_financial_or_uncontracted_fields(self) -> None:
+        payload = case_payload("posted-sale-line")
+        for key in FORBIDDEN_DOMAIN_FIELDS | {"unit_cost", "tax_code"}:
+            with self.subTest(field=key):
+                forged = copy.deepcopy(payload)
+                forged[key] = "sensitive-value"
+                self.assert_content_free_error(forged, "field_not_allowed")
+
+    def test_source_identity_is_preserved_and_codes_are_not_used_to_merge(self) -> None:
+        first = case_payload("product-internal-code-preserves-leading-zeroes")
+        first_record = normalize_product(first, self.context)
+        self.assertEqual(first_record.source_record_id, "1c-product-001")
+        self.assertEqual(first_record.source_code, "000042")
+
+        second = copy.deepcopy(first)
+        second["source_record_id"] = "another-source-product"
+        second_record = normalize_product(second, self.context)
+        self.assertEqual(second_record.source_code, first_record.source_code)
+        self.assertEqual(second_record.source_name, first_record.source_name)
+        self.assertNotEqual(second_record.source_record_id, first_record.source_record_id)
+        self.assertNotEqual(second_record.idempotency_key, first_record.idempotency_key)
+
+    def test_warehouse_code_and_name_do_not_merge_distinct_source_records(self) -> None:
+        first = case_payload("warehouse-explicit-timezone")
+        second = copy.deepcopy(first)
+        second["source_record_id"] = "another-source-warehouse"
+        a = normalize_warehouse(first, self.context)
+        b = normalize_warehouse(second, self.context)
+        self.assertEqual((a.source_code, a.source_name), (b.source_code, b.source_name))
+        self.assertNotEqual(a.source_record_id, b.source_record_id)
+
+    def test_unknown_unit_is_explicit_and_source_unit_is_preserved(self) -> None:
+        payload = case_payload("posted-sale-line")
+        payload["source_unit_code"] = "unmapped-source-unit"
+        record = normalize_sale_line(payload, self.context)
+        self.assertEqual(record.source_unit_code, "unmapped-source-unit")
+        self.assertIsNone(record.canonical_unit_code)
+        self.assertIn("unknown_unit", record.quality_flags)
+
+    def test_unknown_status_is_explicit_and_never_counts_as_confirmed_sale(self) -> None:
+        payload = case_payload("posted-sale-line")
+        payload["record_status"] = "unmapped-status"
+        record = normalize_sale_line(payload, self.context)
+        self.assertEqual(record.source_status, "unmapped-status")
+        self.assertIsNone(record.canonical_status)
+        self.assertFalse(record.confirmed_for_sales)
+        self.assertIn("unknown_status", record.quality_flags)
+        self.assertIn("unconfirmed_document", record.quality_flags)
+
+    def test_mapped_draft_and_cancelled_sales_are_not_confirmed(self) -> None:
+        for source_status in ("draft", "cancelled", "reversed"):
+            with self.subTest(status=source_status):
+                payload = case_payload("posted-sale-line")
+                payload["record_status"] = source_status
+                record = normalize_sale_line(payload, self.context)
+                self.assertFalse(record.confirmed_for_sales)
+                self.assertEqual(record.canonical_status, self.context.status_mappings["sale_line"][source_status])
+
+    def test_only_positive_posted_sale_is_confirmed(self) -> None:
+        payload = case_payload("posted-sale-line")
+        record = normalize_sale_line(payload, self.context)
+        self.assertTrue(record.confirmed_for_sales)
+        self.assertEqual(record.quantity, Decimal("3"))
+        self.assertEqual(record.business_date, date(2026, 11, 6))
+
+    def test_negative_or_zero_sale_is_not_counted_and_not_converted_to_return(self) -> None:
+        for quantity, expected_flag in (
+            ("-2", "negative_sale_quantity_review_required"),
+            ("0", "zero_quantity_not_counted"),
         ):
-            with self.subTest(field=field):
-                payload = {
-                    "object_type": "sale_line",
-                    "source_record_id": "sale-line-1",
-                    "source_legal_entity_ref": "1c-entity-a",
-                    "source_product_ref": "1c-product-a",
-                    "source_warehouse_ref": "1c-warehouse-a",
-                    field: value,
-                }
-                with self.assertRaises(ContractError) as error:
-                    normalize_scope(payload, self.binding_a)
-                self.assertEqual(error.exception.code, "source_reference_unresolved")
+            with self.subTest(quantity=quantity):
+                payload = case_payload("posted-sale-line")
+                payload["quantity"] = quantity
+                record = normalize_sale_line(payload, self.context)
+                self.assertFalse(record.confirmed_for_sales)
+                self.assertIsInstance(record, SaleLineRecord)
+                self.assertNotIn("source_original_sale_ref", record.__dict__)
+                self.assertIn(expected_flag, record.quality_flags)
 
-    def test_same_tenant_but_unscoped_product_or_warehouse_fails(self) -> None:
-        cases = (
-            # Product A is valid only for entity A; warehouse is valid for entity B.
-            ("1c-product-a", "1c-warehouse-other"),
-            # Product B is valid for entity B; warehouse A is valid only for entity A.
-            ("1c-product-other", "1c-warehouse-a"),
-        )
-        for product_ref, warehouse_ref in cases:
-            with self.subTest(product_ref=product_ref, warehouse_ref=warehouse_ref):
-                with self.assertRaises(ContractError) as error:
-                    normalize_scope(
-                        {
-                            "object_type": "inventory_balance",
-                            "source_record_id": "balance-other-entity",
-                            "source_legal_entity_ref": "1c-entity-other",
-                            "source_product_ref": product_ref,
-                            "source_warehouse_ref": warehouse_ref,
-                        },
-                        self.binding_a,
-                    )
-                self.assertEqual(error.exception.code, "source_reference_unresolved")
+    def test_return_is_a_separate_event_with_valid_same_entity_sale_link(self) -> None:
+        payload = case_payload("return-is-a-separate-event")
+        record = normalize_return_line(payload, self.context)
+        self.assertIsInstance(record, ReturnLineRecord)
+        self.assertEqual(record.source_original_sale_ref, "1c-sale-001")
+        self.assertEqual(record.legal_entity_ids, ("le-synthetic-a",))
+        self.assertFalse(hasattr(record, "confirmed_for_sales"))
 
-    def test_return_cannot_link_to_a_sale_in_another_legal_entity(self) -> None:
-        with self.assertRaises(ContractError) as error:
-            normalize_scope(
-                {
-                    "object_type": "return_line",
-                    "source_record_id": "return-entity-a",
-                    "source_legal_entity_ref": "1c-entity-a",
-                    "source_product_ref": "1c-product-a",
-                    "source_warehouse_ref": "1c-warehouse-a",
-                    "source_original_sale_ref": "1c-sale-other",
-                },
-                self.binding_a,
-            )
-        self.assertEqual(error.exception.code, "original_sale_reference_unresolved")
+    def test_missing_original_sale_is_quality_flag_not_synthesized_link(self) -> None:
+        payload = case_payload("return-is-a-separate-event")
+        del payload["source_original_sale_ref"]
+        record = normalize_return_line(payload, self.context)
+        self.assertIsNone(record.source_original_sale_ref)
+        self.assertIn("missing_original_sale", record.quality_flags)
 
-    def test_return_cannot_link_to_a_foreign_or_unmapped_sale(self) -> None:
-        with self.assertRaises(ContractError) as error:
-            normalize_scope(
-                {
-                    "object_type": "return_line",
-                    "source_record_id": "return-1",
-                    "source_legal_entity_ref": "1c-entity-a",
-                    "source_product_ref": "1c-product-a",
-                    "source_warehouse_ref": "1c-warehouse-a",
-                    "source_original_sale_ref": "tenant-b-sale",
-                },
-                self.binding_a,
-            )
-        self.assertEqual(error.exception.code, "original_sale_reference_unresolved")
+    def test_negative_return_remains_a_return_event_with_review_flag(self) -> None:
+        payload = case_payload("return-is-a-separate-event")
+        payload["quantity"] = "-1"
+        record = normalize_return_line(payload, self.context)
+        self.assertIsInstance(record, ReturnLineRecord)
+        self.assertIn("negative_return_quantity_review_required", record.quality_flags)
 
-    def test_unmapped_unit_is_unresolved_and_never_converted(self) -> None:
-        self.assertEqual(resolve_unit("piece", self.binding_a.units or {}), ("EA", None))
-        self.assertEqual(resolve_unit("mystery-unit", self.binding_a.units or {}), (None, "unknown_unit"))
+    def test_inventory_measures_remain_separate_and_missing_stays_unknown(self) -> None:
+        payload = case_payload("balance-keeps-source-measures-separate")
+        record = normalize_inventory_balance(payload, self.context)
+        self.assertEqual(record.physical_quantity, Decimal("12.500"))
+        self.assertIsNone(record.reserved_quantity)
+        self.assertEqual(record.unavailable_quantity, Decimal("2"))
+        self.assertIn("measure_missing_reserved", record.quality_flags)
+        self.assertFalse(record.scope_complete)
+        self.assertIn("incomplete_scope", record.quality_flags)
+        self.assertFalse(hasattr(record, "available_quantity"))
 
-    def test_timestamp_hash_fallback_is_a_candidate_not_an_ordering_rule(self) -> None:
-        fallback = revision_fingerprint(None, "2026-11-07T10:00:00Z", "hash-a")
-        self.assertEqual(fallback, ("fallback_candidate", "2026-11-07T10:00:00Z", "hash-a"))
-        self.assertIsNone(revision_fingerprint(None, None, "hash-a"))
-        self.assertEqual(revision_fingerprint("opaque-r2", None, None), ("source_revision", "opaque-r2"))
-
-    def test_same_external_id_is_isolated_by_tenant_and_source_instance(self) -> None:
-        a = identity_tuple("tenant-a", "source-a", "product", "same-1c-id")
-        b = identity_tuple("tenant-b", "source-b", "product", "same-1c-id")
-        self.assertNotEqual(a, b)
-
-    def test_identity_includes_object_type(self) -> None:
-        product = identity_tuple("tenant-a", "source-a", "product", "42")
-        warehouse = identity_tuple("tenant-a", "source-a", "warehouse", "42")
-        self.assertNotEqual(product, warehouse)
-
-    def test_idempotency_key_is_stable_and_scoped(self) -> None:
-        key = idempotency_key("tenant-a", "source-a", "sale_line", "doc/1", "rev-1")
-        self.assertEqual(
-            key,
-            idempotency_key("tenant-a", "source-a", "sale_line", "doc/1", "rev-1"),
-        )
-        self.assertNotEqual(
-            key,
-            idempotency_key("tenant-b", "source-b", "sale_line", "doc/1", "rev-1"),
-        )
-        self.assertNotEqual(
-            key,
-            idempotency_key("tenant-a", "source-a", "sale_line", "doc/1", "rev-2"),
+    def test_missing_all_inventory_measures_does_not_become_zero(self) -> None:
+        payload = case_payload("balance-keeps-source-measures-separate")
+        for key in ("physical_quantity", "reserved_quantity", "unavailable_quantity"):
+            payload.pop(key)
+        payload["scope_complete"] = None
+        record = normalize_inventory_balance(payload, self.context)
+        self.assertIsNone(record.physical_quantity)
+        self.assertIsNone(record.reserved_quantity)
+        self.assertIsNone(record.unavailable_quantity)
+        self.assertIn("scope_completeness_unknown", record.quality_flags)
+        self.assertTrue(
+            {"measure_missing_physical", "measure_missing_reserved", "measure_missing_unavailable"}
+            <= set(record.quality_flags)
         )
 
-    def test_same_revision_and_hash_is_an_idempotent_noop(self) -> None:
-        self.assertEqual(replay_decision("r1", "h1", "r1", "h1"), "noop")
+    def test_inventory_source_as_of_is_preserved_without_freshness_guess(self) -> None:
+        payload = case_payload("balance-keeps-source-measures-separate")
+        stamp = payload["source_as_of"]
+        record = normalize_inventory_balance(payload, self.context)
+        self.assertEqual(record.source_as_of, stamp)
+        self.assertEqual(record.freshness, "unknown")
+        self.assertIn("freshness_unknown", record.quality_flags)
 
-    def test_same_revision_with_different_hash_is_a_conflict(self) -> None:
-        self.assertEqual(
-            replay_decision("r1", "h1", "r1", "h2"),
-            "revision_conflict",
-        )
+    def test_decimal_strings_are_exact_and_float_inputs_are_rejected(self) -> None:
+        payload = case_payload("posted-sale-line")
+        payload["quantity"] = "0.123456789012345678901"
+        record = normalize_sale_line(payload, self.context)
+        self.assertEqual(record.quantity, Decimal("0.123456789012345678901"))
 
-    def test_opaque_revisions_are_not_ordered_lexicographically(self) -> None:
-        self.assertEqual(
-            replay_decision("10", "h10", "2", "h2"),
-            "append_version_order_unresolved",
-        )
+        payload["quantity"] = 0.1
+        with self.assertRaises(ContractError) as raised:
+            normalize_sale_line(payload, self.context)
+        self.assertEqual(raised.exception.code, "invalid_decimal")
+        self.assertNotIn("0.1", str(raised.exception))
 
-    def test_missing_revision_does_not_create_an_order(self) -> None:
-        self.assertEqual(
-            replay_decision("r1", "h1", None, "h2"),
-            "ordering_unknown",
-        )
+    def test_invalid_and_non_finite_decimal_text_is_rejected_without_echo(self) -> None:
+        for value in ("not-a-number-marker", "NaN", "Infinity", "-Infinity"):
+            with self.subTest(value=value):
+                payload = case_payload("posted-sale-line")
+                payload["quantity"] = value
+                with self.assertRaises(ContractError) as raised:
+                    normalize_sale_line(payload, self.context)
+                self.assertEqual(raised.exception.code, "invalid_decimal")
+                self.assertNotIn(value, str(raised.exception))
 
-    def test_sku_and_name_are_not_canonical_identity(self) -> None:
-        first = {"source_record_id": "id-a", "source_code": "00042", "name": "Widget"}
-        second = {"source_record_id": "id-b", "source_code": "00042", "name": "Widget"}
-        first_identity = identity_tuple("tenant-a", "source-a", "product", first["source_record_id"])
-        second_identity = identity_tuple("tenant-a", "source-a", "product", second["source_record_id"])
-        self.assertNotEqual(first_identity, second_identity)
+    def test_revision_is_opaque_and_never_selected_as_current(self) -> None:
+        payload = case_payload("posted-sale-line")
+        payload["source_revision"] = "rev-9"
+        first = normalize_sale_line(payload, self.context)
+        payload["source_revision"] = "rev-10"
+        second = normalize_sale_line(payload, self.context)
+        self.assertEqual(first.revision_ordering, "unresolved")
+        self.assertEqual(second.revision_ordering, "unresolved")
+        self.assertIn("revision_order_unresolved", second.quality_flags)
+        self.assertNotEqual(first.idempotency_key, second.idempotency_key)
+        self.assertEqual(second.source_revision, "rev-10")
 
-    def test_unmapped_or_foreign_legal_entity_fails_closed(self) -> None:
-        for source_entity in ("unknown-entity", "tenant-b-entity"):
-            with self.subTest(source_entity=source_entity):
-                with self.assertRaises(ContractError) as error:
-                    normalize_scope(
-                        {
-                            "object_type": "inventory_balance",
-                            "source_record_id": "balance-1",
-                            "source_legal_entity_ref": source_entity,
-                        },
-                        self.binding_a,
-                    )
-                self.assertEqual(error.exception.code, "legal_entity_mapping_unresolved")
+    def test_idempotency_key_is_stable_for_same_source_revision(self) -> None:
+        payload = case_payload("posted-sale-line")
+        first = normalize_sale_line(payload, self.context)
+        second = normalize_sale_line(payload, self.context)
+        self.assertEqual(first.idempotency_key, second.idempotency_key)
+        self.assertEqual(first.payload_sha256, second.payload_sha256)
 
-    def test_balance_measures_remain_separate_and_null_is_not_zero(self) -> None:
-        physical = quantity("12.500")
-        reserved = quantity(None)
-        unavailable = quantity("2")
-        self.assertEqual(physical, Decimal("12.500"))
-        self.assertIsNone(reserved)
-        self.assertNotEqual(reserved, Decimal("0"))
-        self.assertEqual(unavailable, Decimal("2"))
-        self.assertNotIn("available_quantity", {
-            "physical_quantity": physical,
-            "reserved_quantity": reserved,
-            "unavailable_quantity": unavailable,
-        })
+    def test_missing_revision_has_no_idempotency_key_or_ordering_claim(self) -> None:
+        payload = case_payload("posted-sale-line")
+        payload.pop("source_revision")
+        record = normalize_sale_line(payload, self.context)
+        self.assertIsNone(record.idempotency_key)
+        self.assertIsNone(record.source_revision)
+        self.assertIn("source_revision_missing", record.quality_flags)
+        self.assertEqual(record.revision_ordering, "unresolved")
 
-    def test_decimal_precision_is_preserved_without_float_conversion(self) -> None:
-        value = quantity("100000000000000000000.0001")
-        self.assertEqual(str(value), "100000000000000000000.0001")
-        self.assertIsInstance(value, Decimal)
+    def test_source_update_timestamp_must_include_offset_and_is_preserved(self) -> None:
+        payload = case_payload("posted-sale-line")
+        payload["source_updated_at"] = "2026-11-06T12:30:00+06:00"
+        record = normalize_sale_line(payload, self.context)
+        self.assertEqual(record.source_updated_at, payload["source_updated_at"])
 
-    def test_invalid_decimal_rejection_is_content_free(self) -> None:
-        with self.assertRaises(ContractError) as error:
-            quantity("secret-payload-value")
-        self.assertEqual(str(error.exception), "invalid_decimal")
-        self.assertNotIn("secret-payload-value", str(error.exception))
+        payload["source_updated_at"] = "2026-11-06T12:30:00"
+        with self.assertRaises(ContractError) as raised:
+            normalize_sale_line(payload, self.context)
+        self.assertEqual(raised.exception.code, "invalid_timestamp")
 
-    def test_snapshot_absence_does_not_imply_zero_or_deletion(self) -> None:
-        self.assertEqual(
-            inferred_deletions_from_snapshot_absence({"product-1"}, set()),
-            set(),
-        )
+    def test_invalid_dates_and_timezone_values_fail_closed(self) -> None:
+        payload = case_payload("posted-sale-line")
+        payload["business_date"] = "06.11.2026"
+        with self.assertRaises(ContractError) as raised:
+            normalize_sale_line(payload, self.context)
+        self.assertEqual(raised.exception.code, "invalid_business_date")
 
-    def test_only_explicitly_posted_sales_are_confirmed(self) -> None:
-        for status in ("draft", "cancelled", "reversed", "unknown"):
-            self.assertFalse(confirmed_sale(status))
-        self.assertTrue(confirmed_sale("posted"))
+        warehouse = case_payload("warehouse-explicit-timezone")
+        warehouse["source_timezone"] = "Synthetic/Unknown-Zone"
+        with self.assertRaises(ContractError) as raised:
+            normalize_warehouse(warehouse, self.context)
+        self.assertEqual(raised.exception.code, "invalid_timezone")
+        self.assertNotIn("Synthetic/Unknown-Zone", str(raised.exception))
 
-    def test_return_is_a_separate_object_and_not_inferred_from_negative_sale(self) -> None:
-        sale = {"object_type": "sale_line", "source_record_id": "sale-1", "quantity": "-2"}
-        return_event = {
-            "object_type": "return_line",
-            "source_record_id": "return-1",
-            "quantity": "2",
-        }
-        self.assertNotEqual(sale["object_type"], return_event["object_type"])
-        self.assertNotEqual(sale["source_record_id"], return_event["source_record_id"])
+    def test_unknown_object_types_and_mismatched_normalizer_are_rejected(self) -> None:
+        with self.assertRaises(ContractError) as raised:
+            normalize_erp_record({"object_type": "purchase_order", "source_record_id": "x"}, self.context)
+        self.assertEqual(raised.exception.code, "unknown_object_type")
 
-    def test_freshness_remains_unknown_until_a_threshold_is_approved(self) -> None:
-        self.assertEqual(
-            freshness_state("2026-11-07T10:00:00Z", datetime.now(timezone.utc), None),
-            "unknown",
-        )
+        with self.assertRaises(ContractError) as raised:
+            normalize_product(case_payload("warehouse-explicit-timezone"), self.context)
+        self.assertEqual(raised.exception.code, "object_type_mismatch")
 
-    def test_invalid_timestamp_is_reported_without_echoing_input(self) -> None:
-        with self.assertRaises(ContractError) as error:
-            freshness_state("sensitive-invalid-value", datetime.now(timezone.utc), 60)
-        self.assertEqual(str(error.exception), "invalid_timestamp")
-        self.assertNotIn("sensitive-invalid-value", str(error.exception))
+    def test_non_mapping_payload_is_rejected_content_free(self) -> None:
+        for payload in (None, "private payload", ["private payload"], 42):
+            with self.subTest(payload_type=type(payload).__name__):
+                with self.assertRaises(ContractError) as raised:
+                    normalize_erp_record(payload, self.context)  # type: ignore[arg-type]
+                self.assertEqual(raised.exception.code, "record_invalid")
+
+    def test_payload_hash_is_stable_and_content_free_errors_do_not_expose_it(self) -> None:
+        payload = case_payload("posted-sale-line")
+        first = normalize_sale_line(payload, self.context)
+        second = normalize_sale_line(payload, self.context)
+        self.assertEqual(first.payload_sha256, second.payload_sha256)
+        self.assertEqual(len(first.payload_sha256), 64)
+        self.assertNotEqual(first.payload_sha256, str(payload))
+
+    def test_records_contain_no_financial_or_available_quantity_fields(self) -> None:
+        for case in self.fixture["accepted"]:
+            record = normalize_erp_record(case["payload"], self.context)
+            record_fields = {field.name for field in fields(record)}
+            self.assertFalse(FORBIDDEN_DOMAIN_FIELDS & record_fields)
+            self.assertNotIn("available_quantity", record_fields)
 
 
 if __name__ == "__main__":

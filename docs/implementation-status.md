@@ -13,7 +13,7 @@ M0 начат, но не завершён: выполнена первичная
 
 **Дата:** 2026-11-06  
 **Репозиторий:** `Simplkz/SIMA` (private)  
-**Ветка:** `codex/sima-cp011-web-readonly-20261106`  
+**Исторический CP snapshot:** `codex/sima-cp011-web-readonly-20261106` (предыдущая фиксация статуса; актуальный baseline/M0 выше).  
 **Источник content snapshot:** `Simplkz/CostPilot` branch `codex/sima-foundation-20261105`, commit `22174943367aca3104a0e0ede43b4b475792382c`.  
 **Перенос:** SIMA-only документы и минимальный API; полная история CostPilot и legacy-приложение не копируются.
 

@@ -139,7 +139,15 @@ test("tenant and legal-entity selections load scoped catalog, supplier offers, a
   await organization.selectOption(TENANT_A);
 
   await expect(page.locator(".topbar-heading strong")).toHaveText("Synthetic Tenant Alpha");
+  await page.getByRole("button", { name: "Каталог", exact: true }).click();
   await expect(page.locator(".desktop-records").getByText("Synthetic Alpha product", { exact: true })).toBeVisible();
+  const search = page.getByRole("textbox", { name: "Поиск в каталоге" });
+  await search.fill("no-such-synthetic-item");
+  await expect(page.getByRole("heading", { name: "По запросу ничего не найдено" })).toBeVisible();
+  await page.getByRole("button", { name: "Очистить запрос" }).click();
+  await expect(search).toHaveValue("");
+  await expect(page.locator(".desktop-records").getByText("Synthetic Alpha product", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Поставщики", exact: true }).click();
   await page.getByRole("button", { name: /Synthetic Alpha supplier/ }).click();
   await page.getByLabel("Юридическое лицо для предложений").selectOption(ENTITY_A);
   await expect(page.getByText("1200.0000 KZT", { exact: true })).toBeVisible();
@@ -148,14 +156,7 @@ test("tenant and legal-entity selections load scoped catalog, supplier offers, a
   expect(observedTenantHeaders.length).toBeGreaterThan(0);
   expect(observedTenantHeaders.every((tenantId) => tenantId === TENANT_A)).toBe(true);
   expect(observedOfferContexts.some((value) => value.startsWith(TENANT_A + "|") && value.includes(ENTITY_A))).toBe(true);
-
   await page.getByRole("button", { name: "Каталог", exact: true }).click();
-  const search = page.getByRole("textbox", { name: "Поиск в каталоге" });
-  await search.fill("no-such-synthetic-item");
-  await expect(page.getByRole("heading", { name: "По запросу ничего не найдено" })).toBeVisible();
-  await page.getByRole("button", { name: "Очистить запрос" }).click();
-  await expect(search).toHaveValue("");
-  await expect(page.getByText("Synthetic Alpha product", { exact: true })).toBeVisible();
 
   await organization.selectOption(TENANT_B);
   await expect(page.locator(".topbar-heading strong")).toHaveText("Synthetic Tenant Beta");
@@ -171,12 +172,12 @@ test("mobile navigation is keyboard operable and the page has no horizontal over
   await page.setViewportSize({ width: 390, height: 844 });
   await mockReadApi(page);
   await page.goto("/workspace");
-  const menu = page.getByRole("button", { name: "Открыть навигацию" });
+  const menu = page.locator(".mobile-menu-toggle");
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Открыть навигацию" })).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
 
   await page.getByLabel("Организация").selectOption(TENANT_A);
   await page.getByRole("button", { name: "Открыть навигацию" }).click();

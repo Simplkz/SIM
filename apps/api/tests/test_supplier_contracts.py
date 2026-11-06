@@ -721,5 +721,139 @@ class SupplierDatabaseContracts(unittest.TestCase):
                 )
 
 
+
+    def test_supplier_read_functions_enforce_tenant_and_entity_scope_without_table_grants(self) -> None:
+        self._insert_version(1)
+        self._insert_quantity_term()
+        unscoped_entity = uuid4()
+        with self.admin.transaction():
+            self._set_context(self.admin, self.tenant_a, self.user_a)
+            self.admin.execute(
+                "INSERT INTO public.legal_entities (tenant_id, id, display_name) VALUES (%s, %s, %s)",
+                (self.tenant_a, unscoped_entity, "Synthetic unscoped entity"),
+            )
+
+        self.assertTrue(self.admin.execute(
+            "SELECT has_function_privilege('sima_app', "
+            "'public.sima_read_supplier_cards(uuid,text,boolean,integer,integer)', 'EXECUTE')"
+        ).fetchone()[0])
+        self.assertFalse(self.admin.execute(
+            "SELECT has_function_privilege('sima_worker', "
+            "'public.sima_read_supplier_cards(uuid,text,boolean,integer,integer)', 'EXECUTE')"
+        ).fetchone()[0])
+        for table in SUPPLIER_TABLES:
+            self.assertFalse(self.admin.execute(
+                "SELECT has_table_privilege('sima_app', %s, 'SELECT')",
+                (f"public.{table}",),
+            ).fetchone()[0])
+
+        with self.app.transaction():
+            self._set_context(self.app, self.tenant_a, self.user_a)
+            cards = self.app.execute(
+                "SELECT id, display_name, legal_name FROM public.sima_read_supplier_cards(%s, %s, %s, %s, %s)",
+                (None, None, False, 50, 0),
+            ).fetchall()
+            self.assertEqual(cards, [(self.supplier_a, "Synthetic supplier A", "Synthetic supplier A LLP")])
+            foreign_card = self.app.execute(
+                "SELECT id FROM public.sima_read_supplier_cards(%s, %s, %s, %s, %s)",
+                (self.supplier_b, None, True, 50, 0),
+            ).fetchall()
+            self.assertEqual(foreign_card, [])
+
+            scoped = self.app.execute(
+                "SELECT offer_id, product_id, revision, price_amount, currency_code, quantity_terms "
+                "FROM public.sima_read_supplier_offer_versions(%s, %s, %s, %s, %s)",
+                (self.supplier_a, self.entity_a, None, None, 50),
+            ).fetchall()
+            self.assertEqual(len(scoped), 1)
+            self.assertEqual(scoped[0][0:5], (
+                self.offer_a, self.product_a, 1, "1200.0000", "KZT",
+            ))
+            self.assertEqual(scoped[0][5][0]["quantity"], "2.000")
+
+            foreign_entity = self.app.execute(
+                "SELECT offer_id FROM public.sima_read_supplier_offer_versions(%s, %s, %s, %s, %s)",
+                (self.supplier_a, self.entity_b, None, None, 50),
+            ).fetchall()
+            self.assertEqual(foreign_entity, [])
+            unscoped = self.app.execute(
+                "SELECT offer_id FROM public.sima_read_supplier_offer_versions(%s, %s, %s, %s, %s)",
+                (self.supplier_a, unscoped_entity, None, None, 50),
+            ).fetchall()
+            self.assertEqual(unscoped, [])
+
+
+
+
+    def test_supplier_read_functions_enforce_tenant_and_entity_scope_without_table_grants(self) -> None:
+        self._insert_version(1)
+        self._insert_quantity_term()
+        unscoped_entity = uuid4()
+        with self.admin.transaction():
+            self._set_context(self.admin, self.tenant_a, self.user_a)
+            self.admin.execute(
+                "INSERT INTO public.legal_entities (tenant_id, id, display_name) VALUES (%s, %s, %s)",
+                (self.tenant_a, unscoped_entity, "Synthetic unscoped entity"),
+            )
+
+        self.assertTrue(self.admin.execute(
+            "SELECT has_function_privilege('sima_app', "
+            "'public.sima_read_supplier_cards(uuid,text,boolean,integer,integer)', 'EXECUTE')"
+        ).fetchone()[0])
+        self.assertFalse(self.admin.execute(
+            "SELECT has_function_privilege('sima_worker', "
+            "'public.sima_read_supplier_cards(uuid,text,boolean,integer,integer)', 'EXECUTE')"
+        ).fetchone()[0])
+        self.assertTrue(self.admin.execute(
+            "SELECT has_function_privilege('sima_app', "
+            "'public.sima_read_supplier_offer_versions(uuid,uuid,uuid,integer,integer)', 'EXECUTE')"
+        ).fetchone()[0])
+        for table in SUPPLIER_TABLES:
+            self.assertFalse(self.admin.execute(
+                "SELECT has_table_privilege('sima_app', %s, 'SELECT')",
+                (f"public.{table}",),
+            ).fetchone()[0])
+
+        with self.app.transaction():
+            self._set_context(self.app, self.tenant_a, self.user_a)
+            cards = self.app.execute(
+                "SELECT id, display_name, legal_name FROM public.sima_read_supplier_cards(%s, %s, %s, %s, %s)",
+                (None, None, False, 50, 0),
+            ).fetchall()
+            self.assertEqual(cards, [(self.supplier_a, "Synthetic supplier A", "Synthetic supplier A LLP")])
+            foreign_card = self.app.execute(
+                "SELECT id FROM public.sima_read_supplier_cards(%s, %s, %s, %s, %s)",
+                (self.supplier_b, None, True, 50, 0),
+            ).fetchall()
+            self.assertEqual(foreign_card, [])
+
+            scoped = self.app.execute(
+                "SELECT offer_id, product_id, revision, price_amount, currency_code, quantity_terms "
+                "FROM public.sima_read_supplier_offer_versions(%s, %s, %s, %s, %s)",
+                (self.supplier_a, self.entity_a, None, None, 50),
+            ).fetchall()
+            self.assertEqual(len(scoped), 1)
+            self.assertEqual(scoped[0][0:5], (
+                self.offer_a, self.product_a, 1, "1200.0000", "KZT",
+            ))
+            self.assertEqual(scoped[0][5][0]["quantity"], "2.000")
+
+            foreign_entity = self.app.execute(
+                "SELECT offer_id FROM public.sima_read_supplier_offer_versions(%s, %s, %s, %s, %s)",
+                (self.supplier_a, self.entity_b, None, None, 50),
+            ).fetchall()
+            self.assertEqual(foreign_entity, [])
+            unscoped = self.app.execute(
+                "SELECT offer_id FROM public.sima_read_supplier_offer_versions(%s, %s, %s, %s, %s)",
+                (self.supplier_a, unscoped_entity, None, None, 50),
+            ).fetchall()
+            self.assertEqual(unscoped, [])
+
+        with self.assertRaises(InsufficientPrivilege):
+            with self.app.transaction():
+                self._set_context(self.app, self.tenant_a, self.user_a)
+                self.app.execute("SELECT * FROM public.supplier_identifiers")
+
+
 if __name__ == "__main__":
     unittest.main()

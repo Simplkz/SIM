@@ -1,8 +1,10 @@
 # SIMA
 
+> **Актуальный продуктовый baseline (2026-11-06): SIMA 3.0 Master TZ принят владельцем.** Целевая последовательность — M0–M7; текущая работа — M0 Freeze & Audit на отдельной ветке. Описание ниже фиксирует историческое состояние CP-012 snapshot и не означает, что домены SIMA 3.0 уже реализованы. Детали: [ADR 0002](docs/adr/0002-sima-3.0-roadmap-supersession.md) и [M0 audit](docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md). Full G0: **NOT PASSED**; только synthetic data.
+
 **SIMA** — новый проект системы контроля импортных и локальных поставок, каталога, остатков и управляемого пополнения для рынка Казахстана. Это отдельный продуктовый кодовый базис; CostPilot остаётся legacy-источником, а не частью runtime этого репозитория.
 
-## Текущий этап
+## Исторический статус CP-фундамента до SIMA 3.0
 
 Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL. CP-005 добавил начальную Alembic-схему identity и синтетические PostgreSQL-контракты; readiness не подтверждает credentials, схему или статус миграций. CP-006/007 реализуют provider-neutral проверку OIDC ID-токена, короткий серверный сеанс, tenant context и tenant-scoped RLS для identity-таблиц. CP-008 теперь включает append-only аудит, transactional outbox и one-shot dispatcher/handler contract. GitHub Actions [run 42066982373](https://github.com/Simplkz/SIMA/actions/runs/42066982373) прошёл **47/47 синтетических тестов**, включая повторную доставку и изоляцию синтетической операции. Постоянный worker-процесс, доменные write handlers, OIDC browser flow/provider, PKCE, MFA и приглашения не подключены; CP-010/011 read-only API реализованы только в unmerged feature stack. Проект не готов к пилоту или production.
 
@@ -124,3 +126,10 @@ Draft PR [#14](https://github.com/Simplkz/SIMA/pull/14), branch `codex/sima-cp01
 On parser-fix commit `11a0749deb355b6e5001185a6bf82ded1580f4f9`, GitHub-hosted API [run 42262102868: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262102868) verified `uv lock --check`, locked sync and hash-pinned export with no diff, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, readiness, and **117/117 synthetic unit/API/SQL tests**, including 22 XLSX parser tests. Its stress line was `rows=100001 archive_bytes=1242334 elapsed_ms=27537.8 peak_traced_bytes=14475068`; 100,001 includes the header plus 100,000 synthetic data rows. This is a GitHub-hosted measurement, not a production limit. Web [run 42262102953: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262102953) passed TypeScript, existing-shell Playwright 4/4, and the Next.js production build; it is not a browser-based workbook test. Earlier candidate runs 42256121020 (test fixtures) and 42257045461 (duplicate lock entry) failed and were corrected; these final successful runs supersede them. No local Windows run was performed.
 
 The official-library comparison and security constraints are recorded in [the CP-012 XLSX decision](docs/domain/CP-012-XLSX-PARSER-DESIGN.md). Full G0 remains **NOT PASSED**; file operations and hosted processing remain out of scope. No staging, production, Preview, or main changes were made.
+
+
+## SIMA 3.0 — текущая работа
+
+Владелец принял `SIMA_3_0_Master_TZ.docx` v1.0 как целевой baseline. Текущий snapshot: head PR #14 `0efa9b6a9dd5d086d3f147535bc1a64d4ec256b1`; API run [42262769562](https://github.com/Simplkz/SIMA/actions/runs/42262769562) и Web run [42262769615](https://github.com/Simplkz/SIMA/actions/runs/42262769615) прошли. PR #14 остаётся draft, не слит; M0 audit ведётся отдельной веткой поверх этого проверенного snapshot.
+
+Roadmap M0–M7 и инвентаризация текущего кода приведены в [ADR 0002](docs/adr/0002-sima-3.0-roadmap-supersession.md) и [M0 audit](docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md). Сейчас закрыта только первичная inventory по GitHub tree. Детальная карта зависимостей, миграционный/rollback план, независимый review и G0 доказательства остаются открытыми. Никакие модули или данные не удалены.

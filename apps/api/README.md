@@ -74,8 +74,14 @@ GitHub Actions API [run 42084751141](https://github.com/Simplkz/SIMA/actions/run
 
 No local Windows test or hosted Preview was performed. There is no catalog UI/API integration, import, supplier offer, legal-entity link, inventory or procurement. Package and attribute writes are not exposed and do not yet have product-revision snapshot semantics; a separate write contract must define them. GTIN is currently product-level. Legal/retention review and full G0 remain open.
 
-## CP-011 synthetic supplier schema
+## CP-011 read-only supplier API
 
-Migration `0006_supplier_offers` adds tenant-scoped supplier master records, typed non-unique identifiers, legal-entity links, source-exact supplier SKU mappings, supplier offers, immutable quote versions, and exact MOQ/order-multiple terms with explicit unit/package snapshots. Composite foreign keys tie every relationship to one tenant and product. Supplier revisions and offer versions append audit/outbox events through CP-008 in the same transaction. All new tables use ENABLE/FORCE RLS, but only `sima_migrator` has access; the owner-confirmed read matrix is documented in the CP-011 contract, but the application and worker still have no grants or supplier routes pending a separate implementation and security-test step. Discounts, real documents, currency conversion/comparison, price ranking, purchase orders, and UI/API integration are outside CP-011. The currency field is syntactically constrained to three uppercase letters; authoritative ISO-4217 membership remains an open follow-up.
+Migrations `0006_supplier_offers` and `0007_supplier_read_api` provide tenant-scoped supplier cards and immutable supplier offer-version reads.
 
-GitHub API CI [run 42171412623](https://github.com/Simplkz/SIMA/actions/runs/42171412623) passed migration upgrade/downgrade/re-upgrade and 69/69 unit/API/SQL tests. GitHub Web CI [run 42171412534](https://github.com/Simplkz/SIMA/actions/runs/42171412534) passed TypeScript, Playwright 4/4, and production build. Local tests and Preview were not run.
+- The API verifies the session and selected-tenant membership before querying. Offer versions and quantity terms are returned only when the member has scope to the linked legal entity.
+- `sima_app` has EXECUTE only on two SECURITY DEFINER functions with fixed `search_path`; it has no direct supplier-table grants. `sima_worker` has no grants. Supplier identifiers are omitted and all writes remain denied.
+- Source Decimal amounts, currencies, date snapshots and package quantities are returned as stored; no currency conversion/comparison is performed.
+
+GitHub-hosted synthetic validation: initial run [42212358022: FAIL](https://github.com/Simplkz/SIMA/actions/runs/42212358022) found a nonexistent quantity-term column and UUID fixture comparison. After fixes, [42212849913: PASS](https://github.com/Simplkz/SIMA/actions/runs/42212849913): lock/export, loopback-only Compose, PostgreSQL, Alembic upgrade/downgrade/re-upgrade, **74/74 unit/API/SQL tests**. No local tests or hosted Preview were run.
+
+Branch `codex/sima-cp011-supplier-read-api-20261106`, draft [PR #8](https://github.com/Simplkz/SIMA/pull/8), commit `071457eb9bd8c9f695c36548e464dc906bfdd782`. The PR is not merged. Supplier UI, import, quote comparison, currency conversion and procurement are not implemented. Full G0 remains NOT PASSED; only synthetic data is permitted.

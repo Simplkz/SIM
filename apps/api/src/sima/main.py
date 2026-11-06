@@ -8,6 +8,7 @@ from sima.database_probe import database_tcp_reachable
 from sima.middleware import SecurityHeadersMiddleware
 from sima.oidc import OIDCVerifier
 from sima.sessions import SessionStore
+from sima.supplier_api import install_supplier_routes
 
 
 def create_app(
@@ -37,6 +38,7 @@ def create_app(
     )
     install_auth_routes(app, active_settings, verifier, sessions)
     install_catalog_routes(app, active_settings, sessions)
+    install_supplier_routes(app, active_settings, sessions)
 
     @app.get("/health/live", include_in_schema=False)
     async def liveness() -> dict[str, str]:

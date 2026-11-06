@@ -256,7 +256,7 @@ class SyntheticErpReadContractTests(unittest.TestCase):
                 record = normalize_sale_line(payload, self.context)
                 self.assertFalse(record.confirmed_for_sales)
                 self.assertIsInstance(record, SaleLineRecord)
-                self.assertNotIn("source_original_sale_ref", record.__dict__)
+                self.assertIsNone(record.source_original_sale_ref)
                 self.assertIn(expected_flag, record.quality_flags)
 
     def test_return_is_a_separate_event_with_valid_same_entity_sale_link(self) -> None:

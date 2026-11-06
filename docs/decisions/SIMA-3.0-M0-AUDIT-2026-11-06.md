@@ -209,6 +209,23 @@ Legacy ветка — Next.js 15/React 19/TypeScript 5.8 app с Supabase JS/SSR;
 - Исходный M0 docs head PR #15 8045099d222f13dc251f5a4ec48c1b720ddc27e4: Web [42273295862: PASS](https://github.com/Simplkz/SIMA/actions/runs/42273295862), TypeScript, Playwright 4/4, production build. API workflow на этом docs-only commit не запускался; API evidence остаётся привязанным к неизменённому parent #14, не к самому M0 docs commit.
 - M0 PR #15 остаётся open/draft поверх PR #14; mergeability не равна review, независимый reviewer не назначен; no merge/main/deployment.
 
+
+### SIMA current feature-stack — exact source/API/test inventory
+
+**API source modules** (tree at the M0 parent snapshot): apps/api/src/sima/{audit,auth_api,catalog,catalog_api,config,csv_parser,database_probe,main,middleware,oidc,outbox,sessions,supplier_api,worker,xlsx_parser}.py. App composition is apps/api/src/sima/main.py. The seven Alembic revision files are apps/api/migrations/versions/0001_tenant_identity.py through 0007_supplier_read_api.py; the object inventory is in §4 above.
+
+**HTTP surface in that snapshot:**
+- GET /health/live; GET /health/ready.
+- POST /v1/auth/challenge; POST /v1/auth/session; GET /v1/auth/session; GET /v1/tenant-context; POST /v1/auth/logout.
+- GET /v1/legal-entities; GET /v1/catalog/units; GET /v1/catalog/categories; GET /v1/catalog/products; GET /v1/catalog/products/{product_id}.
+- GET /v1/suppliers; GET /v1/suppliers/{supplier_id}; GET /v1/suppliers/{supplier_id}/legal-entities/{legal_entity_id}/offer-versions.
+- POST /v1/catalog/products and POST /v1/suppliers are deny-only stubs returning authorization errors; mutation is not CRUD. No sync, KPI, decision, procurement, AI or writeback routes.
+- Web files: apps/web/app/page.tsx (/) and apps/web/app/workspace/page.tsx (/workspace), with apps/web/app/workspace/workspace-shell.tsx. It has no actual OIDC browser PKCE flow; its tenant switching is a synthetic demonstration, not an authenticated authorization boundary.
+
+**Test files in the snapshot:** API modules apps/api/tests/test_{audit_outbox,auth_api,catalog_api,catalog_contracts,catalog_values,config,cp001_control_cases,csv_parser,database_probe,health,oidc,schema_contracts,supplier_api,supplier_contracts,tenant_rls,xlsx_parser}.py (16 modules) plus apps/api/tests/fixtures/cp001_control_cases.v1.json; web apps/web/tests/cp009-web.spec.ts (4 synthetic Playwright cases). The verified parent #14 API run totals 117 tests; the Web run covers TypeScript, 4 browser tests and Next build. No actual 1C integration or hosted browser login is exercised.
+
+**SIMA direct runtime dependencies:** apps/api/pyproject.toml pins Alembic 1.20.1, defusedxml 0.7.1, FastAPI 0.161.1, openpyxl 3.1.5, PyJWT[crypto] 2.15.1, psycopg[binary] 3.3.8, SQLAlchemy 2.1.8 and Uvicorn 0.54.0; Python patch is pinned by apps/api/.python-version, transitive/hash lock is apps/api/uv.lock, export is requirements.txt. Web apps/web/package.json pins Next 15.5.28, React 19.3.1, TypeScript 5.9.3 and Playwright 1.64.1; package-lock is committed. CostPilot has a separate Node/NPM lock and cannot share SIMA runtime state without an explicit migration.
+
 ## 11. M0 exit criteria — обновлено 2026-11-07
 
 | Критерий | Статус |

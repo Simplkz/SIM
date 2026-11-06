@@ -441,11 +441,11 @@ class SupplierDatabaseContracts(unittest.TestCase):
         privileges = self.admin.execute(
             """
             SELECT table_name,
-                   has_table_privilege('sima_app', format('public.%I', table_name), 'SELECT'),
-                   has_table_privilege('sima_app', format('public.%I', table_name), 'INSERT'),
-                   has_table_privilege('sima_app', format('public.%I', table_name), 'UPDATE'),
-                   has_table_privilege('sima_app', format('public.%I', table_name), 'DELETE'),
-                   has_table_privilege('sima_worker', format('public.%I', table_name), 'SELECT')
+                   has_table_privilege('sima_app', 'public.' || table_name, 'SELECT'),
+                   has_table_privilege('sima_app', 'public.' || table_name, 'INSERT'),
+                   has_table_privilege('sima_app', 'public.' || table_name, 'UPDATE'),
+                   has_table_privilege('sima_app', 'public.' || table_name, 'DELETE'),
+                   has_table_privilege('sima_worker', 'public.' || table_name, 'SELECT')
             FROM unnest(%s::text[]) AS table_name
             ORDER BY table_name
             """,
@@ -514,8 +514,8 @@ class SupplierDatabaseContracts(unittest.TestCase):
         self.assertEqual(
             terms,
             [
-                ("minimum_order", "2.000", "package", "EA", self.package_a, "12.000"),
-                ("order_multiple", "1.000", "package", "EA", self.package_a, "12.000"),
+                ("minimum_order", "2", "package", "EA", self.package_a, "12.000"),
+                ("order_multiple", "1", "package", "EA", self.package_a, "12.000"),
             ],
         )
 

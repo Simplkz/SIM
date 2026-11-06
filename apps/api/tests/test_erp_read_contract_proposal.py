@@ -414,6 +414,64 @@ class SyntheticErpReadContractTests(unittest.TestCase):
         self.assertEqual(len(first.payload_sha256), 64)
         self.assertNotEqual(first.payload_sha256, str(payload))
 
+
+    def test_event_lines_require_document_identity(self) -> None:
+        for case_id, normalizer in (
+            ("posted-sale-line", normalize_sale_line),
+            ("return-is-a-separate-event", normalize_return_line),
+        ):
+            with self.subTest(case=case_id):
+                payload = case_payload(case_id)
+                payload.pop("source_parent_record_id")
+                with self.assertRaises(ContractError) as raised:
+                    normalizer(payload, self.context)
+                self.assertEqual(raised.exception.code, "source_parent_identity_missing")
+
+    def test_same_opaque_revision_is_not_ordered_but_changed_payload_is_detectable(self) -> None:
+        payload = case_payload("posted-sale-line")
+        first = normalize_sale_line(payload, self.context)
+        changed = copy.deepcopy(payload)
+        changed["quantity"] = "4"
+        second = normalize_sale_line(changed, self.context)
+        self.assertEqual(first.source_revision, second.source_revision)
+        self.assertEqual(first.idempotency_key, second.idempotency_key)
+        self.assertNotEqual(first.payload_sha256, second.payload_sha256)
+        self.assertEqual(second.revision_ordering, "unresolved")
+
+    def test_idempotency_identity_includes_object_type(self) -> None:
+        product_payload = case_payload("product-internal-code-preserves-leading-zeroes")
+        product = normalize_product(product_payload, self.context)
+        warehouse_payload = case_payload("warehouse-explicit-timezone")
+        warehouse_payload["source_record_id"] = product.source_record_id
+        warehouse_payload["source_revision"] = product.source_revision
+        warehouse = normalize_warehouse(warehouse_payload, self.context)
+        self.assertNotEqual(product.idempotency_key, warehouse.idempotency_key)
+
+    def test_required_identity_name_and_measures_have_stable_errors(self) -> None:
+        product = case_payload("product-internal-code-preserves-leading-zeroes")
+        product.pop("source_name")
+        with self.assertRaises(ContractError) as raised:
+            normalize_product(product, self.context)
+        self.assertEqual(raised.exception.code, "product_name_missing")
+
+        product = case_payload("product-internal-code-preserves-leading-zeroes")
+        product.pop("source_record_id")
+        with self.assertRaises(ContractError) as raised:
+            normalize_product(product, self.context)
+        self.assertEqual(raised.exception.code, "source_identity_missing")
+
+        sale = case_payload("posted-sale-line")
+        sale.pop("quantity")
+        with self.assertRaises(ContractError) as raised:
+            normalize_sale_line(sale, self.context)
+        self.assertEqual(raised.exception.code, "required_quantity_missing")
+
+        sale = case_payload("posted-sale-line")
+        sale.pop("business_date")
+        with self.assertRaises(ContractError) as raised:
+            normalize_sale_line(sale, self.context)
+        self.assertEqual(raised.exception.code, "invalid_business_date")
+
     def test_records_contain_no_financial_or_available_quantity_fields(self) -> None:
         for case in self.fixture["accepted"]:
             record = normalize_erp_record(case["payload"], self.context)

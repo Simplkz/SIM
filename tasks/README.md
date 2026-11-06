@@ -1,6 +1,10 @@
-# SIMA — реестр CP-задач
+# SIMA — продуктовый план и исторический реестр
 
-SIMA развивается отдельно от CostPilot. Blueprint находится в `docs/blueprint/SIMA-02-CODEX-PLAN.md`. Статусы ниже описывают SIMA, а не готовность legacy-функций CostPilot.
+**Текущий baseline:** SIMA 3.0 Master TZ v1.0 принят владельцем 2026-11-06. Новый roadmap M0–M7; текущая фаза M0 Freeze & Audit. Полный G0 **NOT PASSED**; допускается только работа на synthetic data в GitHub feature branches. См. [ADR 0002](../docs/adr/0002-sima-3.0-roadmap-supersession.md) и [M0 audit](../docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).
+
+Ниже прежний CP ledger сохранён как историческая база реализации и CI evidence. Он не означает, что CP-фазы остаются целевым порядком SIMA 3.0 и не разрешает автоматическое слияние веток.
+
+## Исторический CP ledger
 
 | ID | Тема | Статус | Блокер/результат |
 |---|---|---|---|
@@ -58,3 +62,19 @@ In review on `codex/sima-cp012-csv-parser-20261106`: bounded in-memory CSV parsi
 ## CP-012a2 — XLSX parser status (synthetic-only; GitHub CI PASS)
 
 Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on codex/sima-cp012-csv-parser-20261106. No branches were merged. The code adds required caller-supplied resource limits, ZIP CRC/structure checks before handing content to openpyxl, secure XML preflight, explicit visible-sheet selection, and read-only row iteration with formula cells nulled. Synthetic unit cases cover shared-string count limits, invalid indexes rejected before openpyxl, and a 100,000-data-row timing/memory measurement. On parser-fix commit `11a0749deb355b6e5001185a6bf82ded1580f4f9`, GitHub-hosted API [run 42262102868: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262102868) verified `uv lock --check`, locked sync and hash-pinned export with no diff, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, readiness, and **117/117 synthetic unit/API/SQL tests**, including 22 XLSX parser tests. Its stress line was `rows=100001 archive_bytes=1242334 elapsed_ms=27537.8 peak_traced_bytes=14475068`; 100,001 includes the header plus 100,000 synthetic data rows. This is a GitHub-hosted measurement, not a production limit. Web [run 42262102953: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262102953) passed TypeScript, existing-shell Playwright 4/4, and the Next.js production build; it is not a browser-based workbook test. Earlier candidate runs 42256121020 (test fixtures) and 42257045461 (duplicate lock entry) failed and were corrected; these final successful runs supersede them. No local Windows run was performed. No network upload, storage, real files, staging, production or Preview.
+
+
+## SIMA 3.0 roadmap — текущий план
+
+| Фаза | Цель | Статус на 2026-11-06 |
+|---|---|---|
+| M0 Freeze & Audit | Снимок, inventory модулей/формул/тестов/миграций, transition ADR | В работе на `codex/sima-3.0-m0-audit-20261106`; первичная inventory выполнена; полный dependency/rollback review и CI ждут проверки |
+| M1 Contract Foundation | Canonical source ownership, API/data contracts, permissions, synthetic fixtures | Не начат |
+| M2 1C Connector | Поддерживаемый 1С:УТ KZ read-only adapter, sync, freshness, reconciliation | Не начат; версия 1С, доступ к тестовой базе и CP-002/003/G0 gates открыты |
+| M3 Dashboard | Фактические KPI с источниками, периодом, качеством и drill-down | Не начат; фактических источников ещё нет |
+| M4 Decision Engine | Объяснимые детерминированные сигналы и закупочные черновики | Не начат; finance sign-off обязателен |
+| M5 Cash/Scenario | Ограничения бюджета и what-if сценарии | Отложен после подтверждения ценности |
+| M6 SIMA Ask | Allowlisted tool gateway, без самостоятельной арифметики/действий | Не начат; необязательный этап |
+| M7 Controlled Writeback | Ограниченная запись в 1С с отдельным gate | Отложен; отдельный ADR и интеграционный аудит обязательны |
+
+**Guardrails:** не удалять legacy/CP модули до доказанной замены и rollback; не менять формулы без согласованных эталонов и экспертной проверки; не сливать PR #1–#14 автоматически; никаких реальных данных, hosted 1С, Preview, staging, production или клиентских файлов до закрытия соответствующих gates.

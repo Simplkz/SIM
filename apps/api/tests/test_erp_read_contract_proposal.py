@@ -37,10 +37,11 @@ class SourceBinding:
     source_instance_id: str
     # Synthetic mappings from source references into this source/tenant scope.
     legal_entities: dict[str, str]
-    product_refs: frozenset[str] = frozenset({"1c-product-a"})
-    warehouse_refs: frozenset[str] = frozenset({"1c-warehouse-a"})
-    sale_refs: frozenset[str] = frozenset({"1c-sale-a"})
-    units: dict[str, str] | None = None
+    # Each reference is explicitly scoped to the mapped SIMA legal entity/entities.
+    product_entity_scopes: dict[str, frozenset[str]]
+    warehouse_entity_scopes: dict[str, frozenset[str]]
+    sale_entity_scopes: dict[str, str]
+    units: dict[str, str]
 
 
 def normalize_scope(payload: dict[str, Any], binding: SourceBinding) -> dict[str, str]:
@@ -66,13 +67,15 @@ def normalize_scope(payload: dict[str, Any], binding: SourceBinding) -> dict[str
         if legal_entity_id is None:
             raise ContractError("legal_entity_mapping_unresolved")
         result["legal_entity_id"] = legal_entity_id
-        if payload.get("source_product_ref") not in binding.product_refs:
+        source_product = payload.get("source_product_ref")
+        if legal_entity_id not in binding.product_entity_scopes.get(source_product, frozenset()):
             raise ContractError("source_reference_unresolved")
-        if payload.get("source_warehouse_ref") not in binding.warehouse_refs:
+        source_warehouse = payload.get("source_warehouse_ref")
+        if legal_entity_id not in binding.warehouse_entity_scopes.get(source_warehouse, frozenset()):
             raise ContractError("source_reference_unresolved")
         if object_type == "return_line":
             original_sale = payload.get("source_original_sale_ref")
-            if original_sale is not None and original_sale not in binding.sale_refs:
+            if original_sale is not None and binding.sale_entity_scopes.get(original_sale) != legal_entity_id:
                 raise ContractError("original_sale_reference_unresolved")
     return result
 
@@ -174,7 +177,16 @@ class SyntheticErpReadContractTests(unittest.TestCase):
         self.binding_a = SourceBinding(
             tenant_id="tenant-a",
             source_instance_id="source-a",
-            legal_entities={"1c-entity-a": "sima-entity-a"},
+            legal_entities={
+                "1c-entity-a": "sima-entity-a",
+                "1c-entity-other": "sima-entity-other",
+            },
+            product_entity_scopes={"1c-product-a": frozenset({"sima-entity-a"})},
+            warehouse_entity_scopes={"1c-warehouse-a": frozenset({"sima-entity-a"})},
+            sale_entity_scopes={
+                "1c-sale-a": "sima-entity-a",
+                "1c-sale-other": "sima-entity-other",
+            },
             units={"piece": "EA"},
         )
 
@@ -234,6 +246,39 @@ class SyntheticErpReadContractTests(unittest.TestCase):
                 with self.assertRaises(ContractError) as error:
                     normalize_scope(payload, self.binding_a)
                 self.assertEqual(error.exception.code, "source_reference_unresolved")
+
+    def test_same_tenant_but_unscoped_legal_entity_reference_fails(self) -> None:
+        for field, value in (
+            ("source_product_ref", "1c-product-a"),
+            ("source_warehouse_ref", "1c-warehouse-a"),
+        ):
+            payload = {
+                "object_type": "inventory_balance",
+                "source_record_id": "balance-other-entity",
+                "source_legal_entity_ref": "1c-entity-other",
+                "source_product_ref": "1c-product-a",
+                "source_warehouse_ref": "1c-warehouse-a",
+            }
+            # Both source refs exist in this tenant, but only for entity A.
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ContractError) as error:
+                    normalize_scope(payload, self.binding_a)
+                self.assertEqual(error.exception.code, "source_reference_unresolved")
+
+    def test_return_cannot_link_to_a_sale_in_another_legal_entity(self) -> None:
+        with self.assertRaises(ContractError) as error:
+            normalize_scope(
+                {
+                    "object_type": "return_line",
+                    "source_record_id": "return-entity-a",
+                    "source_legal_entity_ref": "1c-entity-a",
+                    "source_product_ref": "1c-product-a",
+                    "source_warehouse_ref": "1c-warehouse-a",
+                    "source_original_sale_ref": "1c-sale-other",
+                },
+                self.binding_a,
+            )
+        self.assertEqual(error.exception.code, "original_sale_reference_unresolved")
 
     def test_return_cannot_link_to_a_foreign_or_unmapped_sale(self) -> None:
         with self.assertRaises(ContractError) as error:

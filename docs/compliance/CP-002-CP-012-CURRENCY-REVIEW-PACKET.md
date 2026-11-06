@@ -54,3 +54,8 @@
 ## 5. Решение владельца по CP-012 — 2026-11-06
 
 Владелец подтвердил proposed technical baseline: CSV и обычный XLSX; отложить XLS/XLSM/PDF/DOC/DOCX и OCR; кодировки CSV — UTF-8/BOM, Windows-1251 только при явном распознавании или выборе; не исполнять формулы/macros; изолированно проверять архивы; CP-013 target — 100 000 строк, остальные лимиты определить стресс-тестом; не разрешать постоянное hosted-хранение и реальные файлы до CP-002/CP-003; не придумывать retention. Это одобрение политики, а не экспертное правовое заключение и не включение функции загрузки.
+## 6. Reviewer assignment status — owner response 2026-11-06
+
+The owner confirmed: a Kazakhstan legal reviewer is not yet appointed; an accounting/tax reviewer is not yet appointed; whether a customs specialist is needed is not yet known. The owner remains accountable for coordinating the review. This status does not constitute legal/tax approval; CP-002 and full G0 remain open.
+
+Next owner action: identify and appoint the legal and accounting/tax reviewers, and ask the legal reviewer whether the R1 import scope requires a customs specialist. Until their written review is recorded, only synthetic data may be used.

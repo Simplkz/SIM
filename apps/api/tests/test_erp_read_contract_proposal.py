@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import unittest
+from pathlib import Path
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -172,6 +173,28 @@ def inferred_deletions_from_snapshot_absence(
     return set()
 
 
+def load_contract_fixture() -> dict[str, Any]:
+    fixture_path = Path(__file__).parent / "fixtures" / "erp_read_contract.v1.json"
+    return json.loads(fixture_path.read_text(encoding="utf-8"))
+
+
+def binding_from_fixture(fixture: dict[str, Any]) -> SourceBinding:
+    raw = fixture["source_binding"]
+    return SourceBinding(
+        tenant_id=raw["tenant_id"],
+        source_instance_id=raw["source_instance_id"],
+        legal_entities=raw["legal_entities"],
+        product_entity_scopes={
+            key: frozenset(value) for key, value in raw["product_entity_scopes"].items()
+        },
+        warehouse_entity_scopes={
+            key: frozenset(value) for key, value in raw["warehouse_entity_scopes"].items()
+        },
+        sale_entity_scopes=raw["sale_entity_scopes"],
+        units=raw["units"],
+    )
+
+
 class SyntheticErpReadContractTests(unittest.TestCase):
     def setUp(self) -> None:
         self.binding_a = SourceBinding(
@@ -195,6 +218,51 @@ class SyntheticErpReadContractTests(unittest.TestCase):
             },
             units={"piece": "EA"},
         )
+        self.fixture = load_contract_fixture()
+        self.fixture_binding = binding_from_fixture(self.fixture)
+
+    def test_versioned_fixture_covers_all_five_objects_without_financial_fields(self) -> None:
+        fixture = self.fixture
+        self.assertEqual(fixture["contract_version"], "sima.erp-read.v1")
+        self.assertEqual(fixture["purpose"], "synthetic_contract_tests_only")
+        self.assertEqual(
+            {case["payload"]["object_type"] for case in fixture["accepted"]},
+            OBJECT_TYPES,
+        )
+        forbidden_keys = {
+            "available_quantity",
+            "currency",
+            "landed_cost",
+            "net_sales",
+            "profit",
+            "revenue",
+            "tax_amount",
+            "unit_price",
+        }
+
+        def collect_keys(value: Any) -> set[str]:
+            if isinstance(value, dict):
+                return set(value) | set().union(*(collect_keys(item) for item in value.values()))
+            if isinstance(value, list):
+                return set().union(*(collect_keys(item) for item in value))
+            return set()
+
+        self.assertFalse(forbidden_keys & collect_keys(fixture))
+
+    def test_accepted_versioned_fixture_vectors_match_server_scope(self) -> None:
+        for case in self.fixture["accepted"]:
+            with self.subTest(case=case["case_id"]):
+                normalized = normalize_scope(case["payload"], self.fixture_binding)
+                self.assertEqual(normalized, case["expected_scope"])
+
+    def test_rejected_versioned_fixture_vectors_fail_with_content_free_codes(self) -> None:
+        for case in self.fixture["rejected"]:
+            with self.subTest(case=case["case_id"]):
+                with self.assertRaises(ContractError) as error:
+                    normalize_scope(case["payload"], self.fixture_binding)
+                self.assertEqual(error.exception.code, case["expected_error"])
+                self.assertEqual(str(error.exception), case["expected_error"])
+                self.assertNotIn(case["case_id"], str(error.exception))
 
     def test_contract_covers_only_the_five_approved_read_objects(self) -> None:
         self.assertEqual(

@@ -1,0 +1,48 @@
+# CP-012 — XLSX parser design and dependency decision
+
+**Status:** technical implementation proposal for a synthetic-only parser slice. This does not close CP-002/CP-003, authorize hosted file processing, or pass G0. Reviewed on 2026-11-06 against official project/PyPI documentation.
+
+## Library comparison
+
+| Candidate | License and support | Read-only / streaming | Untrusted workbook considerations | Decision |
+|---|---|---|---|---|
+| openpyxl 3.1.5 | MIT; PyPI classifies it as Production/Stable | Documented lazy read-only worksheet mode with near-constant memory. Workbook must be explicitly closed. Documentation warns that worksheet dimension metadata may be wrong. | Project states its default XML parsing does not guard against quadratic blowup or billion-laughs attacks and explicitly recommends defusedxml. ZIP preflight remains application responsibility. PyPI lists release artifacts without provenance. | Selected for this slice with direct defusedxml dependency, caller-supplied limits, ZIP/XML preflight, and no use of cached formula values. |
+| python-calamine | MIT per PyPI release metadata; Python binding to Rust calamine | Documented interface exposes sheet names and a to_python conversion that materializes a worksheet as nested Python lists. It is a viable speed candidate, but that documented path does not meet this slice’s bounded row-iterator requirement. | Rust implementation does not remove the need to cap and inspect the ZIP container, reject external/active parts, and establish formula/cache semantics. | Not selected now; reconsider only with measured bounded-memory iteration and equivalent security tests. |
+| Python stdlib zipfile | Python Software Foundation license | Reads archive members as streams; it is a ZIP container API, not an XLSX worksheet reader. | Official Python documentation warns that decompression bombs can exhaust resources; explicit quotas and streaming accounting are required. | Used only for ZIP preflight, never as proof that an archive is safe. |
+
+## Pinned runtime dependencies
+
+- openpyxl==3.1.5 (MIT): selected worksheet reader.
+- defusedxml==0.7.1 (PSF): required explicitly because openpyxl recommends it for XML entity-expansion protections.
+- et-xmlfile==2.0.0 (MIT): transitive openpyxl dependency.
+- The generated uv.lock and hash-pinned requirements.txt must include exact wheel and sdist SHA-256 values from PyPI. CI verifies the lock and export. The openpyxl 3.1.5 PyPI files show no build-provenance attestation; this remains a supply-chain limitation, not a claim that hashes establish publisher identity.
+
+## Parser boundary and safety contract
+
+1. Accept an in-memory byte string only. Do not add upload endpoints, temp/permanent storage, persistence, domain mapping, or import/apply operations.
+2. Require the caller to pass all limits: compressed file bytes, ZIP entry count, total expanded bytes, per-member bytes, compression ratio, worksheet count, row and column coordinates, cells per sheet and workbook, shared strings, characters per cell, and XML nesting depth. These are explicit test budgets, not product defaults.
+3. Before openpyxl sees the payload: validate ZIP names and duplicates; reject traversal, encryption, unsupported compression, missing OOXML parts, CRC/size mismatch and resource-budget excess; do not extract members.
+4. Parse XML with DTD, entity and external-reference protections. Reject external relationships, VBA, ActiveX, OLE/embedded objects, external-link parts and other active connection/query parts.
+5. Scan worksheet cell coordinates and character/cell limits before the library parser. Do not trust workbook dimension metadata; derive bounded iteration extents from cell references.
+6. Use read-only mode, data_only=False, keep_links=False, and keep_vba=False; explicitly close the workbook. Never use cached formula results as confirmed values. Formula cells are returned with a formula marker and null value.
+7. Return the list of worksheet names for explicit user choice. The parser itself never chooses a sheet; hidden and veryHidden sheets cannot be selected.
+8. Keep error codes stable and content-free; do not place cell contents or archive paths in exception messages.
+
+## Verification
+
+Synthetic unit tests cover normal cells, explicit sheet choice, formulas with cached values, inaccurate dimensions, malformed and CRC-damaged archives, encryption flags, path traversal, duplicate parts, external relationships, DTD/entity payloads, active/embedded content and caller-provided resource limits. The CI suite builds a synthetic workbook with 100,000 data rows and reports elapsed milliseconds plus tracemalloc peak bytes. This is a test target only and does not establish a production upload cap.
+
+Final results must be recorded here after GitHub Actions completes. Until then, no test or benchmark result is claimed. Hosted upload/storage, real or client workbooks, Preview, staging and production are out of scope. Full G0 remains NOT PASSED.
+
+## Official sources
+
+- [openpyxl optimized modes](https://openpyxl.readthedocs.io/en/stable/optimized.html) — lazy read-only mode, explicit close, near-constant memory and inaccurate worksheet dimensions.
+- [openpyxl security note and package metadata](https://pypi.org/project/openpyxl/3.1.5/) — MIT/Stable metadata, defusedxml recommendation and no file provenance.
+- [openpyxl tutorial](https://openpyxl.readthedocs.io/en/stable/tutorial.html) — workbook handling and formula/data-only behavior.
+- [python-calamine on PyPI](https://pypi.org/project/python-calamine/) — Rust binding and documented sheet conversion API.
+- [python-calamine source](https://github.com/dimastbk/python-calamine) — project source.
+- [defusedxml release](https://pypi.org/project/defusedxml/0.7.1/) — XML bomb threat model and PSF license.
+- [Python zipfile documentation](https://docs.python.org/3.14/library/zipfile.html) — archive errors and decompression resource pitfalls.
+- [openpyxl 3.1.5 PyPI JSON](https://pypi.org/pypi/openpyxl/3.1.5/json), [et-xmlfile 2.0.0 PyPI JSON](https://pypi.org/pypi/et-xmlfile/2.0.0/json), and [defusedxml 0.7.1 PyPI JSON](https://pypi.org/pypi/defusedxml/0.7.1/json) — artifact hashes, sizes and upload metadata used for the lock.
+
+These sources describe library behavior and published metadata. The threat controls and suitability decision above are engineering analysis, not an independent security audit or legal approval.

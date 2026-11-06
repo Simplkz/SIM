@@ -141,7 +141,8 @@ API tests разделены по auth/OIDC/RLS, audit/outbox, catalog/supplier 
 |---|---|---:|---|
 | Simplkz/CostPilot:main | d00cb5fd87fa90cdc4a010c74baf7d9acfc598af | 65 файлов | База сравнения |
 | Simplkz/CostPilot:codex/sima-foundation-20261105 | 22174943367aca3104a0e0ede43b4b475792382c | 173 файла | 34 коммита вперёд, 0 позади; 135 путей в compare: 108 добавлено, 27 изменено, удалений нет |
-| Simplkz/SIMA:codex/sima-3.0-m0-audit-20261106 (PR #15) | 8045099d222f13dc251f5a4ec48c1b720ddc27e4 | 97 файлов | 96 файлов добавлено и README изменён относительно тогдашнего SIMA main; ветка основана на незлитом PR #14 |
+| Simplkz/SIMA:codex/sima-3.0-m0-audit-20261106 (PR #15 initial audit) | 8045099d222f13dc251f5a4ec48c1b720ddc27e4 | 97 файлов | 96 файлов добавлено и README изменён относительно тогдашнего SIMA main; ветка основана на незлитом PR #14 |
+| Тот же SIMA PR #15 после расширенного inventory | 67b8d81d996d590f8a9194ee176b824230f93f94 | Те же 97 путей | Только документационные уточнения; код/схема не менялись |
 
 Снимки получены через GitHub Trees/Compare API; это inventory отслеживаемых файлов, а не файловой системы или базы данных. В legacy CostPilot branch смешаны Next.js приложение, отдельные документы/API-заготовки SIMA и тесты. SIMA — самостоятельный репозиторий и отдельная история: исходный код или база CostPilot не переносились автоматически. Git history/ветки сохранены.
 
@@ -206,7 +207,8 @@ Legacy ветка — Next.js 15/React 19/TypeScript 5.8 app с Supabase JS/SSR;
 
 - CostPilot branch exact commit 22174943367aca3104a0e0ede43b4b475792382c: [run 42005121843](https://github.com/Simplkz/CostPilot/actions/runs/42005121843) **FAIL**. Environment setup/local Supabase/migrations, env-template check, TypeScript, unit/import tests и SQL tests прошли; E2E завершился **8 passed / 11 failed**, поэтому production build был skipped. В подтверждённом failure trace workspace-switcher.spec.ts:161 тест ищет label Поставщик, тогда как поле имеет accessible name Название поставщика для поставки; это UI test/selector drift. Это не успешный полный legacy CI и не основание считать SIMA features проверенными.
 - SIMA parent code snapshot PR #14 0efa9b6a9dd5d086d3f147535bc1a64d4ec256b1: API [42262769562: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262769562), 117/117 synthetic tests + lock/export + migration cycle; Web [42262769615: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262769615), TypeScript, Playwright 4/4, production build.
-- Исходный M0 docs head PR #15 8045099d222f13dc251f5a4ec48c1b720ddc27e4: Web [42273295862: PASS](https://github.com/Simplkz/SIMA/actions/runs/42273295862), TypeScript, Playwright 4/4, production build. API workflow на этом docs-only commit не запускался; API evidence остаётся привязанным к неизменённому parent #14, не к самому M0 docs commit.
+- Исходный M0 docs head PR #15 8045099d222f13dc251f5a4ec48c1b720ddc27e4: Web [42273295862: PASS](https://github.com/Simplkz/SIMA/actions/runs/42273295862), TypeScript, Playwright 4/4, production build.
+- После расширенного inventory commit PR #15 67b8d81d996d590f8a9194ee176b824230f93f94: Web [42279833489: PASS](https://github.com/Simplkz/SIMA/actions/runs/42279833489), TypeScript, Playwright 4/4, production build. API workflow на обоих docs-only commits не запускался; API evidence остаётся привязанным к неизменённому parent #14, не к M0 docs commit.
 - M0 PR #15 остаётся open/draft поверх PR #14; mergeability не равна review, независимый reviewer не назначен; no merge/main/deployment.
 
 
@@ -237,5 +239,5 @@ Legacy ветка — Next.js 15/React 19/TypeScript 5.8 app с Supabase JS/SSR;
 | Independent review и решение владельца о PR sequencing/merge | Открыто; PR #15 draft and unmerged |
 | CP-001 financial review, CP-002 legal/tax, CP-003/DR evidence | Не выполнено |
 | Full G0 | **NOT PASSED**; synthetic-only, real data/pilot/production blocked |
-| GitHub Actions on new docs commit | Появится после публикации этого audit update; API workflow ожидаемо не запускается на docs-only diff; точный result будет добавлен после run завершения |
+| GitHub Actions on inventory commit 67b8d81d996d590f8a9194ee176b824230f93f94 | Выполнено: Web run 42279833489 PASS — TypeScript, Playwright 4/4, production build; API workflow не запускался на docs-only diff |
 

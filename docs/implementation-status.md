@@ -1,12 +1,23 @@
 # SIMA — статус реализации
 
+## Актуальный baseline и M0 (2026-11-06)
+
+Владелец принял SIMA 3.0 Master TZ v1.0 как единственный целевой продуктовый baseline. Решение записано в [ADR 0002](adr/0002-sima-3.0-roadmap-supersession.md); первичный code/migration/test inventory — в [M0 audit](decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).
+
+Текущая рабочая ветка: `codex/sima-3.0-m0-audit-20261106`, создана от проверенного PR #14 snapshot `0efa9b6a9dd5d086d3f147535bc1a64d4ec256b1`. PR #14 открыт как draft и не слит. На его head GitHub Actions API [42262769562: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262769562) — 117/117 synthetic tests, lock/export и migration cycle; Web [42262769615: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262769615) — TypeScript, Playwright 4/4 и production build.
+
+M0 начат, но не завершён: выполнена первичная inventory по GitHub tree; необходимо проверить зависимости путей/API/schema, план версий и отката переносимых формул/сценариев, полноту roadmap ADR и пройти review/CI M0 ветки. Реального 1С connector, SIMA 3.0 KPI dashboard, Decision Engine, Cash/Scenario Lab, AI gateway и controlled writeback пока нет. В SIMA есть лишь синтетические CP-001 control fixtures, не production calculation engine. Full G0 остаётся **NOT PASSED**; клиентские данные, реальные интеграции, пилот и production заблокированы.
+
+Следующие целевые фазы — M0 → M1 → M2 → M3 → M4; M5–M7 идут позднее по Master TZ. Подробная историческая CP-разработка ниже сохраняется как доказательство и источник повторного использования, а не как новый приоритетный roadmap.
+
+
 **Дата:** 2026-11-06  
 **Репозиторий:** `Simplkz/SIMA` (private)  
 **Ветка:** `codex/sima-cp011-web-readonly-20261106`  
 **Источник content snapshot:** `Simplkz/CostPilot` branch `codex/sima-foundation-20261105`, commit `22174943367aca3104a0e0ede43b4b475792382c`.  
 **Перенос:** SIMA-only документы и минимальный API; полная история CostPilot и legacy-приложение не копируются.
 
-## Подтверждено
+## Предыдущие CP-подтверждения до принятия SIMA 3.0 Master TZ
 
 - Владелец поручил продолжать CP-001–003, записать G0 с открытыми рисками и принять CP-005 technical defaults; запись решения находится в `docs/decisions/G0-CP005-OWNER-RECORD-2026-11-05.md`.
 - Limited GO распространяется только на код и contract tests с synthetic fixtures в GitHub feature branch. Полный G0 для клиентских данных, пилота и production не пройден.

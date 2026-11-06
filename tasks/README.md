@@ -35,10 +35,12 @@ API [run 42084751141](https://github.com/Simplkz/SIMA/actions/runs/42084751141) 
 
 Products and categories have append-only revisions/audit; tenant membership and RLS are tested. Owner confirmed the strict CP-007 read-only matrix on 2026-11-05: verified members read only their tenant catalog; writes remain denied for everyone, and no roles are added. The package/attribute revision design is documented in `docs/domain/CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md`; grants, packaging archive, attribute schema evolution, CRUD/UI and imports remain future work. Local Windows tests were not run. Full G0 remains NOT PASSED; no real data, staging or production.
 
-## CP-011 implementation status — поставщики и предложения
+## CP-011 — поставщики: read-only API, synthetic-only
 
-Owner confirmed technical defaults on 2026-11-06. CP-011 is implemented as a synthetic-only database contract on branch `codex/sima-cp011-supplier-offers-contract-20261106`, draft [PR #7](https://github.com/Simplkz/SIMA/pull/7) stacked over draft [PR #6](https://github.com/Simplkz/SIMA/pull/6).
+Ветка `codex/sima-cp011-supplier-read-api-20261106`, commit `071457eb9bd8c9f695c36548e464dc906bfdd782`, draft [PR #8](https://github.com/Simplkz/SIMA/pull/8), stacked поверх CP-011 schema PR #7.
 
-API [run 42171412623](https://github.com/Simplkz/SIMA/actions/runs/42171412623) passed: pinned lock/export, loopback-only Compose, PostgreSQL, Alembic upgrade/downgrade/re-upgrade, and **69/69 unit/API/SQL tests**. Web [run 42171412534](https://github.com/Simplkz/SIMA/actions/runs/42171412534) passed TypeScript, Playwright 4/4, and production build. No local tests or hosted Preview were run.
+Реализованы tenant-scoped карточки поставщиков и чтение immutable offer versions/quantity terms только для legal entity, на которую у пользователя есть scope. `sima_app` вызывает две SECURITY DEFINER функции с фиксированным `search_path`; прямой доступ к supplier tables и worker grants отсутствуют. Идентификаторы и все операции записи остаются закрыты.
 
-The schema and test scope are documented in the implementation status and main README. The owner-confirmed read matrix is documented in `docs/domain/CP-011-SUPPLIER-OFFER-CONTRACT-PROPOSAL.md`; supplier HTTP routes/UI and app/worker grants remain disabled, and writes remain denied pending a separate implementation and security test step. Full G0 is NOT PASSED; real data, actual supplier documents, pilot, staging and production remain prohibited.
+GitHub Actions: run [42212358022](https://github.com/Simplkz/SIMA/actions/runs/42212358022) выявил 2 ошибки (неверное имя колонки quantity terms и сравнение UUID в mock); исправлено. Run [42212849913: PASS](https://github.com/Simplkz/SIMA/actions/runs/42212849913): lock/export, loopback-only Compose, PostgreSQL, migration upgrade/downgrade/re-upgrade и **74/74 unit/API/SQL tests**. Локальные и Web проверки, а также Preview не запускались.
+
+UI, импорт, сравнение цен, валютная конвертация и закупочный workflow не реализованы. PR остаётся draft и не слит. Полный G0 остаётся NOT PASSED; работа только на синтетических данных, реальные данные, staging и production запрещены.

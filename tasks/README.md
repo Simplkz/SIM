@@ -68,7 +68,7 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 
 | Фаза | Цель | Статус на 2026-11-06 |
 |---|---|---|
-| M0 Freeze & Audit | Снимок, inventory модулей/формул/тестов/миграций, transition ADR | В работе на `codex/sima-3.0-m0-audit-20261106`; первичная API/migration/test inventory записана; dependency/rollback review и CI M0 ветки остаются открыты |
+| M0 Freeze & Audit | Снимок, inventory модулей/формул/тестов/миграций, transition ADR | В работе на `codex/sima-3.0-m0-audit-20261106`; первичная API/migration/test inventory записана; dependency/rollback review остаётся открытым; Web CI 42272874303 прошёл TypeScript/Playwright 4/4/build; API workflow не запускался из-за документационного diff |
 | M1 Contract Foundation | Canonical source ownership, API/data contracts, permissions, synthetic fixtures | Не начат |
 | M2 1C Connector | Поддерживаемый 1С:УТ KZ read-only adapter, sync, freshness, reconciliation | Не начат; версия 1С, доступ к тестовой базе и CP-002/003/G0 gates открыты |
 | M3 Dashboard | Фактические KPI с источниками, периодом, качеством и drill-down | Не начат; фактических источников ещё нет |

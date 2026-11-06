@@ -118,7 +118,7 @@ API tests разделены по auth/OIDC/RLS, audit/outbox, catalog/supplier 
 | Migration/rollback и feature-flag plan по каждому сохраняемому legacy-поведению | Открыто |
 | Transition ADR принят и документы/реестр задач приведены к одному baseline | Начато этой записью; требуется независимый review |
 | CP-002/003, DR и G0 подтверждены доказательствами | Не выполнено; G0 NOT PASSED |
-| Безопасность, проверка миграций и тесты M0 ветки прошли CI | Ожидается после публикации ветки |
+| CI на M0 ветке | Web run 42272874303 PASS на commit `b4fb1d9453a2e54e26385ac0ed47f3b1ab866ced`: TypeScript, Playwright 4/4, production build; API workflow не запускался, поскольку PR документационный и API-код не менялся |
 
 ## 8. Следующие действия
 

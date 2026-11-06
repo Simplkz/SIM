@@ -147,3 +147,31 @@ The owner confirmed the recommended synthetic baseline on 2026-11-07. Remaining 
 ## 8. Contract-test evidence
 
 API [run 42291210220: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291210220) on test commit `7c0407d0270ea3fe2e70a27de0b11269228628a8`: lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, and 145/145 synthetic tests (28 M1 reference-vector tests). Web [run 42291704572: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291704572) on documentation commit `b1223587ff41cd4cd5175ed28d2e40193759a4a6`: TypeScript, Playwright 4/4, production build. Machine-readable synthetic examples are in `apps/api/tests/fixtures/erp_read_contract.v1.json`; test-only reference assertions are in `apps/api/tests/test_erp_read_contract_proposal.py`. These fixtures do not exercise runtime/API/RLS or a real 1C adapter; no schema, migration, role, permission or financial formula changed. Full G0 remains NOT PASSED.
+
+
+## 9. M1-2 — чистое ядро контракта (synthetic-only)
+
+Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` основана на M1 head `f04dff6134cff1b98f4285bb0632228b621358f8`. В `apps/api/src/sima/erp_contracts.py` реализованы чистые функции нормализации пяти типов: `product`, `warehouse`, `inventory_balance`, `sale_line` и `return_line`. Используются только уже имеющиеся стандартные библиотеки Python; новой зависимости нет.
+
+### Граница доверия и проверки
+
+- Tenant и source instance берутся из переданного сервером `ContractContext`. Идентификаторы tenant, legal entity, SIMA product/warehouse и оригинальной продажи из payload отвергаются; остальные незаданные поля также запрещены.
+- Доступные source legal entity, product, warehouse и sale references сверяются только с явными mapping-ами данного контекста. Для строки остатка/продажи/возврата товар и склад должны относиться к одной явной legal entity; ссылка возврата на исходную продажу, если передана, должна быть в той же entity.
+- Внутренние и внешние коды, имена и SKU остаются атрибутами; они не объединяют записи. Неизвестные единицы и статусы дают quality flags без догадки/конвертации.
+- Source IDs, коды, revision tokens, source timestamps/as-of values и units сохраняются как получены; даты операции валидируются как ISO date. Offset-bearing timestamps обязательны там, где timestamp передан. Freshness остаётся `unknown`; версии остаются `revision_ordering="unresolved"`. Активная/последняя версия не выбирается и строки не сохраняются.
+- Idempotency key строится только при наличии source revision из tenant + source instance + тип записи + source ID + opaque revision. Совпадение ключа не является решением о порядке ревизий; fingerprint оставляет возможность обнаружить конфликт содержимого.
+- Остаток хранит только независимые physical/reserved/unavailable меры. Отсутствующие меры остаются `None` и получают quality flags; полнота scope неизвестна, если не передана явно. Поля/формулы available quantity нет.
+- Строка продажи подтверждена для дальнейшего подсчёта только когда явно mapped status равен `posted` и quantity положительно. Неподтверждённый, неизвестный, нулевой или отрицательный случай не принимается за продажу. Возврат — отдельный тип события, не выводится из продажи; отсутствующая ссылка на исходную продажу помечается `missing_original_sale`, чужая ссылка отклоняется.
+- Ошибки содержат только стабильный machine-readable code. Не включаются исходный payload, значение поля, имя/код товара или причина библиотеки.
+
+### Fixture и тесты
+
+`apps/api/tests/fixtures/erp_read_contract.v1.json` остаётся версионированным синтетическим эталоном; его mapping-ы единиц и статусов объявлены явно. `apps/api/tests/test_erp_read_contract_proposal.py` вызывает настоящие runtime-нормализаторы и проверяет принятые/отклонённые fixture-векторы, tenant/source binding, legal entity scope, чужие product/warehouse/sale references, неизвестные статусы/единицы, точные Decimal, даты и timestamp, независимые остатки, отдельные продажи/возвраты, idempotency и content-free ошибки.
+
+Это **чистая типизация и проверка данных**, не интеграция. Здесь нет адаптера 1С, OIDC/auth middleware, tenant authorization, API/маршрута, DB session, записи, синхронизации, outbox, RLS изменений или runtime-подключения. Владелец `ContractContext` обязан получить его после реальной серверной авторизации; этот модуль не проверяет членство сам.
+
+GitHub Actions для точного head будет записан после запуска PR-проверок. До этого CI статус M1-2 не заявляется. Full G0 остаётся **NOT PASSED**; реальные данные, 1С, hosted services, Preview, staging и production вне допуска.
+
+### Перед M2 — 1С адаптером
+
+Нужны конкретный release/build и настройки 1С:УТ Казахстан; технический владелец и документация/синтетическая тестовая база; проверенные соответствия объектов и статусов, register/scope семантика остатков, идентификаторы и mappings источников; документированные revision/cursor/tombstone semantics и правило replay; согласованные freshness thresholds/clock skew; решения CP-002 по legal basis, регионам, хранению и доступу; CP-003 выбор инфраструктуры, backup/restore и RPO/RTO. До закрытия этих пунктов контракт не позволяет строить adapter и тем более читать реальные данные.

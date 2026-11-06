@@ -18,15 +18,19 @@
 
 ## M1 Contract Foundation — M1-2 clean ERP contract core
 
-Owner-approved synthetic baseline and logical contract: `docs/domain/M1-1C-READ-CONTRACT-PROPOSAL.md`. Current feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` is based on M1 head `f04dff6134cff1b98f4285bb0632228b621358f8`. M1-2 adds pure runtime normalizers for product, warehouse, inventory balance, sale line and return line. `apps/api/tests/fixtures/erp_read_contract.v1.json` is the executable synthetic oracle; tests call the runtime module, not a duplicate reference implementation.
+Owner-approved synthetic baseline and logical contract: `docs/domain/M1-1C-READ-CONTRACT-PROPOSAL.md`. Current draft PR [#16](https://github.com/Simplkz/SIMA/pull/16), branch `codex/sima-3.0-m1-2-erp-contract-core-20261107`, starts at M1 head `f04dff6134cff1b98f4285bb0632228b621358f8). Exact tested source head: `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`.
 
-The scope covers trusted tenant/source binding; explicit legal entity, product, warehouse and linked-sale mappings; opaque revisions without lexicographic ordering or current-version selection; explicit freshness unknown; exact Decimal strings; three separate nullable inventory quantities; status-gated sales; distinct return events; unknown-unit/status/link quality states; and payload-free errors. Existing libraries only; no dependency added.
+M1-2 adds pure runtime normalization for product, warehouse, inventory balance, sale line and return line. `apps/api/tests/fixtures/erp_read_contract.v1.json` is the executable synthetic oracle; tests call runtime functions. Coverage: trusted tenant/source context; explicit legal-entity, product, warehouse and linked-sale mappings; opaque revisions with no ordering/current selection; unknown freshness; exact Decimal strings; three separate nullable stock measures; status-gated sales; distinct returns; unknown unit/status and content-free errors.
 
-The exact-head GitHub Actions result is pending. No pass is claimed before the checks report. No API route, auth integration, database, migration, RLS, permission, adapter, persistence, sync, outbox, finance formula, live 1C, or real data was added. The runtime module assumes the caller has already authorized and constructed the trusted context; tenant authorization itself is not tested here. Full G0 remains NOT PASSED.
+- API [run 42295291474: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291474): lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade → downgrade → upgrade, readiness, **151/151 total tests**, including **34 M1-2 tests**.
+- Web [run 42295291385: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291385): TypeScript, Playwright **4/4**, production build.
+- Both were triggered for PR #16 source head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`. The first API candidate [42294973733](https://github.com/Simplkz/SIMA/actions/runs/42294973733) failed one test assertion for missing revisions; that test was corrected to use explicit revision tokens and final API passed.
+
+No 1C adapter, API route, auth integration, DB/migration/RLS, permission, dependency, persistence, synchronization, outbox, real data or finance/stock formula was added. The module assumes caller authorization and does not test membership/RLS. Full G0 remains NOT PASSED.
 
 ### Before M2 — adapter gates
 
-Confirm the exact Kazakhstan 1C:УТ release/build and technical owner; source objects, status semantics and balance register; source identity and legal-entity/warehouse/product mappings; revision/cursor/tombstone ordering; per-domain freshness and clock skew; CP-002 legal/retention/region decisions; CP-003 hosting, backup/restore and RPO/RTO. Until then, keep the implementation synthetic-only and do not connect an adapter.
+Confirm the Kazakhstan 1C:УТ release/build and technical owner; source objects, statuses and balance register; identity/legal-entity/warehouse/product mappings; revision/cursor/tombstone rules; freshness/clock-skew thresholds; CP-002 legal/retention/region decisions; CP-003 hosting, backup/restore and RPO/RTO.
 
 ## Исторический CP ledger
 
@@ -93,7 +97,7 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 | Фаза | Цель | Статус на 2026-11-06 |
 |---|---|---|
 | M0 Freeze & Audit | Снимок, inventory модулей/формул/тестов/миграций, transition ADR | В работе на `codex/sima-3.0-m0-audit-20261106`; первичная API/migration/test inventory записана; dependency/rollback review остаётся открытым; Web CI 42272874303 прошёл TypeScript/Playwright 4/4/build; API workflow не запускался из-за документационного diff |
-| M1 Contract Foundation | Canonical source ownership, clean read-only ERP contract core and synthetic fixtures | M1-1 proposal/fixture approved; M1-2 pure runtime normalization for five types is implemented in feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107`; exact-head CI pending. No 1C adapter/API integration. M2 gates remain: 1C release/source mapping/version/freshness plus CP-002/003 |
+| M1 Contract Foundation | Canonical source ownership, clean read-only ERP contract core and synthetic fixtures | M1-1 approved; M1-2 pure runtime normalizers implemented. On tested head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`, API run 42295291474 passed 151/151 (34 M1-2); Web run 42295291385 passed TypeScript, Playwright 4/4, build. No 1C adapter/API integration. M2 gates remain: 1C release/source mapping/version/freshness plus CP-002/003 |
 | M2 1C Connector | Поддерживаемый 1С:УТ KZ read-only adapter, sync, freshness, reconciliation | Не начат; версия 1С, доступ к тестовой базе и CP-002/003/G0 gates открыты |
 | M3 Dashboard | Фактические KPI с источниками, периодом, качеством и drill-down | Не начат; фактических источников ещё нет |
 | M4 Decision Engine | Объяснимые детерминированные сигналы и закупочные черновики | Не начат; finance sign-off обязателен |

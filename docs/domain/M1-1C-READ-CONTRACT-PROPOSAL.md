@@ -25,6 +25,20 @@ SIMA owns its internal IDs, source-identity mappings, sync-run metadata, quality
 
 **No fuzzy merges:** SKU, supplier SKU, product name, warehouse code, BIN or matching text is not a canonical identity. Two source references are not merged unless an owner-approved mapping explicitly joins them. Identical source IDs from separate tenants or source instances remain separate.
 
+## 1a. Cross-check against the M0 legacy register
+
+The table below cross-checks each proposed contract against [M0 audit §10](../decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md#10-расширенный-реестр-costpilot--sima-30-github-only-2026-11-07). These are source-system comparisons, not proof that CostPilot values originated in 1C.
+
+| Contract | M0 legacy evidence | What cannot be ported directly |
+|---|---|---|
+| Products / nomenclature | CostPilot has an organization-scoped shared catalog and shipment-to-catalog links (migrations 202611080001 and 202611110001); SIMA CP schema has catalog products/revisions in Alembic 0005. CostPilot also imports invoice rows and links them manually. | Organization IDs, manually matched invoice SKU, supplier SKU, name, and legacy product UUID are not 1C identity. Do not merge on code/name or copy records; source-instance identity and explicit legal-entity mapping are required. |
+| Warehouses | CostPilot stores organization warehouses and uses them to scope imported and published stock snapshots; SIMA M0 has no 1C warehouse adapter. | A legacy warehouse ID/code, its inferred timezone, or its prior organization link cannot establish 1C identity or legal-entity access. Require explicit source and legal-entity mappings. |
+| Inventory balances | CostPilot migrations 202611070001 and 202611090001 support manual snapshot import, review, versioned publication and compensation. It is an operator-provided snapshot workflow, not a 1C register feed. | Do not port publication semantics as an ERP completeness guarantee, infer zero/delete from an omitted row, or adopt an available-stock calculation. Preserve source physical/reserved/unavailable measures separately and require an explicit completeness scope. |
+| Sales | M0 confirms CostPilot shipment lines describe purchased/inbound shipment calculations; SIMA has no canonical 1C sales ledger or sales API. | A CostPilot shipment, invoice row, procurement draft, or replenishment need is not a customer sale. Do not use these records as demand, revenue, or sales history. |
+| Returns | M0 has no canonical ERP return-event source in SIMA; prior CostPilot flows do not establish a 1C return contract. | Do not infer a return from a negative shipment/sale quantity, net it against sales, or synthesize an original-sale relation. Preserve an explicit source return event and validate any source link within tenant/legal-entity scope. |
+
+M0 identifies the legacy catalog/inventory/replenishment behaviors as “adapt later”, not “copy”. Costing formulas, tax/FX values, approvals, roles, RLS and legacy migrations are outside this contract. CostPilot’s current CI also has known E2E failures, so the legacy branch is not a passing behavioral replacement. No legacy data, IDs, formulas or migrations are imported by this proposal.
+
 ## 2. Common record envelope
 
 The normalized internal envelope proposed for all five object types:

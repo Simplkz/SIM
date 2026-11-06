@@ -68,4 +68,19 @@ The owner confirmed three usefulness metrics for the initial pilot:
 2. Share of shipment lines accepted without manual correction after import/reconciliation.
 3. Difference between planned and actual landed cost after actual expenses are confirmed.
 
-These are outcome measures, not calculation rules. Numeric targets are not set. Before measuring, define start/stop events, numerator/denominator, cohort, observation period, baseline and accountable person. The second metric depends on CP-012/013 import implementation; the third depends on confirmed actual expense capture and accountant/tax validation. The owner-confirmed metrics replace the earlier draft set in the 2026-11-05 G0 record; they do not change any financial formula or close CP-001. Source-of-truth mapping and professional validation of KZ-01/EA-01/IM-01 remain open.
+These are outcome measures, not calculation rules. Numeric targets are not set. Before measuring, define start/stop events, numerator/denominator, cohort, observation period, baseline and accountable person. The second metric depends on CP-012/013 import implementation; the third depends on confirmed actual expense capture and accountant/tax validation. The owner-confirmed metrics replace the earlier draft set in the 2026-11-05 G0 record; they do not change any financial formula or close CP-001. The source-of-truth mapping is now confirmed in §8; metric definitions/baselines, field-level version and override details, FX source/date selection, and professional validation of KZ-01/EA-01/IM-01 remain open.
+
+## 8. CP-001 source-of-truth mapping confirmed by owner — 2026-11-06
+
+The owner confirmed this initial source hierarchy:
+
+| Value | Primary source | Correction/history rule |
+| --- | --- | --- |
+| Invoice quantity, amount, and currency | Source invoice | Parsed values are not authoritative until a person confirms them; corrections are explicit and auditable |
+| SIMA product identity | Confirmed catalog mapping | Supplier SKU is a source identifier, not a product ID; ambiguous matches require manual resolution |
+| Supplier commercial price and terms | Immutable supplier-offer version for the applicable legal entity | A newer offer does not overwrite the selected historical version |
+| Planned FX rate | Separately approved exchange-rate source and effective date | Source and date are still undecided; the SIX/ISO 4217 code list is not an FX-rate source |
+| Planned and actual expenses | Supporting document or explicitly confirmed user entry | Plan and actual are stored separately; corrections remain attributable/versioned |
+| Tax assessment | Specialist-reviewed rules for the operation date | Not accepted as validated until accountant/tax sign-off; no tax formula is established by this mapping |
+
+This mapping does not select a currency-rate source, define exchange-date rules, validate tax treatment, or change calculation formulas. Field-level source/version/override contracts and the KZ-01, EA-01 and IM-01 expected results still require expert review.

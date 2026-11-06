@@ -42,3 +42,7 @@
 3. Approve achievable RPO/RTO with the selected service, configure backup, then run and document an isolated synthetic restore rehearsal.
 4. Record the owner's identity/authority, named reviewers and operational backup contact; finalize metric baselines and thresholds.
 5. Create a new dated G0 owner decision only after the register contains the required evidence and all blocking findings have an explicit disposition.
+
+## CI evidence
+
+On code/docs commit 3d9b384eb54ee8e6194531d82121a1705a2e15ae, API run [42232704907](https://github.com/Simplkz/SIMA/actions/runs/42232704907) passed lock/export checks, loopback-only Compose, PostgreSQL migration cycle and 79/79 unit/API/SQL tests. Web run [42232704962](https://github.com/Simplkz/SIMA/actions/runs/42232704962) passed TypeScript, Playwright 4/4 and Next.js production build. These synthetic CI results do not replace expert sign-offs, service contracts or a DR restore test.

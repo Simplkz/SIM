@@ -35,3 +35,7 @@ The arithmetic is encoded with Python Decimal assertions in the API unit-test su
 - A separately versioned and validated rate snapshot before any real FX values are used.
 
 Until those items are evidenced, CP-001 expert validation is NOT VERIFIED and full G0 remains NOT PASSED.
+
+## GitHub CI verification
+
+On commit 3d9b384eb54ee8e6194531d82121a1705a2e15ae, API workflow [42232704907](https://github.com/Simplkz/SIMA/actions/runs/42232704907) passed lock/export checks, loopback-only Compose, PostgreSQL migration upgrade/downgrade/re-upgrade, and 79/79 unit/API/SQL tests. Web workflow [42232704962](https://github.com/Simplkz/SIMA/actions/runs/42232704962) passed TypeScript, Playwright 4/4, and Next.js production build. Both runs used GitHub-hosted synthetic environments; no local Windows/database or hosted Preview check was performed.

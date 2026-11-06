@@ -181,8 +181,14 @@ class SyntheticErpReadContractTests(unittest.TestCase):
                 "1c-entity-a": "sima-entity-a",
                 "1c-entity-other": "sima-entity-other",
             },
-            product_entity_scopes={"1c-product-a": frozenset({"sima-entity-a"})},
-            warehouse_entity_scopes={"1c-warehouse-a": frozenset({"sima-entity-a"})},
+            product_entity_scopes={
+                "1c-product-a": frozenset({"sima-entity-a"}),
+                "1c-product-other": frozenset({"sima-entity-other"}),
+            },
+            warehouse_entity_scopes={
+                "1c-warehouse-a": frozenset({"sima-entity-a"}),
+                "1c-warehouse-other": frozenset({"sima-entity-other"}),
+            },
             sale_entity_scopes={
                 "1c-sale-a": "sima-entity-a",
                 "1c-sale-other": "sima-entity-other",
@@ -247,22 +253,26 @@ class SyntheticErpReadContractTests(unittest.TestCase):
                     normalize_scope(payload, self.binding_a)
                 self.assertEqual(error.exception.code, "source_reference_unresolved")
 
-    def test_same_tenant_but_unscoped_legal_entity_reference_fails(self) -> None:
-        for field, value in (
-            ("source_product_ref", "1c-product-a"),
-            ("source_warehouse_ref", "1c-warehouse-a"),
-        ):
-            payload = {
-                "object_type": "inventory_balance",
-                "source_record_id": "balance-other-entity",
-                "source_legal_entity_ref": "1c-entity-other",
-                "source_product_ref": "1c-product-a",
-                "source_warehouse_ref": "1c-warehouse-a",
-            }
-            # Both source refs exist in this tenant, but only for entity A.
-            with self.subTest(field=field, value=value):
+    def test_same_tenant_but_unscoped_product_or_warehouse_fails(self) -> None:
+        cases = (
+            # Product A is valid only for entity A; warehouse is valid for entity B.
+            ("1c-product-a", "1c-warehouse-other"),
+            # Product B is valid for entity B; warehouse A is valid only for entity A.
+            ("1c-product-other", "1c-warehouse-a"),
+        )
+        for product_ref, warehouse_ref in cases:
+            with self.subTest(product_ref=product_ref, warehouse_ref=warehouse_ref):
                 with self.assertRaises(ContractError) as error:
-                    normalize_scope(payload, self.binding_a)
+                    normalize_scope(
+                        {
+                            "object_type": "inventory_balance",
+                            "source_record_id": "balance-other-entity",
+                            "source_legal_entity_ref": "1c-entity-other",
+                            "source_product_ref": product_ref,
+                            "source_warehouse_ref": warehouse_ref,
+                        },
+                        self.binding_a,
+                    )
                 self.assertEqual(error.exception.code, "source_reference_unresolved")
 
     def test_return_cannot_link_to_a_sale_in_another_legal_entity(self) -> None:

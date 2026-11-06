@@ -52,4 +52,4 @@ Review/merge: PR #6/#7/#8 остаются draft; GitHub показывал clea
 
 ## CP-012a1 — CSV parser slice
 
-In review on `codex/sima-cp012-csv-parser-20261106`: bounded in-memory CSV parsing with explicit caller-provided resource limits and synthetic unit cases. No upload, persistence, domain import, XLSX parser, or operational storage policy is included. GitHub Actions result is pending; CP-002/CP-003 and full G0 remain open.
+In review on `codex/sima-cp012-csv-parser-20261106`: bounded in-memory CSV parsing with explicit caller-provided resource limits and synthetic unit cases. No upload, persistence, domain import, XLSX parser, or operational storage policy is included. API GitHub Actions run [42248818932: PASS](https://github.com/Simplkz/SIMA/actions/runs/42248818932): lock/export, loopback Compose, migration cycle and 95/95 synthetic tests. Web run [42248818925](https://github.com/Simplkz/SIMA/actions/runs/42248818925) remains at Chromium installation; browser/build checks are not yet verified. CP-002/CP-003 and full G0 remain open.

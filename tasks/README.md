@@ -49,3 +49,7 @@ Products and categories have append-only revisions/audit; tenant membership and 
 - Не реализованы CRUD, идентификаторы, импортер, конвертация, сравнение и закупочные функции. CP-002/003 открыты; CP-012 parser/операционная политика не завершены; полный G0 **NOT PASSED**.
 
 Review/merge: PR #6/#7/#8 остаются draft; GitHub показывал clean mergeable state, formal reviews и inline comments нет. Рекомендация — пока не сливать. После человеческого review и отдельного одобрения владельца — **#5 → #6 → #7 → #8 → #9**, обновляя/перебазируя дочерние PR и повторяя CI. Слияний нет.
+
+## CP-012a1 — CSV parser slice
+
+In review on `codex/sima-cp012-csv-parser-20261106`: bounded in-memory CSV parsing with explicit caller-provided resource limits and synthetic unit cases. No upload, persistence, domain import, XLSX parser, or operational storage policy is included. On code head `b525da5b172cec71a9f5af6124cfef077c41bc8d`, API run [42249905214: PASS](https://github.com/Simplkz/SIMA/actions/runs/42249905214): lock/export, loopback Compose, migration cycle and 95/95 synthetic tests (including 16 CSV parser tests). Web run [42249905353: PASS](https://github.com/Simplkz/SIMA/actions/runs/42249905353): TypeScript, Playwright 4/4 and production build. These are GitHub-hosted checks; CP-002/CP-003 and full G0 remain open.

@@ -10,12 +10,20 @@
       "1c-legal-02": "le-synthetic-b"
     },
     "product_entity_scopes": {
-      "1c-product-001": ["le-synthetic-a"],
-      "1c-product-002": ["le-synthetic-b"]
+      "1c-product-001": [
+        "le-synthetic-a"
+      ],
+      "1c-product-002": [
+        "le-synthetic-b"
+      ]
     },
     "warehouse_entity_scopes": {
-      "1c-warehouse-001": ["le-synthetic-a"],
-      "1c-warehouse-002": ["le-synthetic-b"]
+      "1c-warehouse-001": [
+        "le-synthetic-a"
+      ],
+      "1c-warehouse-002": [
+        "le-synthetic-b"
+      ]
     },
     "sale_entity_scopes": {
       "1c-sale-001": "le-synthetic-a",
@@ -23,6 +31,24 @@
     },
     "units": {
       "piece": "EA"
+    },
+    "status_mappings": {
+      "product": {
+        "active": "active",
+        "archived": "archived"
+      },
+      "sale_line": {
+        "posted": "posted",
+        "draft": "unconfirmed",
+        "cancelled": "cancelled",
+        "reversed": "reversed"
+      },
+      "return_line": {
+        "posted": "posted",
+        "draft": "unconfirmed",
+        "cancelled": "cancelled",
+        "reversed": "reversed"
+      }
     }
   },
   "accepted": [

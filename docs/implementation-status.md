@@ -1,8 +1,8 @@
 # SIMA — статус реализации
 
-## M1 Contract Foundation — design pending owner confirmation
+## M1 Contract Foundation — synthetic baseline approved; tests pending CI
 
-Ветка codex/sima-3.0-m1-erp-read-contract-20261107 от M0 PR #15 содержит только документационное предложение логического read-only контракта 1С:УТ KZ: docs/domain/M1-1C-READ-CONTRACT-PROPOSAL.md. Источники, tenant/legal-entity scope, идентификаторы, версии, идемпотентность, свежесть, качество и негативные synthetic cases описаны как предлагаемые правила. Код, тесты, API, миграции, grants и permissions не менялись. Ожидается подтверждение владельца; G0 NOT PASSED.
+Owner confirmed the recommended synthetic baseline on 2026-11-07. Branch codex/sima-3.0-m1-erp-read-contract-20261107, based on M0 PR #15 head b72c45062748c3c695271205040a8ab087cb3857, contains the logical read-only contract and a test-only synthetic reference oracle at apps/api/tests/test_erp_read_contract_proposal.py. It does not exercise application runtime or connect to 1C. CI results will be recorded against their exact commit SHA after the triggered GitHub Actions runs complete. No API, schema, migration, formula, grants or permissions changed. Remaining 1C version/technical owner, exact entity/snapshot mappings, revision ordering, freshness thresholds and CP-002 retention questions remain open. G0 NOT PASSED.
 
 
 ## M0 расширенный inventory update — 2026-11-07

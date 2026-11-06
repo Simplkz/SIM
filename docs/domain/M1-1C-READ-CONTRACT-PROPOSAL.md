@@ -143,3 +143,7 @@ Recommended baseline for confirmation:
 8. **Units/retention:** no automatic unit conversion; unknown units are unresolved. Data retention and raw-payload policy remain blocked on CP-002 and G0.
 
 The owner confirmed the recommended synthetic baseline on 2026-11-07. Remaining decisions are listed above and must be closed before mapping an actual 1C release, selecting production freshness behavior, or implementing persistence/integration.
+
+## 8. Contract-test evidence
+
+API [run 42286324184: PASS](https://github.com/Simplkz/SIMA/actions/runs/42286324184) on test commit `2d0d80af0f1403882a25e8aa710b247fce080d02`: lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, and 136/136 synthetic tests (19 new M1 reference-vector tests). Web [run 42286516026: PASS](https://github.com/Simplkz/SIMA/actions/runs/42286516026) on documentation commit `a582878681f074ddaff24703b1bcba4b1182adc3`: TypeScript, Playwright 4/4, production build. The M1 vectors are intentionally test-only reference assertions; they do not exercise production SIMA validators, database behavior, API authorization, or a 1C adapter. Full G0 remains NOT PASSED.

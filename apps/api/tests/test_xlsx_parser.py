@@ -46,7 +46,7 @@ def workbook_bytes(*, second_sheet: bool = False, hidden: bool = False) -> bytes
     sheet.append(["sku", "quantity"])
     sheet.append(["SYN-001", 4])
     sheet["B3"] = "=2+2"
-    if second_sheet:
+    if second_sheet or hidden:
         other = workbook.create_sheet("Другая")
         other.append(["only"])
         other.append(["SYN-OTHER"])
@@ -133,7 +133,7 @@ class XlsxParserTests(unittest.TestCase):
         payload = workbook_bytes()
         parts = zip_parts(payload)
         sheet = parts["xl/worksheets/sheet1.xml"]
-        sheet = sheet.replace(b"<v></v>", b"<v>999999</v>")
+        sheet = sheet.replace(b"<v />", b"<v>999999</v>")
         payload = rewrite_zip(payload, {"xl/worksheets/sheet1.xml": sheet})
         self.assertIn(b"<v>999999</v>", zip_parts(payload)["xl/worksheets/sheet1.xml"])
         rows = list(parse_xlsx_bytes(payload, limits=limits(), sheet_name="Синтетика"))
@@ -236,7 +236,7 @@ class XlsxParserTests(unittest.TestCase):
         cases = [
             ({"max_file_bytes": len(payload) - 1}, "file_size_limit_exceeded"),
             ({"max_archive_entries": 1}, "archive_entry_limit_exceeded"),
-            ({"max_uncompressed_bytes": 32}, "archive_uncompressed_limit_exceeded"),
+            ({"max_uncompressed_bytes": 32, "max_member_bytes": 32}, "archive_uncompressed_limit_exceeded"),
             ({"max_member_bytes": 32}, "archive_member_limit_exceeded"),
             ({"max_compression_ratio": 1}, "archive_ratio_limit_exceeded"),
             ({"max_rows": 2}, "row_limit_exceeded"),

@@ -39,35 +39,15 @@ jobs:
           python-version-file: apps/api/.python-version
       - name: Install pinned uv lock tool
         run: python -m pip install --disable-pip-version-check --no-deps uv==0.13.7
-      - name: Regenerate candidate lock and print new pinned records
+      - name: Verify committed lock, sync environment, and export requirements
         working-directory: apps/api
         env:
           PYTHONPATH: src
         run: |
-          uv lock
+          uv lock --check
           uv sync --locked --no-install-project
           uv export --locked --format requirements.txt --no-emit-project --output-file requirements.txt
-          python - <<'PY'
-          import pathlib
-          import re
-
-          lock = pathlib.Path("uv.lock").read_text()
-          blocks = re.split(r"(?=^\[\[package\]\]$)", lock, flags=re.M)
-          for block in blocks:
-              if any(f'name = "{name}"' in block for name in ("defusedxml", "et-xmlfile", "openpyxl")):
-                  print("GENERATED_LOCK_PACKAGE_BEGIN")
-                  print(block.rstrip())
-                  print("GENERATED_LOCK_PACKAGE_END")
-          match = re.search(r'^content-hash = "([^"]+)"$', lock, flags=re.M)
-          print("GENERATED_LOCK_CONTENT_HASH=" + (match.group(1) if match else "missing"))
-          requirements = pathlib.Path("requirements.txt").read_text()
-          export_blocks = re.split(r"(?=^[A-Za-z0-9_.-]+==)", requirements, flags=re.M)
-          for block in export_blocks:
-              if any(block.startswith(f"{name}==") for name in ("defusedxml", "et-xmlfile", "openpyxl")):
-                  print("GENERATED_EXPORT_PACKAGE_BEGIN")
-                  print(block.rstrip())
-                  print("GENERATED_EXPORT_PACKAGE_END")
-          PY
+          git diff --exit-code -- uv.lock requirements.txt
       - name: Verify loopback-only Compose ports and start synthetic database
         env:
           SIMA_LOCAL_BOOTSTRAP_PASSWORD: sima_ci_bootstrap_synthetic

@@ -233,7 +233,9 @@ def upgrade() -> None:
                 CHECK (
                     (lead_time_days IS NULL AND lead_time_day_type IS NULL)
                     OR
-                    (lead_time_days >= 0 AND lead_time_day_type IN ('calendar', 'business'))
+                    (lead_time_days IS NOT NULL AND lead_time_day_type IS NOT NULL
+                        AND lead_time_days >= 0
+                        AND lead_time_day_type IN ('calendar', 'business'))
                 ),
             CONSTRAINT ck_supplier_offer_versions_incoterms
                 CHECK (

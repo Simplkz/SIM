@@ -64,6 +64,38 @@ def install_catalog_routes(
             raise HTTPException(status_code=404, detail="tenant_not_available") from None
         raise error
 
+    @app.get("/v1/legal-entities")
+    def list_scoped_legal_entities(
+        request: Request,
+        x_sima_tenant_id: Annotated[UUID, Header(alias="X-SIMA-Tenant-ID")],
+    ) -> dict[str, object]:
+        active = require_sessions()
+        try:
+            with active.tenant_transaction(tenant_token(request), str(x_sima_tenant_id)) as (connection, context):
+                rows = connection.execute(
+                    """
+                    SELECT entity.id, entity.display_name
+                    FROM public.legal_entities AS entity
+                    JOIN public.membership_legal_entity_scopes AS scope
+                      ON scope.tenant_id = entity.tenant_id
+                     AND scope.legal_entity_id = entity.id
+                    WHERE entity.tenant_id = %s
+                      AND scope.tenant_id = %s
+                      AND scope.user_id = %s
+                    ORDER BY lower(entity.display_name), entity.id
+                    """,
+                    (context.tenant_id, context.tenant_id, context.user_id),
+                ).fetchall()
+                return {
+                    "tenant_id": context.tenant_id,
+                    "legal_entities": [
+                        {"id": str(row[0]), "name": row[1]}
+                        for row in rows
+                    ],
+                }
+        except (SessionNotFound, TenantNotFound) as error:
+            translate_session_error(error)
+
     @app.get("/v1/catalog/units")
     def list_units(
         request: Request,

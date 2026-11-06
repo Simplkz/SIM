@@ -4,7 +4,7 @@
 
 ## Текущий этап
 
-Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL. CP-005 добавил начальную Alembic-схему identity и синтетические PostgreSQL-контракты; readiness не подтверждает credentials, схему или статус миграций. CP-006/007 реализуют provider-neutral проверку OIDC ID-токена, короткий серверный сеанс, tenant context и tenant-scoped RLS для identity-таблиц. CP-008 теперь включает append-only аудит, transactional outbox и one-shot dispatcher/handler contract. GitHub Actions [run 42066982373](https://github.com/Simplkz/SIMA/actions/runs/42066982373) прошёл **47/47 синтетических тестов**, включая повторную доставку и изоляцию синтетической операции. Постоянный worker-процесс, реальные доменные handlers и API, OIDC provider/PKCE, MFA и приглашения не подключены. Проект не готов к пилоту или production.
+Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL. CP-005 добавил начальную Alembic-схему identity и синтетические PostgreSQL-контракты; readiness не подтверждает credentials, схему или статус миграций. CP-006/007 реализуют provider-neutral проверку OIDC ID-токена, короткий серверный сеанс, tenant context и tenant-scoped RLS для identity-таблиц. CP-008 теперь включает append-only аудит, transactional outbox и one-shot dispatcher/handler contract. GitHub Actions [run 42066982373](https://github.com/Simplkz/SIMA/actions/runs/42066982373) прошёл **47/47 синтетических тестов**, включая повторную доставку и изоляцию синтетической операции. Постоянный worker-процесс, доменные write handlers, OIDC browser flow/provider, PKCE, MFA и приглашения не подключены; CP-010/011 read-only API реализованы только в unmerged feature stack. Проект не готов к пилоту или production.
 
 Решение владельца разрешает только разработку и проверки с синтетическими данными в отдельной GitHub feature-ветке. Полный G0 не пройден; ограничения и открытые риски перечислены в [статусе реализации](docs/implementation-status.md).
 
@@ -17,7 +17,8 @@
 - `docs/compliance/data-map.md` — начальная карта данных CP-002; требует повторной проверки для SIMA.
 - `docs/compliance/CP-002-CP-012-CURRENCY-REVIEW-PACKET.md` — официальные источники и checklist CP-002, approved CP-012 technical baseline и выбранный источник ISO 4217; CP-002 открыт, runtime file policy и caps не реализованы.
 - `docs/adr/` — варианты стека и эксплуатации; инфраструктурный провайдер пока не выбран.
-- `docs/domain/catalog-supplier-contracts.md` — CP-005 технические defaults каталога/поставщиков и tenant/legal entity isolation; схема и API ещё не реализованы.
+- `docs/domain/catalog-supplier-contracts.md` — CP-005 технические defaults каталога/поставщиков и tenant/legal entity isolation; синтетическая схема и read-only API реализованы в PR #6–#9, запись закрыта.
+- `apps/web/` — responsive Next.js workspace; read-only API integration remains in draft PR #9 and requires server session/OIDC before data is shown.
 - `docs/migration/costpilot-reuse-map.md` — что можно изучить для выборочного переноса из legacy.
 - `docs/implementation-status.md` и `tasks/README.md` — статус и CP-этапы.
 - `docs/decisions/OWNER-CP-G0-CHECKLIST.md` — вопросы и материалы владельцу для CP-001–003, G0 и CP-005.
@@ -86,24 +87,25 @@ GitHub Actions [run 42072296247](https://github.com/Simplkz/SIMA/actions/runs/42
 - Проверки проходили в GitHub-hosted ephemeral окружении; локальные тесты и hosted Preview не запускались. Не затронуты main, staging или production. Полный G0 остаётся **NOT PASSED**, реальные данные и пилот заблокированы.
 - Design будущих записей упаковок и характеристик без включения write доступов описан в [CP-007/010 permission & revision design](docs/domain/CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md). Назначение будущих grants, archive упаковки и правила смены схемы характеристик ещё требуют решения. После них — отдельный этап write API/UI; CP-002 правовая/retention проверка остаётся открытой.
 
-## CP-011 — поставщики и предложения (synthetic-only)
+## CP-011 — read-only API и веб-интеграция (synthetic-only)
 
-Владелец подтвердил технические defaults и read-only матрицу CP-011 2026-11-06. Схема добавлена миграцией `0006_supplier_offers`; отдельная миграция `0007_supplier_read_api` включает только чтение в рамках утверждённой матрицы.
+Владелец подтвердил матрицу доступа CP-011. Миграции `0006_supplier_offers` и `0007_supplier_read_api` добавляют версии предложений и ограниченный API чтения. Каталог и поставщики подключаются в UI через серверно проверяемые контексты; все формы записи остаются закрыты.
 
-Реализовано:
+- `GET /v1/auth/session` показывает только организации текущей серверной сессии. Пользователь выбирает tenant вручную; каждый запрос затем проходит через `GET /v1/tenant-context` и сессионную проверку API.
+- `GET /v1/legal-entities` возвращает только legal entities с явным membership scope. Каталог/поставщики запрашиваются с выбранным `X-SIMA-Tenant-ID`; API проверяет membership повторно, а клиент не отображает ответ, если его tenant не совпадает с выбранным.
+- Список поставщиков и версии предложений отображаются только для доступной legal entity. Суммы и валютные коды показаны как сохранены, без конвертации. Идентификаторы поставщиков и все операции записи скрыты/запрещены.
+- Next.js принимает optional server-only `SIMA_API_ORIGIN` и проксирует `/v1/*` same-origin, чтобы HttpOnly session cookie с `SameSite=Strict` не требовал cross-origin браузерного доступа. В production разрешён только HTTPS; HTTP принимается только для loopback в режиме разработки.
+- Без действительной сессии UI не показывает организации и бизнес-данные; тестовый вход или фиктивные организации не создаются. OIDC browser flow/provider ещё не подключён.
+- Синтетические Playwright route fixtures проверяют отсутствие данных без сессии, выбор tenant и legal entity, каталог/предложения, поиск и очистку, сброс данных при смене tenant, клавиатуру, мобильное меню и отсутствие горизонтальной прокрутки при ширине 390 px.
+- API RLS fixtures теперь содержат не назначенную пользователю legal entity внутри его tenant и подтверждают, что роль приложения её не видит. Чужой tenant остаётся скрытым.
 
-- Tenant-level карточка поставщика и отдельная связь с каждым legal entity; типизированные идентификаторы не имеют ограничения уникальности до правовой проверки.
-- SKU поставщика сохраняется исходной строкой; одинаковые коды и неоднозначные кандидаты разрешены для ручного разбора. Подтверждённое сопоставление обязательно для предложения.
-- Неизменяемые версии предложения сохраняют точные Decimal-цену и количество упаковки, валютный код, единицу/упаковку, сроки, Incoterms и исходный текст условий оплаты. MOQ и кратность — отдельные точные количества со снимками единиц и упаковки.
-- Read-only HTTP API: список/карточка поставщика доступны только после проверки сессии и membership выбранного tenant; версии предложений и quantity terms выдаются только при membership scope к связанной legal entity. Ответы сохраняют исходные цены и валюты без конвертации.
-- SQL-функции `SECURITY DEFINER` имеют фиксированный `search_path`. `sima_app` получил только `EXECUTE` на две функции чтения; прямой доступ к supplier-таблицам, чтение идентификаторов, все записи и доступ `sima_worker` остаются запрещены. Неизвестный/чужой поставщик возвращает одинаковый 404; неразрешённая legal entity возвращает пустой список.
+Проверки GitHub Actions на code head `25b01606329ff3af867561a5f61ef7213759d1d9`:
 
-GitHub Actions:
+- Web [run 42227899062: PASS](https://github.com/Simplkz/SIMA/actions/runs/42227899062): Node.js 26.13.0/npm 11.20.0, `npm ci`, TypeScript, Playwright **4/4**, Next.js 15.5.28 production build.
+- API [run 42227898735: PASS](https://github.com/Simplkz/SIMA/actions/runs/42227898735): locked dependencies/export, loopback-only Compose, PostgreSQL, Alembic upgrade → downgrade → upgrade, **75/75 unit/API/SQL tests**.
+- Первый web run [42227139047](https://github.com/Simplkz/SIMA/actions/runs/42227139047) нашёл TS-типы route matcher; следующий [42227350146](https://github.com/Simplkz/SIMA/actions/runs/42227350146) нашёл ошибки тестового перехода между разделами/доступного имени мобильной кнопки. Исправления включены в `25b01606329ff3af867561a5f61ef7213759d1d9`; итоговый web run прошёл.
+- Проверки выполнены только в GitHub-hosted CI. Локальный Windows запуск, реальный API с OIDC-сессией и hosted Preview не проверялись.
 
-- Первый run [42212358022: FAIL](https://github.com/Simplkz/SIMA/actions/runs/42212358022) выявил отсутствующее поле в запросе quantity terms и UUID-сравнение в API-фикстуре.
-- После исправлений финальный API run [42212849913: PASS](https://github.com/Simplkz/SIMA/actions/runs/42212849913): закреплённый lock и экспорт зависимостей, loopback-only Compose, PostgreSQL, Alembic upgrade → downgrade → upgrade, **74/74 unit/API/SQL tests**.
-- Это GitHub-hosted синтетические проверки. Локальные проверки, Web CI для этого изменения и hosted Preview не запускались.
+Код: ветка `codex/sima-cp011-web-readonly-20261106`, draft [PR #9](https://github.com/Simplkz/SIMA/pull/9) stacked поверх draft PR #8. PR #6/#7/#8 проверены: все открыты и draft, GitHub показывал их mergeable/clean, review и inline-comment списки пусты. Рекомендация по merge — **отложить до независимого human review и явного владельческого одобрения**, затем пройти upstream-to-downstream: predecessor PR #5, далее **#6 → #7 → #8 → #9**, обновляя base/rebase дочерних веток и повторяя CI после каждого родителя. Никакой PR не слит.
 
-Текущая реализация: ветка `codex/sima-cp011-supplier-read-api-20261106`, commit `071457eb9bd8c9f695c36548e464dc906bfdd782`, draft [PR #8](https://github.com/Simplkz/SIMA/pull/8), stacked поверх ветки CP-011 schema / draft PR #7. PR не слит; main, staging и production не изменялись. Интерфейса каталога, импорта, сравнения предложений, валютной конвертации, выбора цены и закупочного workflow пока нет.
-
-Ограничения остаются: идентификаторы скрыты до CP-002; валюта проверяется синтаксически, выбранный источник ISO 4217 от SIX ещё не версионирован и не валидируется runtime; правовая/retention проверка CP-002 не закрыта; CP-012 file parser и hosted storage не готовы. Полный G0 остаётся **NOT PASSED**: только синтетические данные, реальные данные/документы, пилот, staging и production заблокированы.
+Не реализованы: OIDC provider/browser flow, hosted deployment, каталог/поставщик CRUD, идентификаторы, импорт файлов, сравнение предложений, валютная конвертация и закупки. CP-002 и CP-003 открыты, полный G0 **NOT PASSED**; только synthetic data, реальные данные, пилот, staging и production остаются заблокированы.

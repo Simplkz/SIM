@@ -2,7 +2,7 @@
 
 **Статус:** technical defaults подтверждены владельцем 2026-11-06; synthetic-only migration and SQL/API-boundary tests implemented on the CP-011 feature branch. HTTP API/UI and supplier read/write grants remain disabled.  
 **Основание:** следующий этап плана SIMA после CP-010. CP-010 находится в draft PR #6 и остаётся synthetic-only. Полный G0 не пройден; реальные данные и пилот заблокированы.  
-**Правило доступа:** CP-007 для каталога остаётся read-only; согласованный CP-011 default — deny-by-default. Поставщики и коммерческие предложения недоступны `sima_app`/worker до отдельной матрицы прав.
+**Правило доступа:** CP-007 для каталога остаётся read-only; владелец подтвердил отдельную CP-011 матрицу чтения 2026-11-06 (см. §7). Это решение не включает grants или API: поставщики и коммерческие предложения по-прежнему недоступны `sima_app`/worker до отдельной реализации и проверки.
 
 ## 1. Цель и границы
 
@@ -68,7 +68,7 @@
 - Все карточки, связи и версии tenant-scoped; ссылки на supplier, legal entity, product и package используют составные tenant FK и RLS.
 - Отсутствующая сессия/membership и подмена tenant закрываются на сервере и в БД. Чужая и неизвестная запись не различаются наружу.
 - У поставщиков есть контакты и коммерческие цены; доступ к этим полям нельзя выводить из права читать каталог.
-- До отдельной матрицы действий приложение не получает новые grants, mutation endpoints не создаются, изменения запрещены по умолчанию. Новые роли не добавляются.
+- Матрица чтения CP-011 подтверждена владельцем (см. §7), но приложение пока не получает grants и supplier endpoints не создаются. Все изменения данных остаются запрещены; новые роли не добавляются.
 - Аудитируемая запись в будущем должна фиксировать actor, tenant, субъект, версию и тип действия через CP-008 в одной транзакции; сами реквизиты и текст документов в audit/outbox не копировать.
 
 ## 4. Синтетические проверки и результат CI
@@ -86,8 +86,24 @@
 - API [42171412623: PASS](https://github.com/Simplkz/SIMA/actions/runs/42171412623) — миграционный цикл и 69/69 unit/API/SQL tests.
 - Web [42171412534: PASS](https://github.com/Simplkz/SIMA/actions/runs/42171412534) — TypeScript, Playwright 4/4, production build.
 
-Остаются отдельные решения: матрица чтения/создания/изменения/архивации поставщиков и цен; юридическая допустимость видов идентификаторов, retention/deletion и региона обработки по CP-002; authoritative ISO-4217 currency list (сейчас есть только проверка формата трёх заглавных букв); политика файлов CP-012. До закрытия остаются только синтетические данные; приложение и worker не имеют grants, а supplier endpoints отсутствуют. Полный G0 остаётся NOT PASSED; реальные документы, данные, пилот и production заблокированы.
+Матрица чтения базовой карточки, идентификаторов и цен подтверждена владельцем и записана в §7; runtime grants, endpoints и все записи остаются выключены. Открыты: юридическая допустимость видов идентификаторов, оснований обработки, retention/deletion и региона по CP-002; политика файлов CP-012; authoritative ISO-4217 справочник (сейчас проверяется только формат трёх заглавных букв). До закрытия остаются только синтетические данные. Полный G0 остаётся NOT PASSED; реальные документы, данные, пилот и production заблокированы.
 
 ## 6. Подтверждение владельца — 2026-11-06
 
 Владелец ответил «Подтверждаю рекомендации». Одобренные technical defaults выше являются основанием для migration `0006_supplier_offers` и synthetic CI contracts, но не назначают read/write полномочия, не закрывают CP-002/G0 и не разрешают реальные данные.
+
+## 7. CP-011 access matrix confirmed by owner — 2026-11-06
+
+The owner confirmed the following conservative access matrix. This records policy only: no table grants, HTTP endpoints, UI or permission-assignment procedure are enabled by this decision. No human application roles are introduced; the current model uses verified tenant membership and legal-entity scopes.
+
+| Data/action | Verified tenant member | Member scoped to linked legal entity | sima_app | sima_worker | sima_migrator |
+| --- | --- | --- | --- | --- | --- |
+| Basic supplier card (display/legal name, registered country, archive state) | Read within own tenant | Read within own tenant | No direct table grant; any future read must use server-verified tenant context | No direct access | Schema migration only; not a business-data identity |
+| Supplier-to-legal-entity relationship | No | Read only for the member's active scope | No direct table grant | No direct access | Schema migration only |
+| Supplier identifiers | Denied until CP-002 approves types, purposes, basis, retention and handling; after that, only for an unambiguous linked-entity scope | Same restriction; scope must match the supplier relationship | No direct table grant | No direct access | Schema migration only |
+| Commercial offer and price | No | Read only offers belonging to the scoped legal entity | No direct table grant; future API/RPC must enforce the same scope in the database | No direct access | Schema migration only |
+| Create, edit, archive, restore, or delete supplier/identifier/offer data | Denied | Denied | Denied | Denied | Migration operations only, not application mutations |
+
+Unauthenticated requests, missing/revoked membership, a foreign tenant, and a missing legal-entity scope are denied without revealing whether another tenant's row exists. Supplier-card reads are tenant-wide as approved; entity links and commercial terms remain scope-bound. If identifier ownership cannot be mapped unambiguously to the linked entity, access remains denied. Future quote changes must append a new immutable offer version; they must not overwrite history.
+
+This approval does not create owner, buyer, finance, or other human roles and does not approve writes. sima_app currently has no supplier grants and there are no supplier routes/UI; sima_worker retains no direct table access. Any implementation must separately add server-side/RLS enforcement and cross-tenant/entity tests before runtime access is enabled. CP-002, CP-012, the authoritative currency reference, and full G0 remain open.

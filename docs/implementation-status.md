@@ -41,7 +41,7 @@
 
 ## Не завершено и открытые риски
 
-- CP-001: сегмент/R1 и три метрики пользы подтверждены владельцем; определения измерения, baseline/targets, source-of-truth mapping и экспертная валидация контрольных кейсов ещё открыты. Метрики записаны в `docs/compliance/CP-002-CP-012-CURRENCY-REVIEW-PACKET.md`.
+- CP-001: сегмент/R1, три outcome metrics и source-of-truth mapping подтверждены владельцем; определения метрик, baseline/targets, field-level version/override details и экспертная валидация KZ-01/EA-01/IM-01 ещё открыты. FX source/date не выбраны. Решения записаны в `docs/compliance/CP-002-CP-012-CURRENCY-REVIEW-PACKET.md`.
 - CP-002 остаётся открытым: текущая data-map — legacy-based draft, нужны runtime data/processor/region/retention inventory и заключения юриста РК и бухгалтера/налогового специалиста. Review checklist и первичные официальные источники: `docs/compliance/CP-002-CP-012-CURRENCY-REVIEW-PACKET.md`. Реальные данные запрещены до sign-off.
 - CP-003: направление архитектуры принято; владелец взял техническую ответственность/координацию. Provider quote, размещение, стоимость/SLA и backup/RPO/RTO не подтверждены; backup-контакт ещё не определён.
 - Полный G0 для пилота/реальных данных не пройден. Действует ограниченное owner-разрешение на synthetic-only разработку; не подключать реальных клиентов, hosted pilot, staging/production или внешнюю AI-обработку.

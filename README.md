@@ -21,6 +21,7 @@
 - `apps/web/` — responsive Next.js workspace; read-only API integration remains in draft PR #9 and requires server session/OIDC before data is shown.
 - `docs/migration/costpilot-reuse-map.md` — что можно изучить для выборочного переноса из legacy.
 - `docs/implementation-status.md` и `tasks/README.md` — статус и CP-этапы.
+- `docs/compliance/G0-EVIDENCE-REGISTER-2026-11-06.md` — source-based карта сервисов и доказательных пробелов; не является professional sign-off.
 - `docs/decisions/OWNER-CP-G0-CHECKLIST.md` — вопросы и материалы владельцу для CP-001–003, G0 и CP-005.
 - `docs/decisions/G0-CP005-OWNER-RECORD-2026-11-05.md` — limited GO на синтетическую разработку, принятые CP-005 technical defaults и открытые риски.
 
@@ -109,3 +110,8 @@ GitHub Actions [run 42072296247](https://github.com/Simplkz/SIMA/actions/runs/42
 Код: ветка `codex/sima-cp011-web-readonly-20261106`, draft [PR #9](https://github.com/Simplkz/SIMA/pull/9) stacked поверх draft PR #8. PR #6/#7/#8 проверены: все открыты и draft, GitHub показывал их mergeable/clean, review и inline-comment списки пусты. Рекомендация по merge — **отложить до независимого human review и явного владельческого одобрения**, затем пройти upstream-to-downstream: predecessor PR #5, далее **#6 → #7 → #8 → #9**, обновляя base/rebase дочерних веток и повторяя CI после каждого родителя. Никакой PR не слит.
 
 Не реализованы: OIDC provider/browser flow, hosted deployment, каталог/поставщик CRUD, идентификаторы, импорт файлов, сравнение предложений, валютная конвертация и закупки. CP-002 и CP-003 открыты, полный G0 **NOT PASSED**; только synthetic data, реальные данные, пилот, staging и production остаются заблокированы.
+
+
+## CP-001 synthetic controls and G0 evidence snapshot
+
+Canonical arithmetic-only control inputs KZ-01, EA-01 and IM-01 are versioned as 1.0.0 in docs/decisions/CP-001-SYNTHETIC-CONTROL-CASES-2026-11-06.md and apps/api/tests/fixtures/cp001_control_cases.v1.json. Exact Decimal tests reconcile the conflicting EA-01/IM-01 values from the supplied examples. These are regression fixtures only, not approved tax/accounting rules or expert conclusions. The source-based processor/service map and remaining CP-001/002/003/DR/G0 evidence are recorded in docs/compliance/G0-EVIDENCE-REGISTER-2026-11-06.md. On initial evidence commit 3d9b384eb54ee8e6194531d82121a1705a2e15ae, API run 42232704907 passed 79/79 unit/API/SQL tests and the migration cycle; Web run 42232704962 passed TypeScript, Playwright 4/4, and Next.js production build. Full G0 remains NOT PASSED; provider selection, professional reviews, backups and restore evidence are still outstanding.

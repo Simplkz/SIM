@@ -236,7 +236,7 @@ def _validate_date(value: object) -> date:
     return parsed
 
 
-def _decimal(value: object, required: bool, missing_flag: str | None = None) -> Decimal | None:
+def _decimal(value: object, required: bool) -> Decimal | None:
     if value is None:
         if required:
             raise ContractError("required_quantity_missing")
@@ -317,7 +317,7 @@ def _mapped_unit(
         quality.add("unknown_unit")
         return None
     mapped = mappings.get(source_unit)
-    if mapped is None:
+    if not isinstance(mapped, str) or not mapped.strip():
         quality.add("unknown_unit")
         return None
     return mapped
@@ -333,7 +333,7 @@ def _status(
         quality.add("unknown_status")
         return None
     mapped = context.status_mappings.get(object_type, {}).get(source_status)
-    if mapped is None:
+    if not isinstance(mapped, str) or not mapped.strip():
         quality.add("unknown_status")
         return None
     return mapped
@@ -589,6 +589,9 @@ def _normalize_expected(
     canonical_unit = _mapped_unit(source_unit, context.units, quality)
     legal_entity_ids = (entity_id,)
 
+    if expected_type == "return_line" and not original_sale_ref:
+        quality.add("missing_original_sale")
+
     if expected_type == "inventory_balance":
         source_as_of = _validate_timestamp(payload.get("source_as_of"), required=True)
         assert source_as_of is not None
@@ -685,11 +688,3 @@ def _normalize_expected(
         )
 
     raise ContractError("unknown_object_type")
-
-
-def _validate_payload_type(payload: Mapping[str, Any], expected: str) -> None:
-    if not isinstance(payload, Mapping):
-        raise ContractError("record_invalid")
-    raw_type = payload.get("object_type")
-    if raw_type != expected:
-        raise ContractError("object_type_mismatch")

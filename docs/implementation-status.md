@@ -1,12 +1,20 @@
 # SIMA — статус реализации
 
-## M1-2 — clean ERP contract core (implemented; CI pending)
+## M1-2 — clean ERP contract core (implemented; GitHub CI passed)
 
-Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` starts at M1 head `f04dff6134cff1b98f4285bb0632228b621358f8`. `apps/api/src/sima/erp_contracts.py` implements pure normalization/validation for product, warehouse, inventory balance, sale line and return line using the existing Python standard library. The versioned synthetic fixture now supplies explicit unit/status mappings, and the M1 test file exercises these runtime functions rather than a parallel oracle.
+Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` starts at approved M1 head `f04dff6134cff1b98f4285bb0632228b621358f8`. The tested source head was `86abedbc03c5f4e069d4b231fd985c1eaf1f732a` in draft PR [#16](https://github.com/Simplkz/SIMA/pull/16).
 
-Coverage includes trusted tenant/source context, prohibited payload scope fields, explicit legal-entity/product/warehouse/sale reference mappings, same-entity checks, opaque revision/idempotency handling without ordering/current-version selection, freshness unknown, exact Decimal strings, preserved source identities/dates/units, nullable stock measures, confirmed-status gating, separate returns, missing/foreign source links, quality flags, and content-free errors. No database/API/auth/persistence/sync/outbox, adapter, dependency, schema, role/permission, financial field or formula was added or changed.
+`apps/api/src/sima/erp_contracts.py` implements pure normalization/validation for product, warehouse, inventory balance, sale line and return line using the existing Python standard library. The versioned synthetic fixture provides explicit unit/status mappings; the M1 test module calls runtime normalizers rather than a parallel oracle.
 
-GitHub Actions have not yet reported results for the final PR head; no test pass is claimed here until the exact SHA is checked. The module assumes its caller has already authenticated and constructed a tenant-scoped trusted context. It does not enforce membership or RLS. Full G0 remains **NOT PASSED**.
+Coverage includes trusted tenant/source context, prohibited payload scope fields, explicit legal-entity/product/warehouse/sale references, same-entity checks, opaque revisions/idempotency without ordering/current-version selection, freshness unknown, exact Decimal strings, preserved source identifiers/dates/units, nullable stock measures, status-gated sales, separate returns, missing/foreign links, quality flags and content-free errors.
+
+- API [GitHub Actions run 42295291474: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291474) on PR source head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`: locked dependency sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, readiness, **151/151 tests total** including **34 M1-2 contract tests**.
+- Web [run 42295291385: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291385) on the same PR source head: TypeScript, Playwright **4/4**, Next.js production build.
+- Pre-fix API [run 42294973733: FAIL](https://github.com/Simplkz/SIMA/actions/runs/42294973733): one test asserted unequal idempotency values for two records without source revisions (both correctly `None`). The test was corrected to provide an explicit revision, then the final API workflow passed.
+- Web [run 42294973567: PASS](https://github.com/Simplkz/SIMA/actions/runs/42294973567) also completed before the final test-only correction.
+
+The module assumes its caller has already authenticated and constructed a tenant-scoped trusted context; it does not enforce membership/RLS. No database/API/auth/persistence/sync/outbox, adapter, dependency, schema, role/permission, finance field or formula changed. No local execution, real 1C, customer data, hosted service or deployment was used. Full G0 remains **NOT PASSED**.
+
 
 ## M1 Contract Foundation — synthetic baseline approved; contract vectors pass
 

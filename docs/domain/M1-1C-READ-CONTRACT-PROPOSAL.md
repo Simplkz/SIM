@@ -146,7 +146,7 @@ The owner confirmed the recommended synthetic baseline on 2026-11-07. Remaining 
 
 ## 8. Contract-test evidence
 
-API [run 42291210220: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291210220) on test commit `7c0407d0270ea3fe2e70a27de0b11269228628a8`: lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, and 145/145 synthetic tests (28 M1 reference-vector tests). Web [run 42291704572: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291704572) on documentation commit `b1223587ff41cd4cd5175ed28d2e40193759a4a6`: TypeScript, Playwright 4/4, production build. Machine-readable synthetic examples are in `apps/api/tests/fixtures/erp_read_contract.v1.json`; test-only reference assertions are in `apps/api/tests/test_erp_read_contract_proposal.py`. These fixtures do not exercise runtime/API/RLS or a real 1C adapter; no schema, migration, role, permission or financial formula changed. Full G0 remains NOT PASSED.
+Historical M1-1 evidence on test commit `7c0407d0270ea3fe2e70a27de0b11269228628a8`: API [run 42291210220: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291210220), 145/145 synthetic tests (then 28 reference-vector tests); Web [run 42291704572: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291704572), TypeScript, Playwright 4/4 and production build. At that commit, tests used a separate test-only oracle and did not exercise runtime code. M1-2 now updates that test module to call the runtime functions; see §9. Neither stage tests a real 1C adapter or runtime API/RLS.
 
 
 ## 9. M1-2 — чистое ядро контракта (synthetic-only)
@@ -170,7 +170,11 @@ Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` основана
 
 Это **чистая типизация и проверка данных**, не интеграция. Здесь нет адаптера 1С, OIDC/auth middleware, tenant authorization, API/маршрута, DB session, записи, синхронизации, outbox, RLS изменений или runtime-подключения. Владелец `ContractContext` обязан получить его после реальной серверной авторизации; этот модуль не проверяет членство сам.
 
-GitHub Actions для точного head будет записан после запуска PR-проверок. До этого CI статус M1-2 не заявляется. Full G0 остаётся **NOT PASSED**; реальные данные, 1С, hosted services, Preview, staging и production вне допуска.
+GitHub Actions checked PR #16 source head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`:
+- API [run 42295291474: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291474): pinned dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade → downgrade → upgrade, readiness and **151/151 total tests**, including **34 M1-2 contract tests**.
+- Web [run 42295291385: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291385): TypeScript, Playwright **4/4**, Next.js production build.
+- Earlier API run [42294973733: FAIL](https://github.com/Simplkz/SIMA/actions/runs/42294973733) on the pre-fix candidate had one test assertion comparing two absent idempotency keys; the assertion was corrected to use explicit source revisions and the final API run passed. Earlier Web run [42294973567: PASS](https://github.com/Simplkz/SIMA/actions/runs/42294973567) also completed.
+These checks run against the PR head (Actions checks out its merge candidate); the source head SHA above is exact. No local execution was performed. Full G0 остаётся **NOT PASSED**; реальные данные, 1С, hosted services, Preview, staging и production вне допуска.
 
 ### Перед M2 — 1С адаптером
 

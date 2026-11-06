@@ -140,6 +140,7 @@ class SyntheticErpReadContractTests(unittest.TestCase):
 
     def test_trusted_tenant_and_source_context_are_not_payload_controlled(self) -> None:
         payload = case_payload("product-internal-code-preserves-leading-zeroes")
+        payload["source_revision"] = "opaque-rev-1"
         normalized = normalize_product(payload, self.context)
         self.assertEqual(normalized.tenant_id, "tenant-synthetic-a")
         self.assertEqual(normalized.source_instance_id, "source-synthetic-a")
@@ -440,10 +441,11 @@ class SyntheticErpReadContractTests(unittest.TestCase):
 
     def test_idempotency_identity_includes_object_type(self) -> None:
         product_payload = case_payload("product-internal-code-preserves-leading-zeroes")
+        product_payload["source_revision"] = "same-opaque-revision"
         product = normalize_product(product_payload, self.context)
         warehouse_payload = case_payload("warehouse-explicit-timezone")
         warehouse_payload["source_record_id"] = product.source_record_id
-        warehouse_payload["source_revision"] = product.source_revision
+        warehouse_payload["source_revision"] = "same-opaque-revision"
         warehouse = normalize_warehouse(warehouse_payload, self.context)
         self.assertNotEqual(product.idempotency_key, warehouse.idempotency_key)
 

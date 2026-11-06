@@ -16,9 +16,9 @@
 
 Ниже прежний CP ledger сохранён как историческая база реализации и CI evidence. Он не означает, что CP-фазы остаются целевым порядком SIMA 3.0 и не разрешает автоматическое слияние веток.
 
-## M1 Contract Foundation — owner review pending
+## M1 Contract Foundation — synthetic baseline approved
 
-Proposal: docs/domain/M1-1C-READ-CONTRACT-PROPOSAL.md on codex/sima-3.0-m1-erp-read-contract-20261107, based on M0 PR #15 head b72c45062748c3c695271205040a8ab087cb3857. No tests/schema/API or data changes until owner confirms the proposed scope, source identity, legal-entity mapping, stock completeness, revision, freshness, sales/returns and unit rules. Full G0 remains NOT PASSED.
+Owner confirmed the recommended synthetic baseline on 2026-11-07. Proposal: docs/domain/M1-1C-READ-CONTRACT-PROPOSAL.md; test-only vectors: apps/api/tests/test_erp_read_contract_proposal.py. The vectors specify tenant/source scoping, replay conflicts, opaque revision ordering, stock semantics, sale/return separation, units, freshness and content-free validation. They do not test SIMA runtime or a real 1C source. GitHub Actions are being checked for the exact test commit; no migrations/API/permissions/data changed. Remaining actual 1C release, source mapping, revision ordering, freshness and CP-002 retention decisions remain open. Full G0 remains NOT PASSED.
 
 ## Исторический CP ledger
 

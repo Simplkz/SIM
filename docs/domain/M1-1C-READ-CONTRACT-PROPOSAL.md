@@ -1,0 +1,131 @@
+
+# M1 Contract Foundation — synthetic 1C read-contract proposal
+
+**Status:** draft for owner review; not approved for implementation.  
+**Date:** 2026-11-07.  
+**Base:** SIMA M0 audit in PR #15, head b72c45062748c3c695271205040a8ab087cb3857.  
+**Scope:** canonical read contract for product master, warehouses, stock facts, posted sales and returns. Examples below are synthetic.  
+**Guardrails:** no live 1C, real data, file transfer, hosted storage, provider, AI, API, schema migration, permission or role change. Existing 0001–0007 migrations and formulas remain untouched. Full G0 is NOT PASSED.
+
+This contract deliberately does not guess 1C release, object names, register names, cursor semantics or status values. The future adapter must map an explicitly approved 1C:УТ Kazakhstan version into this logical contract. Exact field mapping requires a named 1C technical owner and a synthetic test database.
+
+## 1. Proposed ownership and scope
+
+| Data | Authoritative owner proposed | SIMA responsibility | Required scope |
+|---|---|---|---|
+| Product master facts (name, source code, source unit, source category/status) | Configured 1C source instance | Stable opaque SIMA product UUID, explicit source mapping, quality and freshness metadata | Product identity is tenant-scoped per source instance. Legal-entity visibility is an explicit scope mapping; it is never inferred from SKU or name |
+| Warehouse master facts | Configured 1C source instance | Stable opaque SIMA warehouse UUID and explicit mapping | Tenant-scoped per source instance, with an explicit set of legal-entity scopes. Whether a warehouse can serve more than one legal entity requires owner confirmation |
+| Stock facts | 1C source register/snapshot chosen by the adapter | Preserve source measures and as-of time; expose quality/freshness | Legal entity + warehouse + product + source as-of. Missing mapping blocks the row |
+| Posted sales lines | 1C posted sales source | Preserve source document/line identity, status and measures | Legal entity mandatory; warehouse and product must resolve within the same tenant and authorized entity scope |
+| Returns | 1C return source | Preserve as a separate event and original-sale reference when supplied | Legal entity mandatory; original-sale reference is validated in the same tenant/entity when present |
+
+**Tenant context is server-owned.** The authenticated server session selects a tenant and a registered source instance belonging to it. The incoming source payload cannot set or switch tenant_id. A source legal-entity reference must resolve through an explicit tenant-owned mapping to SIMA legal_entity_id. Unknown or cross-tenant mappings are rejected/quarantined without revealing whether the target exists.
+
+SIMA owns its internal IDs, source-identity mappings, sync-run metadata, quality/freshness states and later derived signals. In this R1 read-only contract, SIMA does not write business records back to 1C. External identifiers stay server-side and are excluded from ordinary client responses and routine logs, consistent with the current CP-011 read matrix.
+
+**No fuzzy merges:** SKU, supplier SKU, product name, warehouse code, BIN or matching text is not a canonical identity. Two source references are not merged unless an owner-approved mapping explicitly joins them. Identical source IDs from separate tenants or source instances remain separate.
+
+## 2. Common record envelope
+
+The normalized internal envelope proposed for all five object types:
+
+| Field | Rule |
+|---|---|
+| contract_version | Required literal version, initially sima.erp-read.v1 |
+| tenant_id | Required internal scope, injected from the authenticated source-instance configuration; never trusted from payload |
+| source_instance_id | Required SIMA-owned opaque ID, registered to exactly one tenant |
+| object_type | product, warehouse, inventory_balance, sale_line or return_line |
+| source_record_id | Required opaque upstream reference; internal only, never a display key |
+| source_parent_record_id | Optional source document/register parent reference, same tenant and source instance |
+| sima_record_id | Stable SIMA UUID after an explicit mapping exists; not created by a parser from a code/name |
+| legal_entity_id | SIMA UUID after explicit mapping; required for transactions and balances; master records may be shared only through explicit scope mapping |
+| source_revision | Source revision/version if the selected 1C interface provides one |
+| source_updated_at | Source timestamp with offset, nullable only with a quality flag |
+| source_as_of | Business effective/as-of instant for snapshots or business date for documents |
+| extracted_at / received_at | Separate UTC timestamps assigned by the adapter/SIMA; never substituted for source time |
+| ingest_sequence | Monotonic sequence assigned within a source instance for replay ordering |
+| idempotency_key | Server-generated from source_instance_id + object_type + source_record_id + source_revision. It is not supplied by a user |
+| payload_hash | Hash of canonicalized normalized fields, used to detect conflicting replay; do not log raw payload |
+| record_status | Explicit source-mapped status; unknown values remain unknown and are not treated as posted/active |
+| quality_flags | Zero or more stable, content-free codes from the list below |
+| sync_run_id / scope_complete | Links the synthetic/real future extraction run; completeness is explicitly asserted, never inferred from missing rows |
+
+The envelope is an internal contract, not an HTTP request format. Existing API session and membership checks remain the security boundary. No new client-provided tenant selector or write permission is introduced.
+
+## 3. Object-specific contract
+
+| Object | Required normalized facts | Identity and version rule | Reject/quarantine conditions |
+|---|---|---|---|
+| Product | SIMA product UUID if mapped; source name; source code as an attribute; source unit code; source category/status when supplied | Source identity is (tenant, source_instance, object_type, source_record_id). Revisions append; current projection never drops source history | Duplicate identity mapped to two SIMA products, missing required name/reference, unresolved legal-entity visibility, unknown unit when quantity normalization is requested |
+| Warehouse | SIMA warehouse UUID if mapped; source code/name; optional source timezone; explicit legal-entity scope mapping | Same source identity tuple as product; codes are not unique without source scope | Unknown entity scope, ambiguous warehouse mapping, invalid supplied timezone, or duplicate source identity |
+| Inventory balance | Product/warehouse/entity refs; source as-of; raw physical, reserved and unavailable quantities separately; source unit code; register/balance kind | Prefer source row ID + revision. Snapshot fallback identity is (source instance, entity, warehouse, product, register, source_as_of). Repeated same key/hash is a no-op | Invalid decimal, missing required entity/warehouse/product mapping, unknown unit, incomplete snapshot represented as complete, conflicting duplicate at same revision |
+| Sale line | Source document and line refs; explicit posted/cancelled/reversed/unknown state; business date; legal entity; product/warehouse refs; source quantity and unit | Document ID + line ID + source revision; corrections/cancellations are explicit revisions, not silent overwrites | Unposted/unknown status is not counted as a confirmed sale; invalid date/quantity; foreign-tenant reference; ambiguous unit |
+| Return line | Return document/line refs; separate return status/date; legal entity; product/warehouse refs; source quantity/unit; optional original sale document/line ref | Distinct return identity; validate original-sale link in same tenant/entity when supplied | Never infer a return from a negative sale line; never net it against sales in M1. Missing original reference gets a quality flag; cross-tenant original reference is rejected |
+
+The first contract version excludes sales money, landed cost, gross margin and tax fields. Those require an approved CP-001 finance/tax contract and an explicit source definition for discounts, taxes, returns and accounting basis. The contract carries quantities and source statuses only; it performs no FX conversion, cost calculation or net-sales arithmetic.
+
+### Stock semantics
+
+The contract preserves **physical_quantity**, **reserved_quantity** and **unavailable_quantity** as separate source values. Each may be null only when the source does not provide that measure and the absence is flagged; null is not converted to zero. There is no available_quantity field and no available-stock formula.
+
+An extract may declare complete scope only if the adapter supplies an explicit scope manifest/complete marker. A missing product row never means zero stock, deletion or inactivity. A partial run cannot replace a complete prior scope. No default snapshot time or warehouse scope is guessed.
+
+### Exact numeric and unit representation
+
+Quantities are decimal strings at source precision, plus source unit code. No binary float conversion, hidden rounding or package conversion. A normalized unit code is set only after a controlled mapping; unknown units remain unresolved and block comparisons. A source date/time preserves its offset and is converted to UTC only as a separate normalized instant. No local timezone default is guessed.
+
+## 4. Version, idempotency, replay and freshness
+
+1. If 1C exposes a documented revision or update sequence, preserve it verbatim with the adapter version.
+2. If it does not, a candidate synthetic fallback is source_updated_at + canonical payload hash. If both are absent, mark revision unknown and do not use last-write-wins; owner must approve an object-specific rule before implementing it.
+3. Same source identity + same revision + same hash is an idempotent replay. Same identity + same revision + different hash is a conflict and is quarantined; it never overwrites silently.
+4. A newer explicit revision is retained as a new version. A deletion/archive is accepted only as an explicit source tombstone/status. Absence from a partial or unverified extract cannot delete or archive a record.
+5. Stock snapshots are versioned by source as-of and explicit scope; repeated delivery of the same snapshot is idempotent. The active/latest projection rule must be agreed separately and may not combine legal entities or source registers implicitly.
+6. Record source_updated_at, source_as_of, extracted_at, received_at and the last successful sync watermark separately.
+7. Freshness thresholds are **not set in this proposal**. Until per-domain thresholds and clock-skew rules are approved, freshness is unknown; the UI must not label the data fresh. Staleness never mutates source values.
+
+Suggested content-free quality codes: unmapped_legal_entity, unmapped_product, unmapped_warehouse, unknown_unit, source_revision_missing, stale_source, unknown_status, unposted_document, missing_original_sale, incomplete_scope, invalid_decimal, invalid_timestamp, duplicate_identity, revision_conflict, source_tombstone, and source_mapping_ambiguous. Messages and logs contain codes and internal correlation IDs, not raw business payloads.
+
+## 5. Synthetic negative contract cases
+
+After owner approval, add synthetic-only tests for:
+
+1. Tenant A source instance cannot create/read a row under tenant B, even if external IDs match.
+2. A body-supplied or forged tenant_id is ignored/rejected; context comes from the authenticated source instance.
+3. A source instance registered to A cannot claim B’s legal entity; return a content-free authorization/mapping error.
+4. A sale/return/stock row referencing another tenant’s product or warehouse is rejected.
+5. A member lacking the legal-entity scope cannot read the entity’s product identifiers, stock, sales or returns; existing permissions remain unchanged.
+6. Duplicate delivery with the same identity/revision/hash has no second effect.
+7. Same identity/revision but different content is a conflict, not last-write-wins.
+8. Identical SKU/name/code across two sources does not auto-merge canonical products or warehouses.
+9. Missing legal-entity/product/warehouse mapping and unknown unit produce unresolved quality state and no normalized business projection.
+10. An incomplete balance snapshot does not zero or delete omitted rows; absent source measures remain null, not zero.
+11. A return remains distinct from sale; a foreign original-sale reference is rejected.
+12. Unknown or unposted document status is not silently counted as confirmed.
+13. Out-of-order older revision cannot replace a newer one; missing source version does not invent an ordering.
+14. Invalid numeric text, timestamps and timezone values fail closed without returning the original payload in errors.
+
+These are proposed contracts, not existing passing tests. They do not authorize a database/API implementation or change the current read-only matrix.
+
+## 6. Migration and rollback plan
+
+**This proposal does not change the database.** Migrations 0001–0007 stay immutable; no grants, roles, RLS policies or endpoints change.
+
+If approved, the next narrow implementation should be pure normalization/validation code plus synthetic tests against in-memory objects. Do not add a connector, upload, persistent sync tables or raw payload storage in that increment. That commit can be reverted with git revert; it has no database side effects.
+
+Any future persistence requires a separate decision and additive Alembic revision after the existing head, with composite tenant/entity foreign keys and tests under existing app/migrator roles. Do not rewrite old migration files. Before real records are allowed, define retention, deletion, backup/restore, conflict resolution and a tested rollback; a Git revert is not a database restore. Full G0 and CP-002/CP-003 remain NOT PASSED.
+
+## 7. Owner decisions requested
+
+Recommended baseline for confirmation:
+
+1. **1C scope:** choose exact 1С:УТ KZ release/configuration and the technical owner who can document its export objects/status/revision semantics; until then this is a logical contract only.
+2. **Master-data identity:** canonical product/warehouse IDs are tenant-scoped; source IDs are scoped by tenant + source instance + object type; SKU/code/name never defines identity.
+3. **Entity visibility:** master data is tenant-owned with explicit legal-entity scope mappings; balances, sales and returns require one explicit legal entity. Confirm whether one warehouse/product can be shared by multiple legal entities and who authorizes that mapping.
+4. **Snapshots:** only explicitly complete source scopes may be labeled complete; omitted rows in partial/unknown runs are not zero/deleted. Confirm the selected 1C balance register and its scope before implementation.
+5. **Versions:** use documented source revision when available; otherwise pause and approve an object-specific fallback. Confirm whether source tombstones are available; do not guess.
+6. **Freshness:** approve per-domain thresholds and clock-skew handling later; until then show unknown age, not fresh.
+7. **Sales/returns:** keep line-level sales and returns separate, exclude unknown/unposted records, and do not net them in M1. Monetary fields and netting await CP-001 professional review.
+8. **Units/retention:** no automatic unit conversion; unknown units are unresolved. Data retention and raw-payload policy remain blocked on CP-002 and G0.
+
+Reply “Подтверждаю рекомендуемый baseline” or specify changes by item. Until then, implementation remains paused at this design proposal; no tests/schema/API are added.

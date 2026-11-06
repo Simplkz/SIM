@@ -1,5 +1,12 @@
 # SIMA — статус реализации
 
+
+## M0 расширенный inventory update — 2026-11-07
+
+GitHub-only inventory сравнил CostPilot main (d00cb5fd87fa90cdc4a010c74baf7d9acfc598af, 65 tracked files) и legacy branch codex/sima-foundation-20261105 (22174943367aca3104a0e0ede43b4b475792382c, 173 files; 34 ahead, 0 behind; 108 added/27 modified). Текущий M0 PR #15 head до этого дополнения — 8045099d222f13dc251f5a4ec48c1b720ddc27e4, 97-file tree, основан на неслитом PR #14. Подробные runtime/API routes, 21 legacy migrations/tables/RLS, formula semantics, control fixtures, tests, dependency inventory и module dispositions — [M0 audit §10](decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md#10-расширенный-реестр-costpilot--sima-30-github-only-2026-11-07).
+
+Legacy CostPilot CI на exact SHA [42005121843](https://github.com/Simplkz/CostPilot/actions/runs/42005121843) **FAIL**: environment/migrations, TypeScript, unit/import and SQL passed; E2E 8 passed / 11 failed; production build skipped. Один подтверждённый пример — label drift в workspace-switcher test. Не использовать этот branch как полностью passing replacement. SIMA #15 Web [42273295862](https://github.com/Simplkz/SIMA/actions/runs/42273295862) **PASS** на 8045099...: TS, Playwright 4/4, production build; API [42262769562](https://github.com/Simplkz/SIMA/actions/runs/42262769562) 117/117 относится к parent #14 SHA 0efa9b..., так как M0 diff документационный. No eligible deletion candidates; local copies/database contents were not inspected; no files/data were deleted. Full G0 remains **NOT PASSED**.
+
 ## Актуальный baseline и M0 (2026-11-06)
 
 Владелец принял SIMA 3.0 Master TZ v1.0 как единственный целевой продуктовый baseline. Решение записано в [ADR 0002](adr/0002-sima-3.0-roadmap-supersession.md); первичный code/migration/test inventory — в [M0 audit](decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).

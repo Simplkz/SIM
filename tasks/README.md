@@ -1,5 +1,17 @@
 # SIMA — продуктовый план и исторический реестр
 
+
+## M0 inventory update — 2026-11-07
+
+| Deliverable | Status | Evidence / open gate |
+|---|---|---|
+| Immutable CostPilot/SIMA GitHub snapshots, path compare, file counts | Done | CostPilot main 65 vs legacy branch 173; 34 ahead/0 behind, 108 added/27 modified. SIMA PR #15 pre-update tree 97 files; current M0 branch derives from unmerged #14 |
+| Routes/API, SQL migrations/tables/RLS, formula/fixtures, direct dependencies, tests and docs inventory | Done on tracked GitHub snapshots | See [M0 audit §10](../docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md#10-расширенный-реестр-costpilot--sima-30-github-only-2026-11-07); local copies and database contents are explicitly uninspected |
+| Component decisions (retain/adapt/replace/defer) | Done | Per-module registry in §10; no confirmed deletion candidates |
+| File-by-file cleanup plan with proven replacement, closed dependencies, passing parity/security checks and recovery | Open | No path meets all prerequisites. No deletion has occurred; separate owner confirmation needed after future evidence |
+| CI evidence on exact snapshots | Done with failures recorded honestly | SIMA #15 head 8045099 Web run 42273295862 PASS; parent #14 API 42262769562 PASS 117/117. CostPilot branch exact head run 42005121843 FAIL (E2E 8 pass/11 fail; build skipped) |
+| Full M0 exit / G0 | Open | Independent review, migration/parity plan, CP-001 specialist review, CP-002 legal/tax, CP-003/DR evidence still open; full G0 NOT PASSED |
+
 **Текущий baseline:** SIMA 3.0 Master TZ v1.0 принят владельцем 2026-11-06. Новый roadmap M0–M7; текущая фаза M0 Freeze & Audit. Полный G0 **NOT PASSED**; допускается только работа на synthetic data в GitHub feature branches. См. [ADR 0002](../docs/adr/0002-sima-3.0-roadmap-supersession.md) и [M0 audit](../docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).
 
 Ниже прежний CP ledger сохранён как историческая база реализации и CI evidence. Он не означает, что CP-фазы остаются целевым порядком SIMA 3.0 и не разрешает автоматическое слияние веток.

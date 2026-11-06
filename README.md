@@ -15,6 +15,7 @@
 - `docs/blueprint/` — исходный план и архитектурные материалы SIMA.
 - `docs/product-scope.md` — черновик паспорта R1.
 - `docs/compliance/data-map.md` — начальная карта данных CP-002; требует повторной проверки для SIMA.
+- `docs/compliance/CP-002-CP-012-CURRENCY-REVIEW-PACKET.md` — официальные источники и checklist CP-002, approved CP-012 technical baseline и выбранный источник ISO 4217; CP-002 открыт, runtime file policy и caps не реализованы.
 - `docs/adr/` — варианты стека и эксплуатации; инфраструктурный провайдер пока не выбран.
 - `docs/domain/catalog-supplier-contracts.md` — CP-005 технические defaults каталога/поставщиков и tenant/legal entity isolation; схема и API ещё не реализованы.
 - `docs/migration/costpilot-reuse-map.md` — что можно изучить для выборочного переноса из legacy.
@@ -84,3 +85,24 @@ GitHub Actions [run 42072296247](https://github.com/Simplkz/SIMA/actions/runs/42
 - Web CI [run 42084751170](https://github.com/Simplkz/SIMA/actions/runs/42084751170): TypeScript passed, Playwright **4/4 passed**, Next.js production build passed. Это существующий CP-009 shell; интеграции каталога в UI нет.
 - Проверки проходили в GitHub-hosted ephemeral окружении; локальные тесты и hosted Preview не запускались. Не затронуты main, staging или production. Полный G0 остаётся **NOT PASSED**, реальные данные и пилот заблокированы.
 - Design будущих записей упаковок и характеристик без включения write доступов описан в [CP-007/010 permission & revision design](docs/domain/CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md). Назначение будущих grants, archive упаковки и правила смены схемы характеристик ещё требуют решения. После них — отдельный этап write API/UI; CP-002 правовая/retention проверка остаётся открытой.
+
+## CP-011 — поставщики и предложения (synthetic-only)
+
+Владелец подтвердил технические defaults CP-011 2026-11-06. В ветке `codex/sima-cp011-supplier-offers-contract-20261106` добавлена миграция `0006_supplier_offers` и synthetic SQL-контракты. Владелец подтвердил отдельную матрицу чтения поставщиков, идентификаторов и цен (см. [CP-011 access matrix](docs/domain/CP-011-SUPPLIER-OFFER-CONTRACT-PROPOSAL.md#7-cp-011-access-matrix-confirmed-by-owner--2026-11-06)); API и grants остаются выключены до реализации и проверок.
+
+Реализовано:
+
+- Tenant-level карточка поставщика и отдельная связь с каждым legal entity; идентификаторы типизированы и не имеют уникального ограничения до правовой проверки.
+- SKU поставщика сохраняется исходной строкой; одинаковые коды и неоднозначные кандидаты разрешены для ручного разбора. Подтверждённое сопоставление обязательно для предложения.
+- Версии предложения неизменяемы и сохраняют Decimal-цену, валютный код в формате трёх заглавных букв, базовую единицу/упаковку и снимок количества упаковки, интервалы действия, тип срока поставки, Incoterms и исходный текст условий оплаты.
+- MOQ и кратность хранятся как отдельные точные количества с собственной базой и снимком упаковки. Скидки не входят в схему CP-011.
+- Все CP-011 таблицы имеют FORCE RLS; политика выдаёт доступ только роли миграции. `sima_app` и `sima_worker` не получили grants или supplier API/UI. Изменение поставщика создаёт append-only ревизию и CP-008 audit/outbox событие в той же транзакции.
+
+Проверки GitHub на code head `1614f11621c0bf1a4b2b2ae08f458daad44f0560`:
+
+- API [run 42171412623: PASS](https://github.com/Simplkz/SIMA/actions/runs/42171412623): lock/export, loopback-only Compose, PostgreSQL, Alembic upgrade/downgrade/re-upgrade и **69/69 unit/API/SQL tests**.
+- Web [run 42171412534: PASS](https://github.com/Simplkz/SIMA/actions/runs/42171412534): TypeScript, Playwright **4/4**, Next.js production build.
+
+Это GitHub-hosted синтетические проверки. Локальные тесты и hosted Preview не запускались; PR #7 остаётся draft и stacked поверх draft PR #6. Полный G0 не пройден, поэтому реальные данные, документы, пилот и production заблокированы.
+
+Ограничения: валюта пока проверяется только синтаксически; выбран официальный источник ISO 4217 от SIX, но версия списка/проверка кода ещё не реализованы; код страны проверяется форматом, не правовым справочником. Матрица чтения поставщиков, идентификаторов и коммерческих цен утверждена; grants/API пока не включены, все записи запрещены. CP-002 legal/retention review остаётся открытым; CP-012 baseline утверждён, но parser/caps и hosted storage не готовы и зависят от CP-002/CP-003. Нет интерфейса, API, сравнения котировок, конвертации валют, выбора предложения, скидочных расчётов и закупочных действий.

@@ -41,8 +41,8 @@
 
 ## Не завершено и открытые риски
 
-- CP-001: сегмент и R1 подтверждены владельцем; метрики пользы, источник истины и экспертная валидация контрольных кейсов ещё не доказаны.
-- CP-002: остаются карта фактических данных/обработчиков/регионов, retention/deletion и проверка юристом РК и бухгалтером/налоговым специалистом. Реальные данные запрещены до закрытия.
+- CP-001: сегмент/R1, три outcome metrics и source-of-truth mapping подтверждены владельцем; определения метрик, baseline/targets, field-level version/override details и экспертная валидация KZ-01/EA-01/IM-01 ещё открыты. FX source/date не выбраны. Решения записаны в `docs/compliance/CP-002-CP-012-CURRENCY-REVIEW-PACKET.md`.
+- CP-002 остаётся открытым: текущая data-map — legacy-based draft, нужны runtime data/processor/region/retention inventory и заключения юриста РК и бухгалтера/налогового специалиста. Review checklist и первичные официальные источники: `docs/compliance/CP-002-CP-012-CURRENCY-REVIEW-PACKET.md`. Реальные данные запрещены до sign-off.
 - CP-003: направление архитектуры принято; владелец взял техническую ответственность/координацию. Provider quote, размещение, стоимость/SLA и backup/RPO/RTO не подтверждены; backup-контакт ещё не определён.
 - Полный G0 для пилота/реальных данных не пройден. Действует ограниченное owner-разрешение на synthetic-only разработку; не подключать реальных клиентов, hosted pilot, staging/production или внешнюю AI-обработку.
 - Технические defaults CP-005 приняты для реализации, но юридическая валидация реквизитов и retention остаётся открытой.
@@ -100,3 +100,14 @@ The CP-005 schema contracts verify composite tenant/legal-entity FK rejection an
 ## CP-007 catalog permission matrix decision
 
 Owner confirmed the strict read-only matrix on 2026-11-05: verified tenant members read only that tenant’s shared catalog; unauthenticated/nonmembers and cross-tenant queries are denied; all writes and worker mutations remain denied; no application roles are introduced. See `docs/domain/CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md` for the design proposal.
+
+## CP-011 — поставщики и предложения (synthetic-only implementation)
+
+- Владелец подтвердил рекомендации CP-011 2026-11-06. Реализация находится в отдельной ветке `codex/sima-cp011-supplier-offers-contract-20261106`, draft PR #7 поверх draft PR #6; merge не выполнялся.
+- Alembic `0006_supplier_offers` добавляет tenant-scoped поставщиков, типизированные identifiers без уникальности, supplier/legal-entity links, точные внешние SKU с ручным статусом matching, предложения и неизменяемые версии с явной базой цены/снимком упаковки, валютой, периодом действия, сроком поставки, Incoterms и payment source text. MOQ/order multiple — отдельные точные term-строки.
+- Изменение карточки поставщика создаёт неизменяемую ревизию и CP-008 audit/outbox запись. Версии котировок и quantity terms append-only; tenant, legal entity, product и package связаны составными FK.
+- Безопасная граница соблюдена: все таблицы ENABLE/FORCE RLS; только `sima_migrator` имеет policy/grants. `sima_app` и `sima_worker` не имеют grants, для них нет RLS-политик чтения supplier-данных. Владелец подтвердил матрицу чтения CP-011 (базовая карточка в tenant; идентификаторы после CP-002 и со scope; цены только со scope legal entity). Grants, HTTP routes/UI и все записи не добавлены.
+- Синтетические контракты проверяют запрет доступа приложения/worker, межтенантные FK, идентификаторы и одинаковые SKU без скрытой уникальности, точность значений, package snapshot, подтверждённое сопоставление, правовые scope, версии, audit/outbox, append-only и совместный rollback. Отдельный API test гарантирует отсутствие supplier endpoints.
+- API GitHub Actions [run 42171412623: PASS](https://github.com/Simplkz/SIMA/actions/runs/42171412623): lock/export, loopback-only Compose, PostgreSQL, полный Alembic upgrade/downgrade/re-upgrade и **69/69 tests**. Web CI [run 42171412534: PASS](https://github.com/Simplkz/SIMA/actions/runs/42171412534): TypeScript, Playwright **4/4**, production build. Локальные проверки и hosted Preview не проводились.
+- Матрица чтения CP-011 подтверждена; runtime grants/API остаются выключены, изменения запрещены. CP-002 review-пакет готов, но юридический и налоговый sign-off не получен; Владелец подтвердил CP-012 technical baseline 2026-11-06; parser не реализован, ресурсные caps ждут synthetic stress test, hosted storage зависит от CP-002/CP-003. Для кодов выбран источник ISO 4217 от SIX, но snapshot/versioning и runtime validation не реализованы. Нет supplier UI/API, котировочного сравнения, выбора цены, валютной конвертации, скидочной логики или закупочного workflow.
+- Полный G0 остаётся **NOT PASSED**. Эта ветка разрешена только для синтетических данных; реальные документы/реквизиты, hosted pilot, staging и production остаются заблокированы.

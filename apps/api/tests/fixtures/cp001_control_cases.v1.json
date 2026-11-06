@@ -1,0 +1,102 @@
+{
+  "case_set_id": "SIMA-CP-001-SYNTHETIC-CONTROLS",
+  "version": "1.0.0",
+  "prepared_on": "2026-11-06",
+  "status": "arithmetic_only_pending_professional_review",
+  "disclaimer": "Synthetic arithmetic regression fixture only. Not tax, accounting, customs, FX-source, or legal guidance.",
+  "cases": [
+    {
+      "case_id": "KZ-01",
+      "version": 1,
+      "description": "Domestic purchase in KZT",
+      "quantity": "100",
+      "product_currency": "KZT",
+      "unit_price": "2500",
+      "fx_to_kzt": "1",
+      "rate_kind": "identity_for_synthetic_arithmetic",
+      "expected_purchase_kzt": "250000",
+      "cost_components": [
+        {
+          "id": "freight",
+          "amount_kzt": "20000",
+          "included_in_synthetic_percentage_base": false
+        },
+        {
+          "id": "other_allocable_cost",
+          "amount_kzt": "5000",
+          "included_in_synthetic_percentage_base": false
+        }
+      ],
+      "expected_percentage_component_kzt": "0",
+      "expected_landed_cost_kzt": "275000",
+      "expected_unit_cost_kzt": "2750",
+      "tax_conclusion": false
+    },
+    {
+      "case_id": "EA-01",
+      "version": 1,
+      "description": "Synthetic EAEU purchase example before taxes",
+      "quantity": "200",
+      "product_currency": "RUB",
+      "unit_price": "40",
+      "fx_to_kzt": "5",
+      "rate_kind": "fictional_test_rate_not_an_fx_source",
+      "expected_purchase_kzt": "40000",
+      "cost_components": [
+        {
+          "id": "delivery",
+          "amount_kzt": "18000",
+          "included_in_synthetic_percentage_base": false
+        },
+        {
+          "id": "other_allocable_cost",
+          "amount_kzt": "2000",
+          "included_in_synthetic_percentage_base": false
+        }
+      ],
+      "expected_percentage_component_kzt": "0",
+      "expected_landed_cost_kzt": "60000",
+      "expected_unit_cost_kzt": "300",
+      "tax_conclusion": false
+    },
+    {
+      "case_id": "IM-01",
+      "version": 1,
+      "description": "Synthetic third-country arithmetic example before any real tax conclusion",
+      "quantity": "100",
+      "product_currency": "USD",
+      "unit_price": "20",
+      "fx_to_kzt": "500",
+      "rate_kind": "fictional_test_rate_not_an_fx_source",
+      "expected_purchase_kzt": "1000000",
+      "cost_components": [
+        {
+          "id": "freight",
+          "amount_kzt": "100000",
+          "included_in_synthetic_percentage_base": true
+        },
+        {
+          "id": "insurance",
+          "amount_kzt": "20000",
+          "included_in_synthetic_percentage_base": true
+        },
+        {
+          "id": "other_allocable_cost",
+          "amount_kzt": "18000",
+          "included_in_synthetic_percentage_base": false
+        }
+      ],
+      "synthetic_percentage_component": {
+        "id": "test_only_percentage_arithmetic",
+        "base_kzt": "1120000",
+        "rate_percent": "10",
+        "amount_kzt": "112000",
+        "is_real_tax_or_customs_rule": false
+      },
+      "expected_percentage_component_kzt": "112000",
+      "expected_landed_cost_kzt": "1250000",
+      "expected_unit_cost_kzt": "12500",
+      "tax_conclusion": false
+    }
+  ]
+}

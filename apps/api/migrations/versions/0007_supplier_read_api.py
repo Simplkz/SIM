@@ -155,7 +155,6 @@ def upgrade() -> None:
                    COALESCE(
                        jsonb_agg(
                            jsonb_build_object(
-                               'id', term.id,
                                'kind', term.term_kind,
                                'quantity', term.quantity::text,
                                'basis', term.quantity_basis,
@@ -163,8 +162,8 @@ def upgrade() -> None:
                                'package_id', term.package_id,
                                'package_base_quantity', term.package_base_quantity::text
                            )
-                           ORDER BY term.term_kind, term.id
-                       ) FILTER (WHERE term.id IS NOT NULL),
+                           ORDER BY term.term_kind
+                       ) FILTER (WHERE term.term_kind IS NOT NULL),
                        '[]'::jsonb
                    )
             FROM public.supplier_legal_entity_links AS link

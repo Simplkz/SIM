@@ -55,12 +55,12 @@ class _Connection:
         self.statements.append((query, parameters))
         if "sima_read_supplier_cards" in query:
             args = parameters
-            supplier_id = args[0]
+            supplier_id = str(args[0]) if args[0] is not None else None
             if supplier_id is not None and supplier_id != SUPPLIER_A:
                 return _Cursor([])
             return _Cursor([self.card])
         if "sima_read_supplier_offer_versions" in query:
-            supplier_id, entity_id = parameters[:2]
+            supplier_id, entity_id = (str(value) for value in parameters[:2])
             if supplier_id != SUPPLIER_A or entity_id != ENTITY_A:
                 return _Cursor([])
             return _Cursor([self.offer_version])

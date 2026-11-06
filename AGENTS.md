@@ -11,7 +11,7 @@ SIMA — отдельный продуктовый проект по предо�
 - Если проверка требует локальной инфраструктуры, используй имеющийся GitHub CI; отсутствие CI-доказательства явно указывай.
 
 ## Инварианты продукта
-- Целевой план: `docs/blueprint/`; решения и готовность: `docs/blueprint/COSTPILOT-ADOPTION.md`, `docs/implementation-status.md`, `tasks/README.md`.
+- Текущий продуктовый baseline и roadmap: `docs/adr/0002-sima-3.0-roadmap-supersession.md` и `docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md`; CP/blueprint-документы сохраняются как historical/reference до завершения M0 review. Актуальный прогресс — `docs/implementation-status.md` и `tasks/README.md`.
 - Не переносить legacy-схемы, данные или формулы автоматически; сначала согласовать контракты, tenant/legal entity boundaries и план миграции.
 - Не меняй налоговые, валютные и калькуляционные формулы без подтверждённой спецификации, эталонных данных и плана миграции.
 - Права проверяются сервером и в БД; tenant/legal entity контекст не доверяется клиенту. Не допускай межтенантных связей и утечек через экспорт или фоновые задачи.

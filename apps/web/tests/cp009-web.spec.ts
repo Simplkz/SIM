@@ -57,7 +57,7 @@ async function fulfillJson(route: any, status: number, value: unknown) {
 }
 
 async function mockNoSession(page: any) {
-  await page.route((url) => new URL(url).pathname === "/v1/auth/session", (route: any) =>
+  await page.route((url: URL) => new URL(url).pathname === "/v1/auth/session", (route: any) =>
     fulfillJson(route, 401, { detail: "authentication_required" }));
 }
 
@@ -65,27 +65,27 @@ async function mockReadApi(page: any) {
   await page.route("**/v1/auth/session", (route: any) =>
     fulfillJson(route, 200, { tenants: [{ id: TENANT_A, name: "Synthetic Tenant Alpha" }, { id: TENANT_B, name: "Synthetic Tenant Beta" }] }));
 
-  await page.route((url) => new URL(url).pathname === "/v1/tenant-context", (route: any) => {
+  await page.route((url: URL) => new URL(url).pathname === "/v1/tenant-context", (route: any) => {
     const tenantId = route.request().headers()["x-sima-tenant-id"];
     if (tenantId === TENANT_A) return fulfillJson(route, 200, { tenant_id: TENANT_A, name: "Synthetic Tenant Alpha" });
     if (tenantId === TENANT_B) return fulfillJson(route, 200, { tenant_id: TENANT_B, name: "Synthetic Tenant Beta" });
     return fulfillJson(route, 404, { detail: "tenant_not_available" });
   });
 
-  await page.route((url) => new URL(url).pathname === "/v1/legal-entities", (route: any) => {
+  await page.route((url: URL) => new URL(url).pathname === "/v1/legal-entities", (route: any) => {
     const tenantId = route.request().headers()["x-sima-tenant-id"];
     if (tenantId === TENANT_A) return fulfillJson(route, 200, { tenant_id: TENANT_A, legal_entities: [{ id: ENTITY_A, name: "Synthetic Alpha legal entity" }] });
     return fulfillJson(route, 200, { tenant_id: TENANT_B, legal_entities: [] });
   });
 
-  await page.route((url) => new URL(url).pathname === "/v1/catalog/products", (route: any) => {
+  await page.route((url: URL) => new URL(url).pathname === "/v1/catalog/products", (route: any) => {
     const tenantId = route.request().headers()["x-sima-tenant-id"];
     const query = new URL(route.request().url()).searchParams.get("q")?.toLowerCase() ?? "";
     const products = tenantId === TENANT_A && (!query || "synthetic alpha product syn-a-01".includes(query)) ? [productA] : [];
     return fulfillJson(route, 200, { tenant_id: tenantId, products });
   });
 
-  await page.route((url) => new URL(url).pathname.startsWith("/v1/suppliers/") && new URL(url).pathname.endsWith("/offer-versions"), (route: any) => {
+  await page.route((url: URL) => new URL(url).pathname.startsWith("/v1/suppliers/") && new URL(url).pathname.endsWith("/offer-versions"), (route: any) => {
     const tenantId = route.request().headers()["x-sima-tenant-id"];
     const url = new URL(route.request().url());
     const allowed = tenantId === TENANT_A && url.pathname.includes(SUPPLIER_A) && url.pathname.includes(ENTITY_A);
@@ -99,7 +99,7 @@ async function mockReadApi(page: any) {
     });
   });
 
-  await page.route((url) => new URL(url).pathname === "/v1/suppliers", (route: any) => {
+  await page.route((url: URL) => new URL(url).pathname === "/v1/suppliers", (route: any) => {
     const tenantId = route.request().headers()["x-sima-tenant-id"];
     const query = new URL(route.request().url()).searchParams.get("q")?.toLowerCase() ?? "";
     const suppliers = tenantId === TENANT_A && (!query || "synthetic alpha supplier synthetic alpha supplier llp".includes(query)) ? [supplierA] : [];
@@ -121,11 +121,11 @@ test("tenant and legal-entity selections load scoped catalog, supplier offers, a
   const observedTenantHeaders: string[] = [];
   const observedOfferContexts: string[] = [];
   await mockReadApi(page);
-  await page.route((url) => new URL(url).pathname.startsWith("/v1/suppliers/") && new URL(url).pathname.endsWith("/offer-versions"), async (route: any) => {
+  await page.route((url: URL) => new URL(url).pathname.startsWith("/v1/suppliers/") && new URL(url).pathname.endsWith("/offer-versions"), async (route: any) => {
     observedOfferContexts.push((route.request().headers()["x-sima-tenant-id"] || "") + "|" + new URL(route.request().url()).pathname);
     await route.fallback();
   });
-  await page.route((url) => new URL(url).pathname === "/v1/catalog/products", async (route: any) => {
+  await page.route((url: URL) => new URL(url).pathname === "/v1/catalog/products", async (route: any) => {
     observedTenantHeaders.push(route.request().headers()["x-sima-tenant-id"] || "");
     const tenantId = route.request().headers()["x-sima-tenant-id"];
     const query = new URL(route.request().url()).searchParams.get("q")?.toLowerCase() ?? "";

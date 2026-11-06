@@ -1,6 +1,6 @@
 # CP-012a3 — общий контракт строк CSV/XLSX (synthetic-only)
 
-**Статус:** реализуется в отдельной feature-ветке поверх CP-012a2; до CI результат не подтверждён. Полный G0 остаётся **NOT PASSED**.
+**Статус:** GitHub Actions PASS в отдельной feature-ветке поверх CP-012a2; полный G0 остаётся **NOT PASSED**.
 
 ## Сравнение прежних контрактов
 
@@ -28,4 +28,4 @@ CSV- и XLSX-лимиты по-прежнему обязательны и зад
 
 ## Синтетическое покрытие
 
-CSV и XLSX тестируют общий тип строки/ячейки, заголовки, пустые ячейки, формулы и ошибки некорректных строк с одинаковыми полями позиции и без эхо-содержимого. Предыдущая проверенная база PR #14: API [run 42262769562](https://github.com/Simplkz/SIMA/actions/runs/42262769562) и Web [run 42262769615](https://github.com/Simplkz/SIMA/actions/runs/42262769615) прошли на предшествующем CP-012a2 head. Для этой ветки API/Web CI ожидает запуска; результаты будут записаны после выполнения, без локального клонирования.
+CSV и XLSX тестируют общий тип строки/ячейки, заголовки, пустые ячейки, формулы и ошибки некорректных строк с одинаковыми полями позиции и без эхо-содержимого. Предыдущая проверенная база PR #14: API [run 42262769562](https://github.com/Simplkz/SIMA/actions/runs/42262769562) и Web [run 42262769615](https://github.com/Simplkz/SIMA/actions/runs/42262769615) прошли на предшествующем CP-012a2 head. На implementation commit 8e8e43c268f7a23b0b0b8b188267e32583fe68af GitHub-hosted API [run 42266860016: PASS](https://github.com/Simplkz/SIMA/actions/runs/42266860016): committed lock/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, readiness и 121/121 synthetic unit/API/SQL tests. Benchmark: rows=100001, archive_bytes=1242334, elapsed_ms=27566.0, peak_traced_bytes=14401484; это CI-замер, не production-лимит. Web [run 42266860168: PASS](https://github.com/Simplkz/SIMA/actions/runs/42266860168): Chromium installation, TypeScript, Playwright 4/4 (16.3 s), Next.js production build. Проверки запускались только в GitHub Actions; локального клонирования не было.

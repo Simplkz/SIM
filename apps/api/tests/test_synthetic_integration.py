@@ -37,7 +37,10 @@ def make_engine(
 
 
 def run_mixed_calls_in_order(
-    engine: SyntheticSyncEngine, first_mode: str, second_mode: str
+    engine: SyntheticSyncEngine,
+    first_mode: str,
+    second_mode: str,
+    first_fetch_barrier: Barrier | None = None,
 ):
     first_fetch_entered = Event()
     second_ready = Event()
@@ -51,6 +54,8 @@ def run_mixed_calls_in_order(
         def fetch_page(self, mode: str, cursor: str | None):
             if mode == first_mode and not first_fetch_entered.is_set():
                 first_fetch_entered.set()
+                if first_fetch_barrier is not None:
+                    first_fetch_barrier.wait(timeout=15)
                 if not release_first.wait(timeout=15):
                     raise TimeoutError("mixed_sync_gate_timeout")
             elif mode == second_mode and "state" not in before_second_fetch:
@@ -728,6 +733,126 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         )
         self.assertEqual(history[-2]["last_success_at"], successful_delta.observed_at)
         self.assertEqual(history[-1]["last_success_at"], successful_delta.observed_at)
+
+
+    def test_concurrent_mixed_syncs_keep_two_tenant_states_isolated(self) -> None:
+        registry = SyntheticIntegrationRegistry(fixture=fixture_data())
+        tenant_a_id = "tenant-synthetic-a"
+        tenant_b_id = "tenant-synthetic-b"
+        engine_a = registry.engine_for(tenant_a_id)
+        engine_b = registry.engine_for(tenant_b_id)
+        self.assertIsNot(engine_a, engine_b)
+        self.assertIsNot(engine_a.simulator, engine_b.simulator)
+        self.assertNotEqual(engine_a.context.tenant_id, engine_b.context.tenant_id)
+
+        baseline_a = engine_a.run_full()
+        baseline_b = engine_b.run_full()
+        self.assertEqual(baseline_a.status, "success")
+        self.assertEqual(baseline_b.status, "success")
+        before_a = engine_a.dashboard()
+        before_b = engine_b.dashboard()
+        checkpoint_a = engine_a.checkpoint
+        checkpoint_b = engine_b.checkpoint
+
+        engine_a.simulator = SyntheticResponseSimulator.from_fixture(
+            fixture_data(),
+            transient_failures={("delta", "synthetic-delta-cursor-002"): 3},
+        )
+        tenants_entered = Barrier(2)
+
+        def sync_tenant_a():
+            return run_mixed_calls_in_order(
+                engine_a, "full", "delta", first_fetch_barrier=tenants_entered
+            )
+
+        def sync_tenant_b():
+            return run_mixed_calls_in_order(
+                engine_b, "delta", "full", first_fetch_barrier=tenants_entered
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            future_a = executor.submit(sync_tenant_a)
+            future_b = executor.submit(sync_tenant_b)
+            (full_a, delta_a), state_before_delta_a = future_a.result(timeout=30)
+            (delta_b, full_b), state_before_full_b = future_b.result(timeout=30)
+
+        self.assertIsNotNone(state_before_delta_a)
+        self.assertIsNotNone(state_before_full_b)
+        self.assertEqual(state_before_delta_a["records"], before_a["records"])
+        self.assertEqual(state_before_delta_a["checkpoint"], checkpoint_a)
+        self.assertEqual(
+            state_before_delta_a["last_success_at"], before_a["monitoring"]["last_success_at"]
+        )
+        self.assertEqual(state_before_full_b["checkpoint"].full_snapshot_id, "synthetic-snapshot-001")
+        self.assertEqual(state_before_full_b["checkpoint"].delta_cursor, "synthetic-delta-cursor-002")
+        self.assertEqual(state_before_full_b["last_success_at"], delta_b.observed_at)
+        self.assertEqual(len(state_before_full_b["records"]), 6)
+
+        self.assertEqual(full_a.status, "success")
+        self.assertEqual(delta_a.status, "failed")
+        self.assertEqual(delta_a.error_code, "simulator_unavailable")
+        self.assertEqual(delta_a.inserted_records, 0)
+        self.assertFalse(delta_a.checkpoint_advanced)
+        self.assertEqual(delta_b.status, "success")
+        self.assertEqual(delta_b.inserted_records, 1)
+        self.assertEqual(full_b.status, "success")
+        self.assertEqual(full_b.inserted_records, 0)
+
+        dashboard_a = engine_a.dashboard()
+        dashboard_b = engine_b.dashboard()
+        self.assertEqual(dashboard_a["tenant_id"], tenant_a_id)
+        self.assertEqual(dashboard_b["tenant_id"], tenant_b_id)
+        self.assertTrue(all(row["tenant_id"] == tenant_a_id for row in dashboard_a["records"]))
+        self.assertTrue(all(row["tenant_id"] == tenant_b_id for row in dashboard_b["records"]))
+        self.assertEqual(dashboard_a["records"], before_a["records"])
+        self.assertEqual(dashboard_a["monitoring"]["record_versions"], 5)
+        self.assertEqual(engine_a.checkpoint.full_snapshot_id, "synthetic-snapshot-001")
+        self.assertEqual(engine_a.checkpoint.delta_cursor, "synthetic-delta-cursor-001")
+        self.assertEqual(
+            dashboard_a["monitoring"]["last_success_at"],
+            state_before_delta_a["last_success_at"],
+        )
+        self.assertEqual(len(dashboard_b["records"]), 6)
+        self.assertEqual(dashboard_b["monitoring"]["record_versions"], 6)
+        self.assertEqual(engine_b.checkpoint.full_snapshot_id, "synthetic-snapshot-001")
+        self.assertEqual(engine_b.checkpoint.delta_cursor, "synthetic-delta-cursor-002")
+        self.assertEqual(
+            dashboard_b["monitoring"]["last_success_at"],
+            state_before_full_b["last_success_at"],
+        )
+        self.assertEqual(
+            {
+                row["source_revision"]
+                for row in dashboard_a["records"]
+                if row["object_type"] == "inventory_balance"
+            },
+            {"synthetic-balance-rev-1"},
+        )
+        self.assertEqual(
+            {
+                row["source_revision"]
+                for row in dashboard_b["records"]
+                if row["object_type"] == "inventory_balance"
+            },
+            {"synthetic-balance-rev-1", "synthetic-balance-rev-2"},
+        )
+
+        history_a = dashboard_a["monitoring"]["runs"]
+        history_b = dashboard_b["monitoring"]["runs"]
+        self.assertEqual([row["status"] for row in history_a], ["success", "success", "failed"])
+        self.assertEqual([row["status"] for row in history_b], ["success", "success", "success"])
+        self.assertEqual(len({row["run_id"] for row in history_a}), 3)
+        self.assertEqual(len({row["run_id"] for row in history_b}), 3)
+        self.assertEqual(
+            {row["run_id"] for row in history_a},
+            {baseline_a.run_id, full_a.run_id, delta_a.run_id},
+        )
+        self.assertEqual(
+            {row["run_id"] for row in history_b},
+            {baseline_b.run_id, delta_b.run_id, full_b.run_id},
+        )
+        self.assertEqual(history_a[-1]["last_success_at"], full_a.observed_at)
+        self.assertEqual(history_b[-1]["last_success_at"], full_b.observed_at)
 
 if __name__ == "__main__":
     unittest.main()

@@ -92,6 +92,8 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         self.assertEqual(second.status, "success")
         self.assertEqual(second.inserted_records, 0)
         self.assertEqual(second.duplicate_records, 5)
+        self.assertEqual(second.reconciliation["status"], "matched")
+        self.assertEqual(second.reconciliation["source_identities_missing_from_snapshot"], 0)
         self.assertFalse(second.checkpoint_advanced)
         self.assertEqual(engine.dashboard()["monitoring"]["record_versions"], 5)
 

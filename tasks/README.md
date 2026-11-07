@@ -158,3 +158,6 @@ M1-3 GitHub verification completed for source head `462f22eb9c78d2425fc6fce1aeca
 - [ ] Keep PR draft/unmerged; do not change main, schema, API, permissions, actual 1C, Preview, staging or production.
 
 Open before any persisted mapping: authorize actors and review/approval rule; define transaction/concurrency guarantee; identify how canonical products are created and retired; set audit retention under CP-002. Full G0 remains NOT PASSED.
+
+
+M1-4 checks completed on source commit `71e3b0b92ff4b82dc25779908b2823d449feda2c`: API [run 42360183989: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183989), **166/166** synthetic tests and migration/lock checks; Web [run 42360183983: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183983), TypeScript, Playwright **4/4**, production build. Draft PR [#19](https://github.com/Simplkz/SIMA/pull/19) remains open and unmerged. No local, real 1C, Preview, staging or production test. Full G0 remains NOT PASSED.

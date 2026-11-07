@@ -276,3 +276,8 @@ The pure module apps/api/src/sima/mapping_confirmation_contract.py defines a fut
 A prior synthetic receipt makes a retry with the same command ID and same payload digest return the prior outcome marker; reusing that command ID with changed content is rejected. Actor reference and offset-bearing server timestamp are passed as a separate trusted attribution value, never accepted in the untrusted payload. The module does not authenticate or prove that this separate value is trusted. The result is only an immutable ConfirmationIntent; no event is applied, no mapping is changed, and no receipt is written. Tests use only synthetic values. This is not an API, transaction, authorization, database, or enabled write flow. CP-007 remains read-only.
 
 CI result will be recorded when GitHub Actions complete for the new feature head. Full G0 remains NOT PASSED.
+
+
+### M1-7 GitHub Actions evidence
+
+On source head `9503ed445891f456c299a5717a1dc898ded494cb`, API [run 42373811476: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811476) completed pinned lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, and **177/177 synthetic unit/API/SQL tests**. Web [run 42373811459: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811459) passed TypeScript, Playwright **4/4**, and Next.js production build. Initial API run [42373658250](https://github.com/Simplkz/SIMA/actions/runs/42373658250) failed because a test helper contained a literal backslash-n sequence and raised SyntaxError; corrected in the next commit. No local/live 1C or persistence validation. Full G0 remains NOT PASSED.

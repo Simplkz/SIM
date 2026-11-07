@@ -159,6 +159,33 @@ class SyntheticErpReadContractTests(unittest.TestCase):
         self.assertEqual(other.tenant_id, "tenant-synthetic-b")
         self.assertNotEqual(normalized.idempotency_key, other.idempotency_key)
 
+    def test_same_source_identity_in_separate_erp_instances_stays_distinct(self) -> None:
+        payload = case_payload("product-internal-code-preserves-leading-zeroes")
+        payload["source_revision"] = "same-opaque-revision"
+        payload["source_code"] = "SHARED-CODE-000042"
+
+        ut_record = normalize_product(payload, self.context)
+        accounting_context = ContractContext(
+            tenant_id=self.context.tenant_id,
+            source_instance_id="source-synthetic-accounting",
+            legal_entities={"1c-legal-01": "le-synthetic-accounting"},
+            product_entity_scopes={
+                "1c-product-001": frozenset({"le-synthetic-accounting"})
+            },
+            warehouse_entity_scopes={},
+            sale_entity_scopes={},
+            units=self.context.units,
+            status_mappings=self.context.status_mappings,
+        )
+        accounting_record = normalize_product(payload, accounting_context)
+
+        self.assertEqual(ut_record.tenant_id, accounting_record.tenant_id)
+        self.assertEqual(ut_record.source_record_id, accounting_record.source_record_id)
+        self.assertEqual(ut_record.source_code, accounting_record.source_code)
+        self.assertNotEqual(ut_record.source_instance_id, accounting_record.source_instance_id)
+        self.assertNotEqual(ut_record.legal_entity_ids, accounting_record.legal_entity_ids)
+        self.assertNotEqual(ut_record.idempotency_key, accounting_record.idempotency_key)
+
     def test_payload_cannot_spoof_tenant_legal_entity_product_warehouse_or_sale(self) -> None:
         payload = case_payload("return-is-a-separate-event")
         for forbidden_key in (

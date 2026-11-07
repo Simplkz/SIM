@@ -31,6 +31,16 @@ Both orders end with the same snapshot/cursor pair, six distinct logical record 
 
 Test synchronization must block the first operation inside simulator fetch until the second thread is ready to call the engine, then release it. This proves both orders while still exercising concurrent callers.
 
+
+## Mixed failure/success cases
+
+Begin each case from the same successfully committed synthetic baseline (snapshot 001, delta cursor 001, five baseline revisions and its last-success timestamp). Force the first operation to enter simulator fetch and block it until the second thread is ready to call the engine. Releasing the first operation establishes the serialized order; the queued operation can inspect state before its own fetch begins.
+
+1. **Full fails, then delta succeeds.** Make a later full page fail validation after an earlier page has staged records. Before the queued delta fetches, records, snapshot/cursor pair, and last-success timestamp must exactly equal the baseline. The failed full run publishes zero rows and no checkpoint advance, but retains its failure diagnostic. The delta then reads cursor 001, commits the fixture delta revision once, and advances to cursor 002. Final state is baseline plus that single delta revision; history contains baseline, failed full, successful delta with unique run IDs.
+2. **Delta fails, then full succeeds.** Make the delta stage its first page and exhaust retries on the later page. Before the queued full fetches, records, checkpoint, and last-success timestamp must exactly equal the baseline. The failed delta publishes no staged row and retains its content-free failure diagnostic. The same-snapshot full replay succeeds, adds no duplicate logical revision, and preserves cursor 001. Final state remains the five baseline revisions; history contains baseline, failed delta, successful full with unique run IDs.
+
+In both cases the failure must not mutate committed state; the next successful operation uses the state that existed when its serialized turn began. Diagnostics for both outcomes must remain present. The expected checkpoint is asserted by exact synthetic fixture identity; tokens are not sorted or compared. This contract makes no claim about ordering of distinct snapshot IDs.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

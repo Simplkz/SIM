@@ -284,3 +284,15 @@ These runs are synthetic GitHub CI only. CP-007 remains read-only, M2 runtime is
 - [ ] Record final documentation-head GitHub Actions results from draft PR #31.
 
 No cursor ordering is inferred across distinct snapshot IDs. Synthetic-only, no real 1C. CP-007 remains read-only and Full G0 remains NOT PASSED.
+
+
+## M2 mixed sync failure/success tests
+
+- [x] Record expected behavior before tests: failed full after staging leaves baseline intact before queued delta; failed delta after staging/retry exhaustion leaves baseline intact before queued same-snapshot full replay.
+- [x] Force full-fail → delta-success and delta-fail → full-success order with simulator gates/events, not timing assumptions.
+- [x] Check pre-success records, snapshot/cursor pair and last-success timestamp; check final cursor/versions and all run diagnostics.
+- [x] Correct the test's expected content-free normalizer error code after API run [42409178906](https://github.com/Simplkz/SIM/actions/runs/42409178906) ran 209 tests with one assertion mismatch; the state-preservation cases themselves passed.
+- [x] Verify code/test SHA `1e891f87873027c9a63cc0a2dd2e158adddb2b3c` via API [run 42409462271: PASS](https://github.com/Simplkz/SIM/actions/runs/42409462271): **209/209 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle.
+- [ ] Record API/Web Actions for final documentation head.
+
+Only synthetic tests and contract/docs changed; no runtime behavior change. No real 1C, permission or CP-007 change. Full G0 remains NOT PASSED.

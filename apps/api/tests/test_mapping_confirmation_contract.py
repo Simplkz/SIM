@@ -60,7 +60,8 @@ DEFAULT_TRUSTED = TrustedAuditContext(
 )
 
 
-def evaluate(request, preview, *, current_version="history-v1", active=(), receipts=(), trusted=DEFAULT_TRUSTED):\n    return evaluate_confirmation(
+def evaluate(request, preview, *, current_version="history-v1", active=(), receipts=(), trusted=DEFAULT_TRUSTED):
+    return evaluate_confirmation(
         request,
         preview=preview,
         current_history_version=current_version,

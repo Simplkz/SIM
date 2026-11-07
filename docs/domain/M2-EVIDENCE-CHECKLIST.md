@@ -10,14 +10,14 @@
 
 ### SYNTHETIC TESTED
 
-После завершения CI заполнить commit SHA и ссылки на Actions. Категория охватывает только локальный simulator, M1 normalization, sync/idempotency/checkpoint/reconciliation, tenant-isolated in-memory state и opt-in test/dev API. Она не доказывает совместимость с 1С, доступность объектов или права в реальной/тестовой базе.
+Категория охватывает только локальный simulator, M1 normalization, sync/idempotency/checkpoint/reconciliation, tenant-isolated in-memory state и opt-in test/dev API. Она не доказывает совместимость с 1С, доступность объектов или права в реальной/тестовой базе.
 
-- Feature branch / draft PR:
-- Точный SHA:
-- API Actions:
-- Web Actions:
-- Результаты unit/contract/ASGI тестов:
-- Уточнения/ограничения:
+- Feature branch / draft PR: `codex/sim-m2-synthetic-core-20261107` / [PR #26](https://github.com/Simplkz/SIM/pull/26), draft
+- Точный кодовый и тестовый SHA: `5e5a6f40d459d4a1029a35714bb9fc2efc99dd90`
+- API Actions: [API run 42396756557: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756557); locked dependency/export checks, loopback-only Compose/PostgreSQL, Alembic migration cycle, **200/200 Python tests** — PASS
+- Web Actions: [Web run 42396756495: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756495); TypeScript, Playwright **4/4**, production build — PASS
+- Результаты: contract, integration, negative-scope and ASGI tests прошли в синтетической GitHub Actions среде.
+- Уточнения/ограничения: нет локальной Windows проверки и runtime-теста с 1С; процессные checkpoints/records не сохраняются; CI подтверждает только синтетический код.
 
 ### EVIDENCE VERIFIED
 

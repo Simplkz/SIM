@@ -1,4 +1,4 @@
-# M2 — readiness checklist for a 1C:УТ Kazakhstan adapter
+# M2 — readiness checklist for Kazakhstan 1C read adapters (УТ + Бухгалтерия)
 
 **Status:** preparation only; M2 adapter is NOT STARTED.  
 **Branch:** `codex/sima-3.0-m2-1c-readiness-20261107`, stacked on the unmerged M1-2 draft PR.  
@@ -12,9 +12,9 @@ This is an evidence/intake worksheet. Blank cells mean **unknown**, never a defa
 | Gate | Current status | Evidence needed before M2 implementation |
 |---|---|---|
 | M1 logical contract | Synthetic baseline approved; pure normalizers and contract tests exist | Review M1-2 contract/test result; no runtime authorization implied |
-| Exact 1C:УТ source | **Unknown** | Configuration name, release/build, localization and deployed extensions/customizations |
-| Technical owner and test instance | **Not recorded** | Named accountable 1C technical contact and isolated synthetic/test instance |
-| Source interface and objects | **Unknown** | Version-specific, supported read interface and object/register documentation |
+| Exact 1C:УТ source | Public test target selected; installed build **Unknown** | Target 3.4.5.21; actual configuration/platform/localization/extensions must be read from the isolated test infobase |
+| Technical owner and test instance | Owner designated; test instance **not confirmed** | Simplkz is accountable coordinator; 1C implementer/partner and isolated synthetic pair must be identified/provisioned |
+| Source interface and objects | REST/OData selected as test baseline; target support and read-only behavior **unverified** | Confirm the platform/configuration pair, published object list, least-privilege grants, and negative write tests |
 | CP-002 legal/data review | **Open** | Dated Kazakhstan legal/privacy review, purpose, data classes, region, processors, retention and deletion |
 | CP-003 infrastructure/DR | **Open** | Provider/region decision, security controls, backup/restore evidence and approved/achieved RPO/RTO |
 | G0 | **NOT PASSED** | Owner decision backed by the full evidence register; no real data or pilot before closure |

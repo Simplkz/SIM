@@ -259,3 +259,8 @@ Open gates: CP-007 write permissions remain denied; decide single vs second-pers
 Added a side-effect-free contract evaluator and synthetic tests for stale previews, stable command retries, command ID reuse with changed content, client actor/time rejection, separately supplied trusted attribution, active-link conflicts, and two competing previews. It returns only a validation intent/replay result; it does not apply a mapping or save receipts. No auth or trust boundary is implemented; CP-007 stays read-only.
 
 A separate owner decision packet presents recommended options, consequences and evidence needed for CP-007 mapping permissions, second approval, legal-entity/canonical-product mapping governance, CP-002 audit retention, isolated synthetic 1C test environments, CP-003 recovery/infrastructure, G0 ownership and metric baselines. Recommendations are not approvals. Legal/tax reviewers and verified 1C environment remain open. Exact CI results to be recorded after Actions completion. Full G0 remains NOT PASSED.
+
+
+### M1-7 CI result and correction
+
+Tested source head `9503ed445891f456c299a5717a1dc898ded494cb`: API [run 42373811476: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811476), **177/177** synthetic tests plus lock/export, loopback Compose and migration cycle; Web [run 42373811459: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811459), TypeScript, Playwright 4/4, production build. The first API attempt [42373658250](https://github.com/Simplkz/SIMA/actions/runs/42373658250) caught a literal backslash-n SyntaxError in a new test helper. The helper was corrected and the full API suite rerun successfully. No local or live 1C validation. Full G0 remains NOT PASSED.

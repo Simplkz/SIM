@@ -191,3 +191,25 @@ This is a pure-function test only. It does not establish actual 1C product seman
 ### M1-3 CI evidence
 
 On PR source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508`, GitHub Actions passed: API [run 42358201959](https://github.com/Simplkz/SIMA/actions/runs/42358201959) completed lock/sync/export checks, loopback-only Compose, ephemeral PostgreSQL migration cycle and **152/152 synthetic unit/API/SQL tests**; Web [run 42358201870](https://github.com/Simplkz/SIMA/actions/runs/42358201870) passed TypeScript, Playwright **4/4**, and Next.js production build. The API suite includes 35 M1 contract tests (34 previous M1-2 tests plus this M1-3 source-instance case). This evidence is GitHub-hosted CI for the PR head, not a real 1C connection or runtime integration. Draft PR [#18](https://github.com/Simplkz/SIMA/pull/18) remains unmerged; Full G0 remains NOT PASSED.
+
+
+## 11. M1-4 — proposed manual product-link contract (pure and synthetic)
+
+### Purpose and boundary
+
+A manual link may state that one normalized product record from a trusted 1C:УТ source instance and one normalized product record from a separate trusted 1С:Бухгалтерия source instance refer to an explicitly selected SIMA canonical product. This is a reviewed relationship; it does not merge, overwrite, or replace either source record. No match is inferred from SKU, code, name, barcode, revision, or equal payload values.
+
+The pure model is in apps/api/src/sima/source_mappings.py. It has no I/O, database, API, authorization, or 1C dependency. The caller supplies trusted SourceProductRef values, canonical product ID, actor reference, event timestamp, and a mapping from each source instance/legal-entity pair to a shared canonical legal-entity scope. That context is required; it is not authenticated by this module. Missing or unequal legal-entity scopes fail closed.
+
+### Contract shape and invariants
+
+- SourceProductRef retains tenant ID, source-instance ID, source record ID, opaque source revision and the full legal-entity scope. The source identity key is tenant + source instance + source record ID; revision is retained as the decision evidence and does not create a second product identity.
+- ManualProductMapping carries an explicitly supplied mapping ID and canonical product ID, both source snapshots, tenant, and the shared canonical legal-entity scope. Exactly two different source instances are linked.
+- MappingEvent is an in-memory append-only contract: linked and revoked events retain the same mapping snapshot, event ID, timestamp, actor reference, and a reason code for revocation. A correction appends a revoke event and then, if appropriate, a new mapping ID/event. The original link and both source revisions remain in history.
+- One active mapping may claim a given source identity. A source identity already used by an active link cannot be attached to another canonical product or source record. Revocation releases that identity for a new explicit mapping, while old events remain unchanged.
+- Duplicate mapping IDs, event IDs, replayed/malformed history, same-instance pairs, cross-tenant pairs, missing legal-entity aliases, unequal canonical entity scopes, and inactive/unknown revocations return stable content-free codes.
+- This test model does not define permission to create/revoke, reviewer approval, retention, persistence transactions, concurrency locking, canonical product lifecycle, source revision reconciliation, or how authorized legal-entity aliases are established. Those require separate decisions and a database/API design before production use.
+
+### Synthetic verification
+
+apps/api/tests/test_manual_source_mappings.py checks explicit links, preservation of distinct source IDs and revisions, cross-tenant/entity rejection, active source-identity conflicts (including changed revisions), duplicate IDs, offset-bearing timestamps, append-only revocation, correction after revocation and malformed history. Tests use hand-authored synthetic values only. The contract does not interact with or change the M1-2 normalizer records. GitHub Actions evidence will be recorded after CI finishes for the branch head. Full G0 remains NOT PASSED.

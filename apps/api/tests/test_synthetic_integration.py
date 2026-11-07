@@ -3,7 +3,6 @@ from __future__ import annotations
 import copy
 import unittest
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 from sima.synthetic_integration import (
@@ -17,12 +16,8 @@ from sima.synthetic_integration import (
 )
 
 
-FIXTURE_PATH = Path(__file__).parent / "fixtures" / "m2_synthetic_source.v1.json"
-
-
 def fixture_data() -> dict[str, Any]:
-    import json
-    return json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+    return load_synthetic_fixture()
 
 
 def make_engine(

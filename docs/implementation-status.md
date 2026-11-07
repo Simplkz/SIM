@@ -20,7 +20,7 @@ The module assumes its caller has already authenticated and constructed a tenant
 
 A new intake worksheet, [M2-1C-ADAPTER-READINESS.md](domain/M2-1C-ADAPTER-READINESS.md), lists evidence required for a future read-only 1C:УТ Kazakhstan adapter. It records exact release/build, technical owner, supported interface, per-domain source/register mappings, tenant/legal-entity/product/warehouse/sale scopes, status/unit mappings, revision/cursor/tombstone rules, snapshot completeness, freshness, CP-002 and CP-003 gates. Unknown values remain explicitly **Unknown**; the worksheet introduces no defaults.
 
-M2 adapter status remains **NOT STARTED**. No 1C environment, connection, credentials, files, routes/API, persistence, synchronization or real data was added. This documentation does not grant M2 implementation or G0 approval. Full G0 remains **NOT PASSED**.
+M2 adapter status remains **NOT STARTED**. No 1C environment, connection, credentials, files, routes/API, persistence, synchronization or real data was added. Web [run 42352382871: PASS](https://github.com/Simplkz/SIMA/actions/runs/42352382871) on documentation commit `4a2543f1cc775bf27b28724224478587bfb72e7b`: TypeScript, Playwright 4/4 and production build. API workflow was not triggered for the docs-only diff. This documentation does not grant M2 implementation or G0 approval. Full G0 remains **NOT PASSED**.
 
 ## M1 Contract Foundation — synthetic baseline approved; contract vectors pass
 

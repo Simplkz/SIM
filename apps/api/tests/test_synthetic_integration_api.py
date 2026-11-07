@@ -187,6 +187,18 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         self.assertEqual(json.loads(body), {"detail": "sync_command_invalid"})
         self.assertNotIn(marker, body)
 
+    def test_sync_rejects_unhashable_mode_without_internal_error(self) -> None:
+        response = asyncio.run(
+            _request(
+                self.app,
+                "/v1/synthetic/integration/sync",
+                method="POST",
+                body=b'{"mode":[]}',
+            )
+        )
+        self.assertEqual(_status(response), 400)
+        self.assertEqual(_body(response), {"detail": "sync_command_invalid"})
+
     def test_delta_before_full_returns_safe_failure_and_keeps_state_empty(self) -> None:
         delta = asyncio.run(
             _request(

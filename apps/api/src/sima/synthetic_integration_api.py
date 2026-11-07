@@ -87,7 +87,8 @@ def install_synthetic_integration_routes(
         if (
             not isinstance(command, dict)
             or set(command) != {"mode"}
-            or command.get("mode") not in {"full", "delta"}
+            or not isinstance(command.get("mode"), str)
+            or command["mode"] not in {"full", "delta"}
         ):
             raise HTTPException(status_code=400, detail="sync_command_invalid")
 

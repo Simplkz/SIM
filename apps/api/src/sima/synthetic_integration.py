@@ -307,7 +307,12 @@ class ValidationEngine:
             return "source_context_mismatch"
         if record.object_type not in OBJECT_TYPES:
             return "object_type_invalid"
-        if not record.source_record_id or record.idempotency_key is None:
+        if (
+            not record.source_record_id
+            or not isinstance(record.source_revision, str)
+            or not record.source_revision.strip()
+            or record.idempotency_key is None
+        ):
             return "source_revision_required_for_sync"
         if not re.fullmatch(r"[0-9a-f]{64}", record.payload_sha256):
             return "normalized_digest_invalid"

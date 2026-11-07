@@ -213,3 +213,8 @@ The pure model is in apps/api/src/sima/source_mappings.py. It has no I/O, databa
 ### Synthetic verification
 
 apps/api/tests/test_manual_source_mappings.py checks explicit links, preservation of distinct source IDs and revisions, cross-tenant/entity rejection, active source-identity conflicts (including changed revisions), duplicate IDs, offset-bearing timestamps, append-only revocation, correction after revocation and malformed history. Tests use hand-authored synthetic values only. The contract does not interact with or change the M1-2 normalizer records. GitHub Actions evidence will be recorded after CI finishes for the branch head. Full G0 remains NOT PASSED.
+
+
+### M1-4 GitHub Actions evidence
+
+On source head `71e3b0b92ff4b82dc25779908b2823d449feda2c`, API [run 42360183989: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183989): dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, and **166/166 synthetic unit/API/SQL tests**. Web [run 42360183983: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183983): TypeScript, Playwright **4/4**, and Next.js production build. The API test log confirms 166 tests and OK. These are GitHub-hosted synthetic checks; no local run or 1C integration occurred. Draft PR #19 remains unmerged; Full G0 remains NOT PASSED.

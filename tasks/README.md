@@ -127,3 +127,6 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 - [ ] Complete per-field authority/mapping for Accounting source and CP-002/CP-003 review before any runtime data transfer.
 
 No 1C adapter or exchange was run. M2 runtime stays blocked; no real data, credentials, Preview, staging or production. Full G0 remains NOT PASSED.
+
+
+Documentation update validation: Web GitHub Actions [run 42356063273: PASS](https://github.com/Simplkz/SIMA/actions/runs/42356063273), on exact head `7dd04648ffa7de68645c30074395282e6039b562`; TypeScript, browser acceptance and production build passed. After the final checklist gate wording update, CI was triggered again; report its final result separately. API workflow is not expected for documentation-only changes.

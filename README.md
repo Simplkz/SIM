@@ -346,3 +346,12 @@ The contract is specified in [Concurrent tenant isolation](docs/domain/M2-MIXED-
 Two initial CI attempts exposed test expectation mistakes, not sync defects: [run 42412625622](https://github.com/Simplkz/SIM/actions/runs/42412625622) compared the full checkpoint timestamp to the older baseline after a successful full replay; [run 42412840336](https://github.com/Simplkz/SIM/actions/runs/42412840336) expected the prior last-success timestamp after a later successful full replay. Both were corrected without implementation changes. Code/test SHA `bce39d975d8d127284cfce56fb809eaccf7d03a2`: API [run 42413123347: PASS](https://github.com/Simplkz/SIM/actions/runs/42413123347), **212/212 Python tests**, lock/export, loopback-only Compose/PostgreSQL and Alembic cycle. Final documentation-head CI is linked from draft [PR #34](https://github.com/Simplkz/SIM/pull/34).
 
 This is in-memory synthetic isolation coverage, not a database/RLS or 1C integration test. No implementation behavior changed; CP-007 remains read-only and Full G0 remains **NOT PASSED**.
+
+
+## M2 — одинаковые локальные run ID между tenant (synthetic-only)
+
+Контракт уточняет: run ID счётчик ведётся каждым in-memory engine отдельно. Совпадающий run ID в двух tenant ожидаем; диагностика адресуется только внутри trusted tenant/engine context и остаётся в отдельной истории. Тест запускает tenant A и B синхронно: оба получают одинаковые локальные ID, но для этих ID сохраняют собственные режимы, статусы и timestamps. Это проверяет только память синтетического симулятора, не БД/RLS.
+
+Код/тесты проверены на SHA `988053c8d55a7c72771865383786534c951e482a`: API Actions [run 42416832481: PASS](https://github.com/Simplkz/SIM/actions/runs/42416832481). Никакой дефект реализации не подтверждён; изменились контракт, тесты и документация. PR #35 открыт в draft поверх PR #34. PR #26–#35 остаются open/draft; Full G0 — **NOT PASSED**. Нет подключения к 1С, реальных данных, изменений CP-007/ролей/схемы/permissions, main или удалённых сред.
+
+Final doc-head Actions check before this note, SHA `3ae2c5ba790502364f3a8a934fa7009f553f858e`: API [run 42417009481: PASS](https://github.com/Simplkz/SIM/actions/runs/42417009481), **212/212**; Web [run 42417009389: PASS](https://github.com/Simplkz/SIM/actions/runs/42417009389), TypeScript, Playwright **4/4**, production build. Subsequent documentation-only commit requires its own final-head CI verification.

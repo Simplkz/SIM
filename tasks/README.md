@@ -319,3 +319,16 @@ Only synthetic tests/docs changed; implementation behavior is unchanged. No real
 - [ ] Record API/Web Actions for final documentation head.
 
 No runtime, schema, permission or CP-007 change. Synthetic in-memory only; Full G0 remains NOT PASSED.
+
+
+## M2 — одинаковые run ID между tenant
+
+- [x] Описать допустимое совпадение run ID между разными engine до изменения теста.
+- [x] Добавить детерминированную проверку tenant-specific run history/diagnostics при одинаковых ID.
+- [x] API CI для code/test SHA `988053c8d55a7c72771865383786534c951e482a`: [run 42416832481 PASS](https://github.com/Simplkz/SIM/actions/runs/42416832481).
+- [x] Проверить: реализационный дефект не подтверждён; поведение синхронизации не менялось.
+- [x] API [run 42417009481: PASS](https://github.com/Simplkz/SIM/actions/runs/42417009481), 212/212; Web [run 42417009389: PASS](https://github.com/Simplkz/SIM/actions/runs/42417009389), TypeScript, Playwright 4/4 и production build на SHA `3ae2c5ba790502364f3a8a934fa7009f553f858e`.
+
+Synthetic in-memory only. CP-007 остаётся read-only; без реальной 1С, схемы, ролей, permissions, main или deployment. Full G0 remains **NOT PASSED**.
+
+Итоговые проверки после этой записи выполняются на точном HEAD ветки и записаны в PR #35.

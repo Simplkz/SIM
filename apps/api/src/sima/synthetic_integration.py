@@ -434,13 +434,19 @@ class SyntheticSyncEngine:
             inserted = len(staged)
             self._records.update(staged)
             observed_at = _now_iso(self._clock)
+            same_snapshot_replay = self._checkpoint.full_snapshot_id == snapshot_id
+            committed_delta_cursor = (
+                self._checkpoint.delta_cursor
+                if same_snapshot_replay and self._checkpoint.delta_cursor is not None
+                else checkpoint_after
+            )
             advanced = (
                 self._checkpoint.full_snapshot_id != snapshot_id
-                or self._checkpoint.delta_cursor != checkpoint_after
+                or self._checkpoint.delta_cursor != committed_delta_cursor
             )
             self._checkpoint = SyncCheckpoint(
                 full_snapshot_id=snapshot_id,
-                delta_cursor=checkpoint_after,
+                delta_cursor=committed_delta_cursor,
                 updated_at=observed_at,
             )
             self._last_success_at = observed_at

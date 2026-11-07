@@ -1,5 +1,21 @@
 # SIMA — статус реализации
 
+## M1-2 — clean ERP contract core (implemented; GitHub CI passed)
+
+Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` starts at approved M1 head `f04dff6134cff1b98f4285bb0632228b621358f8`. The tested source head was `86abedbc03c5f4e069d4b231fd985c1eaf1f732a` in draft PR [#16](https://github.com/Simplkz/SIMA/pull/16).
+
+`apps/api/src/sima/erp_contracts.py` implements pure normalization/validation for product, warehouse, inventory balance, sale line and return line using the existing Python standard library. The versioned synthetic fixture provides explicit unit/status mappings; the M1 test module calls runtime normalizers rather than a parallel oracle.
+
+Coverage includes trusted tenant/source context, prohibited payload scope fields, explicit legal-entity/product/warehouse/sale references, same-entity checks, opaque revisions/idempotency without ordering/current-version selection, freshness unknown, exact Decimal strings, preserved source identifiers/dates/units, nullable stock measures, status-gated sales, separate returns, missing/foreign links, quality flags and content-free errors.
+
+- API [GitHub Actions run 42295291474: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291474) on PR source head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`: locked dependency sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, readiness, **151/151 tests total** including **34 M1-2 contract tests**.
+- Web [run 42295291385: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291385) on the same PR source head: TypeScript, Playwright **4/4**, Next.js production build.
+- Pre-fix API [run 42294973733: FAIL](https://github.com/Simplkz/SIMA/actions/runs/42294973733): one test asserted unequal idempotency values for two records without source revisions (both correctly `None`). The test was corrected to provide an explicit revision, then the final API workflow passed.
+- Web [run 42294973567: PASS](https://github.com/Simplkz/SIMA/actions/runs/42294973567) also completed before the final test-only correction.
+
+The module assumes its caller has already authenticated and constructed a tenant-scoped trusted context; it does not enforce membership/RLS. No database/API/auth/persistence/sync/outbox, adapter, dependency, schema, role/permission, finance field or formula changed. No local execution, real 1C, customer data, hosted service or deployment was used. Full G0 remains **NOT PASSED**.
+
+
 ## M1 Contract Foundation — synthetic baseline approved; contract vectors pass
 
 Owner confirmed the recommended synthetic baseline on 2026-11-07. Branch codex/sima-3.0-m1-erp-read-contract-20261107, based on M0 PR #15 head b72c45062748c3c695271205040a8ab087cb3857, contains the logical read-only contract and a test-only synthetic reference oracle plus versioned fixture apps/api/tests/fixtures/erp_read_contract.v1.json. It does not exercise application runtime or connect to 1C. API [run 42291210220: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291210220) on test commit `7c0407d0270ea3fe2e70a27de0b11269228628a8`: lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, and 145/145 synthetic tests (28 M1 reference-vector tests). Web [run 42289799401: PASS](https://github.com/Simplkz/SIMA/actions/runs/42289799401) on documentation commit `e80896ad27776c214ddd4b8e20d83bf3ee48bb23`: TypeScript, Playwright 4/4, production build. No API, schema, migration, formula, grants or permissions changed. Remaining 1C version/technical owner, exact entity/snapshot mappings, revision ordering, freshness thresholds and CP-002 retention questions remain open. G0 NOT PASSED.

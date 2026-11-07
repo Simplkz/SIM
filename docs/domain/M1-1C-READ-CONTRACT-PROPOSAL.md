@@ -119,13 +119,13 @@ After owner approval, add synthetic-only tests for:
 13. Out-of-order older revision cannot replace a newer one; missing source version does not invent an ordering.
 14. Invalid numeric text, timestamps and timezone values fail closed without returning the original payload in errors.
 
-The baseline was approved by the owner on 2026-11-07. Synthetic vectors now live in `apps/api/tests/test_erp_read_contract_proposal.py`. This test-only reference oracle does not import or exercise SIMA runtime code and is not evidence of a working 1C integration or authorization path. It does not authorize a database/API implementation or change the current read-only matrix.
+The baseline was approved by the owner on 2026-11-07. Initial M1-1 synthetic vectors used a test-only reference oracle. In M1-2, `apps/api/tests/test_erp_read_contract_proposal.py` was changed to exercise the pure runtime normalizers in `apps/api/src/sima/erp_contracts.py`; this is still not evidence of a working 1C integration, authorization path, API or RLS enforcement. It does not change the current read-only matrix.
 
 ## 6. Migration and rollback plan
 
 **This proposal does not change the database.** Migrations 0001–0007 stay immutable; no grants, roles, RLS policies or endpoints change.
 
-If approved, the next narrow implementation should be pure normalization/validation code plus synthetic tests against in-memory objects. Do not add a connector, upload, persistent sync tables or raw payload storage in that increment. That commit can be reverted with git revert; it has no database side effects.
+M1-2 implements the proposed pure normalization/validation code with synthetic tests against the versioned JSON fixture. It adds no connector, upload, persistent sync tables or raw payload storage. Revert the code commit to roll it back; it has no database side effects. M2 remains gated on the version-specific source mappings, test instance and CP-002/003/G0 evidence in §9.
 
 Any future persistence requires a separate decision and additive Alembic revision after the existing head, with composite tenant/entity foreign keys and tests under existing app/migrator roles. Do not rewrite old migration files. Before real records are allowed, define retention, deletion, backup/restore, conflict resolution and a tested rollback; a Git revert is not a database restore. Full G0 and CP-002/CP-003 remain NOT PASSED.
 
@@ -146,4 +146,36 @@ The owner confirmed the recommended synthetic baseline on 2026-11-07. Remaining 
 
 ## 8. Contract-test evidence
 
-API [run 42291210220: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291210220) on test commit `7c0407d0270ea3fe2e70a27de0b11269228628a8`: lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, and 145/145 synthetic tests (28 M1 reference-vector tests). Web [run 42291704572: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291704572) on documentation commit `b1223587ff41cd4cd5175ed28d2e40193759a4a6`: TypeScript, Playwright 4/4, production build. Machine-readable synthetic examples are in `apps/api/tests/fixtures/erp_read_contract.v1.json`; test-only reference assertions are in `apps/api/tests/test_erp_read_contract_proposal.py`. These fixtures do not exercise runtime/API/RLS or a real 1C adapter; no schema, migration, role, permission or financial formula changed. Full G0 remains NOT PASSED.
+Historical M1-1 evidence on test commit `7c0407d0270ea3fe2e70a27de0b11269228628a8`: API [run 42291210220: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291210220), 145/145 synthetic tests (then 28 reference-vector tests); Web [run 42291704572: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291704572), TypeScript, Playwright 4/4 and production build. At that commit, tests used a separate test-only oracle and did not exercise runtime code. M1-2 now updates that test module to call the runtime functions; see §9. Neither stage tests a real 1C adapter or runtime API/RLS.
+
+
+## 9. M1-2 — чистое ядро контракта (synthetic-only)
+
+Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` основана на M1 head `f04dff6134cff1b98f4285bb0632228b621358f8`. В `apps/api/src/sima/erp_contracts.py` реализованы чистые функции нормализации пяти типов: `product`, `warehouse`, `inventory_balance`, `sale_line` и `return_line`. Используются только уже имеющиеся стандартные библиотеки Python; новой зависимости нет.
+
+### Граница доверия и проверки
+
+- Tenant и source instance берутся из переданного сервером `ContractContext`. Идентификаторы tenant, legal entity, SIMA product/warehouse и оригинальной продажи из payload отвергаются; остальные незаданные поля также запрещены.
+- Доступные source legal entity, product, warehouse и sale references сверяются только с явными mapping-ами данного контекста. Для строки остатка/продажи/возврата товар и склад должны относиться к одной явной legal entity; ссылка возврата на исходную продажу, если передана, должна быть в той же entity.
+- Внутренние и внешние коды, имена и SKU остаются атрибутами; они не объединяют записи. Неизвестные единицы и статусы дают quality flags без догадки/конвертации.
+- Source IDs, коды, revision tokens, source timestamps/as-of values и units сохраняются как получены; даты операции валидируются как ISO date. Offset-bearing timestamps обязательны там, где timestamp передан. Freshness остаётся `unknown`; версии остаются `revision_ordering="unresolved"`. Активная/последняя версия не выбирается и строки не сохраняются.
+- Idempotency key строится только при наличии source revision из tenant + source instance + тип записи + source ID + opaque revision. Совпадение ключа не является решением о порядке ревизий; fingerprint оставляет возможность обнаружить конфликт содержимого.
+- Остаток хранит только независимые physical/reserved/unavailable меры. Отсутствующие меры остаются `None` и получают quality flags; полнота scope неизвестна, если не передана явно. Поля/формулы available quantity нет.
+- Строка продажи подтверждена для дальнейшего подсчёта только когда явно mapped status равен `posted` и quantity положительно. Неподтверждённый, неизвестный, нулевой или отрицательный случай не принимается за продажу. Возврат — отдельный тип события, не выводится из продажи; отсутствующая ссылка на исходную продажу помечается `missing_original_sale`, чужая ссылка отклоняется.
+- Ошибки содержат только стабильный machine-readable code. Не включаются исходный payload, значение поля, имя/код товара или причина библиотеки.
+
+### Fixture и тесты
+
+`apps/api/tests/fixtures/erp_read_contract.v1.json` остаётся версионированным синтетическим эталоном; его mapping-ы единиц и статусов объявлены явно. `apps/api/tests/test_erp_read_contract_proposal.py` вызывает настоящие runtime-нормализаторы и проверяет принятые/отклонённые fixture-векторы, tenant/source binding, legal entity scope, чужие product/warehouse/sale references, неизвестные статусы/единицы, точные Decimal, даты и timestamp, независимые остатки, отдельные продажи/возвраты, idempotency и content-free ошибки.
+
+Это **чистая типизация и проверка данных**, не интеграция. Здесь нет адаптера 1С, OIDC/auth middleware, tenant authorization, API/маршрута, DB session, записи, синхронизации, outbox, RLS изменений или runtime-подключения. Владелец `ContractContext` обязан получить его после реальной серверной авторизации; этот модуль не проверяет членство сам.
+
+GitHub Actions checked PR #16 source head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`:
+- API [run 42295291474: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291474): pinned dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade → downgrade → upgrade, readiness and **151/151 total tests**, including **34 M1-2 contract tests**.
+- Web [run 42295291385: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291385): TypeScript, Playwright **4/4**, Next.js production build.
+- Earlier API run [42294973733: FAIL](https://github.com/Simplkz/SIMA/actions/runs/42294973733) on the pre-fix candidate had one test assertion comparing two absent idempotency keys; the assertion was corrected to use explicit source revisions and the final API run passed. Earlier Web run [42294973567: PASS](https://github.com/Simplkz/SIMA/actions/runs/42294973567) also completed.
+These checks run against the PR head (Actions checks out its merge candidate); the source head SHA above is exact. No local execution was performed. Full G0 остаётся **NOT PASSED**; реальные данные, 1С, hosted services, Preview, staging и production вне допуска.
+
+### Перед M2 — 1С адаптером
+
+Нужны конкретный release/build и настройки 1С:УТ Казахстан; технический владелец и документация/синтетическая тестовая база; проверенные соответствия объектов и статусов, register/scope семантика остатков, идентификаторы и mappings источников; документированные revision/cursor/tombstone semantics и правило replay; согласованные freshness thresholds/clock skew; решения CP-002 по legal basis, регионам, хранению и доступу; CP-003 выбор инфраструктуры, backup/restore и RPO/RTO. До закрытия этих пунктов контракт не позволяет строить adapter и тем более читать реальные данные.

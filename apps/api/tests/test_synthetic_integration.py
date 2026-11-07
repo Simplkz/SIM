@@ -826,8 +826,7 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         self.assertEqual(engine_b.checkpoint.full_snapshot_id, "synthetic-snapshot-001")
         self.assertEqual(engine_b.checkpoint.delta_cursor, "synthetic-delta-cursor-002")
         self.assertEqual(
-            dashboard_b["monitoring"]["last_success_at"],
-            state_before_full_b["last_success_at"],
+            dashboard_b["monitoring"]["last_success_at"], full_b.observed_at
         )
         self.assertEqual(
             {

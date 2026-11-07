@@ -1,5 +1,7 @@
 # SIM — статус реализации
 
+> **Текущая марка (решение владельца, 2026-11-07): SIM — Smart Integrated Management.** `SIMA` сохранено только в исторических baseline/этапах, именах веток и совместимом API-заголовке. M0 не выявил подтверждённых кандидатов на удаление legacy-файлов; CostPilot материалы оставлены как источник для проверки переноса и формул. Full G0: **NOT PASSED**.
+
 ## M1-2 — clean ERP contract core (implemented; GitHub CI passed)
 
 Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` starts at approved M1 head `f04dff6134cff1b98f4285bb0632228b621358f8`. The tested source head was `86abedbc03c5f4e069d4b231fd985c1eaf1f732a` in draft PR [#16](https://github.com/Simplkz/SIM/pull/16).

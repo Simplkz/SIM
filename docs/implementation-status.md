@@ -222,3 +222,12 @@ Branch codex/sima-3.0-m1-4-manual-source-mapping-20261107 adds an in-memory cont
 Correction is represented as an appended revoke event retaining the original mapping snapshot and reason code. A corrected link receives new mapping/event IDs. Synthetic tests cover accepted link, preservation, tenant/entity boundaries, identity conflicts, duplicate IDs, event timestamps, revocation/history and correction. Exact CI results for the branch head will be recorded after completion.
 
 This module does not authenticate actor/context, authorize mapping actions, persist events, handle concurrency, create a canonical product, or connect to 1C. No schema, API, adapter, permissions, migration, financial formula, or remote environment change. Full G0 remains NOT PASSED.
+
+
+### M1-4 CI evidence
+
+On source commit `71e3b0b92ff4b82dc25779908b2823d449feda2c`:
+- API [run 42360183989: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183989), **166/166** synthetic unit/API/SQL tests, lock/export checks, loopback-only Compose and migration cycle.
+- Web [run 42360183983: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183983), TypeScript, Playwright **4/4**, production build.
+
+No local validation or real 1C operation is claimed. Draft PR #19 is unmerged. Full G0 remains NOT PASSED.

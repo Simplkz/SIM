@@ -84,6 +84,19 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         self.assertEqual(dashboard["source_profile"]["platform_build"], "Unknown")
         self.assertEqual(dashboard["deletion_policy"], "absent_from_snapshot_never_deletes")
 
+    def test_full_snapshot_rejects_rows_outside_declared_object_scope_atomically(self) -> None:
+        fixture = fixture_data()
+        for page in fixture["full_pages"]:
+            page["covered_object_types"] = ["product"]
+        engine = make_engine(fixture)
+        result = engine.run_full()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "snapshot_record_outside_scope")
+        self.assertEqual(result.rejected_records, 1)
+        self.assertEqual(engine.dashboard()["monitoring"]["record_versions"], 0)
+        self.assertIsNone(engine.checkpoint.full_snapshot_id)
+        self.assertIsNone(engine.checkpoint.delta_cursor)
+
     def test_full_snapshot_replay_is_idempotent(self) -> None:
         engine = make_engine()
         first = engine.run_full()

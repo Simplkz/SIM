@@ -267,3 +267,12 @@ This section specifies a future human workflow for a pure mapping decision. It d
 - Define the persistent concurrency/version primitive and user-facing stale-preview resolution before schema/API work.
 
 This is a design only; no code, test, API, database, migration, authorization, 1C integration or storage was added in M1-6. The M1-4/5 synthetic contract tests remain the only behavior evidence. Full G0 remains NOT PASSED.
+
+
+## 14. M1-7 — synthetic confirmation command contract (no write path)
+
+The pure module apps/api/src/sima/mapping_confirmation_contract.py defines a future command-validation contract only. A preview fingerprint binds the explicit mapping snapshot (tenant, both source instances/IDs/revisions, legal-entity scope, canonical target) to an opaque history version. Confirmation payload is restricted to command ID, preview fingerprint, and expected history version. A changed history/preview is stale; an active source identity conflict is rejected.
+
+A prior synthetic receipt makes a retry with the same command ID and same payload digest return the prior outcome marker; reusing that command ID with changed content is rejected. Actor reference and offset-bearing server timestamp are passed as a separate trusted attribution value, never accepted in the untrusted payload. The module does not authenticate or prove that this separate value is trusted. The result is only an immutable ConfirmationIntent; no event is applied, no mapping is changed, and no receipt is written. Tests use only synthetic values. This is not an API, transaction, authorization, database, or enabled write flow. CP-007 remains read-only.
+
+CI result will be recorded when GitHub Actions complete for the new feature head. Full G0 remains NOT PASSED.

@@ -1,5 +1,7 @@
 # SIMA 3.0 — запись baseline и первичный аудит M0
 
+> **Brand context (2026-11-07):** this audit records the SIMA-named baseline as inspected on 2026-11-06. The current product name is SIM; historical product wording, paths, branches and compatibility identifiers below are intentionally preserved.
+
 **Дата решения:** 2026-11-06  
 **Основание:** владелец принял `SIMA_3_0_Master_TZ.docx`, версия 1.0 от 2026-11-06, как новый продуктовый baseline SIMA 3.0.  
 **Статус M0:** начат; первичная инвентаризация GitHub-снимка выполнена, полный M0 review и exit criteria ещё не закрыты.  

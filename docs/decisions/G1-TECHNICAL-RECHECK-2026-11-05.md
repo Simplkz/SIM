@@ -1,5 +1,7 @@
 # G1 technical recheck — 2026-11-05
 
+> **Brand context (2026-11-07):** this recheck is dated 2026-11-05, before the SIMA → SIM rename. Repository and design-reference names below are preserved as historical snapshot details.
+
 **Repository:** `Simplkz/SIMA`  
 **Branch:** `codex/sima-cp008-audit-outbox-20261105`  
 **Scope:** CP-006/007 identity/session contracts and CP-008 append-only audit, outbox dispatcher/handler contract. Synthetic test data only.

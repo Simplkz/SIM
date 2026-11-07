@@ -1,5 +1,7 @@
 # SIMA 3.0 — пакет решений владельца по G0 и ручным mapping
 
+> **Brand update (2026-11-07):** current product name is SIM. The SIMA title records the name used when this owner decision packet was prepared; its decisions and evidence status are unchanged.
+
 Дата подготовки и обновления: 2026-11-07. Статус: **часть governance-принципов утверждена владельцем; остальные решения и внешние доказательства открыты**. Полный G0 остаётся **NOT PASSED**. Утверждение принципов не включает запись, реальные данные, пилот или production.
 
 ## Краткое состояние

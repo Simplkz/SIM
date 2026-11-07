@@ -1,5 +1,7 @@
 # G0 evidence register and factual service map
 
+> **Brand context:** this register is a 2026-11-06 snapshot, when the product/repository used the name SIMA. The owner renamed the product and repository to SIM on 2026-11-07; the snapshot's historical findings are unchanged.
+
 **Snapshot date:** 2026-11-06  
 **Scope:** SIMA repository and supplied G0 evidence packet; source inspection only. This is not a legal, tax, security or infrastructure audit. A configuration in GitHub is not proof that a service is running or that a vendor contract exists.
 

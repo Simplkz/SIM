@@ -126,6 +126,18 @@ def _replay(
         if event.action == "linked":
             if event.reason_code is not None or mapping.mapping_id in known:
                 raise MappingContractError("history_invalid")
+            candidate_identities = {
+                _source_identity(mapping.left),
+                _source_identity(mapping.right),
+            }
+            if any(
+                candidate_identities
+                & {_source_identity(existing.left), _source_identity(existing.right)}
+                for existing in active.values()
+            ):
+                # A history assembled from competing decisions against the same
+                # stale snapshot must fail closed when replayed.
+                raise MappingContractError("history_source_identity_conflict")
             known[mapping.mapping_id] = mapping
             active[mapping.mapping_id] = mapping
         elif event.action == "revoked":

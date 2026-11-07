@@ -175,3 +175,17 @@ Future persistence still needs a separately reviewed atomic uniqueness and trans
 
 
 M1-5 source head `93722abdf34dcb3a22bea3d40e69b6186797010b`: API [run 42360864986: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360864986), 169/169 tests; Web [run 42360865016: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360865016), TypeScript, Playwright 4/4, production build. M1-4 Web run [42360391238: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360391238) completed for SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f`. PR #20 remains draft and unmerged; Full G0 remains NOT PASSED.
+
+
+## M1-6 — mapping confirmation design
+
+- [x] Specify preview contents and explicit human confirmation for creation.
+- [x] Specify controlled reason + explicit mapping-specific confirmation for revocation.
+- [x] Specify trusted actor and server timestamp; client-supplied actor/time are not trusted.
+- [x] Specify retry safety, stale-preview rejection, endpoint uniqueness and atomic concurrency checks as future requirements.
+- [ ] Decide who may create/revoke under a future CP-007 write matrix; current access remains read-only.
+- [ ] Decide single-person vs second-person approval.
+- [ ] Approve canonical product/legal-entity mapping governance and audit reason/retention under CP-002.
+- [ ] Define persistence transaction/version strategy before any schema/API implementation.
+
+M1-6 is design-only: no tests or executable changes, no roles/auth/API/database/migrations or 1C connection. Full G0 remains NOT PASSED.

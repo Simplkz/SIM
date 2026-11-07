@@ -264,3 +264,7 @@ A separate owner decision packet presents recommended options, consequences and 
 ### M1-7 CI result and correction
 
 Tested source head `9503ed445891f456c299a5717a1dc898ded494cb`: API [run 42373811476: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811476), **177/177** synthetic tests plus lock/export, loopback Compose and migration cycle; Web [run 42373811459: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811459), TypeScript, Playwright 4/4, production build. The first API attempt [42373658250](https://github.com/Simplkz/SIMA/actions/runs/42373658250) caught a literal backslash-n SyntaxError in a new test helper. The helper was corrected and the full API suite rerun successfully. No local or live 1C validation. Full G0 remains NOT PASSED.
+
+## G0 evidence collection — status 2026-11-07
+
+Prepared a fillable, non-authoritative evidence intake worksheet at `docs/compliance/G0-EVIDENCE-COLLECTION-WORKSHEET-2026-11-07.md`. It records source-verified facts separately from missing owner responses and third-party evidence for CP-001/002/003, reviewer appointments, service/region map, synthetic DR rehearsal, and isolated 1C test environment. No qualified reviewer, provider contract/region, backup restoration, or actual 1C environment has been newly evidenced by this update. The owner decisions in PR #22 remain proposals awaiting the owner. Do not store secrets, real customer data, credentials, or unredacted confidential documents in GitHub. Full G0 remains **NOT PASSED**.

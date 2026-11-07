@@ -40,3 +40,7 @@
 - CP-001 canonical synthetic control cases and three-metric definitions
 
 **Nothing in this packet is a legal, tax, accounting, customs, security, or infrastructure approval.** It records proposed engineering choices and required evidence only.
+
+## Форма сбора доказательств
+
+Чтобы отделить факты от неизвестных и безопасно передать владельцу список полей, см. [G0 evidence collection worksheet](../compliance/G0-EVIDENCE-COLLECTION-WORKSHEET-2026-11-07.md). На срез 2026-11-07 новые ответы владельца и подписанные заключения не предоставлены. Все рекомендации в этом пакете остаются **ожидающими решения**; тестовая 1С-среда, hosted-регионы/договоры и DR-восстановление не подтверждены. Не помещать секреты и неотредактированные конфиденциальные документы в GitHub. Full G0 остаётся **NOT PASSED**.

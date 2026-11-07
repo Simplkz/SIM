@@ -239,3 +239,7 @@ Draft [PR #18](https://github.com/Simplkz/SIMA/pull/18), branch `codex/sima-3.0-
 ### M1-7 проверки
 
 На code-head `9503ed445891f456c299a5717a1dc898ded494cb` API [run 42373811476](https://github.com/Simplkz/SIMA/actions/runs/42373811476) прошёл **177/177** synthetic unit/API/SQL tests, lock/export, loopback Compose и миграционный цикл. Web [run 42373811459](https://github.com/Simplkz/SIMA/actions/runs/42373811459) прошёл TypeScript, Playwright **4/4** и production build. Первоначальный API run [42373658250](https://github.com/Simplkz/SIMA/actions/runs/42373658250) завершился SyntaxError из-за буквальной последовательности `\\n` в тестовом helper; helper исправлен, последующий полный API suite прошёл. Тесты GitHub-hosted; локальный и реальный 1С запуск не выполнялись.
+
+## Сбор недостающих G0-доказательств
+
+Подготовлена [форма сбора доказательств и решений владельца](docs/compliance/G0-EVIDENCE-COLLECTION-WORKSHEET-2026-11-07.md). Она отделяет подтверждённые по исходникам факты от документов, которые должны предоставить квалифицированные reviewers, владельцы инфраструктуры и администратор 1С. На текущем срезе новые решения/подписанные заключения не получены; фактологические поля намеренно оставлены открытыми. Не помещать секреты, реальные клиентские данные, credentials или неотредактированные конфиденциальные документы в GitHub. Full G0 остаётся **NOT PASSED**.

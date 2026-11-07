@@ -170,6 +170,101 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         self.assertEqual(_body(tenant_b)["tenant_id"], TENANT_B)
         self.assertEqual(_body(tenant_b)["monitoring"]["record_versions"], 0)
 
+    def test_dashboard_keeps_same_run_and_source_ids_scoped_to_authenticated_tenant(self) -> None:
+        def sync(tenant: str, cookie: str, mode: str) -> dict[str, Any]:
+            response = asyncio.run(
+                _request(
+                    self.app,
+                    "/v1/synthetic/integration/sync",
+                    method="POST",
+                    tenant=tenant,
+                    cookie=cookie,
+                    body=json.dumps({"mode": mode}).encode("utf-8"),
+                )
+            )
+            self.assertEqual(_status(response), 200)
+            return _body(response)["run"]
+
+        session_a = "sima_session=synthetic-session-a"
+        session_b = "sima_session=synthetic-session-b"
+
+        # Both engines use the same fixture/source IDs and start their local
+        # run counters at 1. Interleave distinct diagnostic outcomes.
+        run_a1 = sync(TENANT_A, session_a, "full")
+        run_b1 = sync(TENANT_B, session_b, "delta")
+        run_a2 = sync(TENANT_A, session_a, "delta")
+        run_b2 = sync(TENANT_B, session_b, "full")
+
+        self.assertEqual((run_a1["run_id"], run_b1["run_id"]), (
+            "synthetic-run-000001",
+            "synthetic-run-000001",
+        ))
+        self.assertEqual((run_a2["run_id"], run_b2["run_id"]), (
+            "synthetic-run-000002",
+            "synthetic-run-000002",
+        ))
+        self.assertEqual((run_a1["mode"], run_a1["status"]), ("full", "success"))
+        self.assertEqual((run_a2["mode"], run_a2["status"]), ("delta", "success"))
+        self.assertEqual((run_b1["mode"], run_b1["status"]), ("delta", "failed"))
+        self.assertEqual(run_b1["error_code"], "full_sync_required")
+        self.assertEqual((run_b2["mode"], run_b2["status"]), ("full", "success"))
+
+        dashboard_a_response = asyncio.run(
+            _request(self.app, "/v1/synthetic/integration/dashboard", tenant=TENANT_A, cookie=session_a)
+        )
+        dashboard_b_response = asyncio.run(
+            _request(self.app, "/v1/synthetic/integration/dashboard", tenant=TENANT_B, cookie=session_b)
+        )
+        self.assertEqual((_status(dashboard_a_response), _status(dashboard_b_response)), (200, 200))
+        dashboard_a = _body(dashboard_a_response)
+        dashboard_b = _body(dashboard_b_response)
+
+        self.assertEqual(dashboard_a["tenant_id"], TENANT_A)
+        self.assertEqual(dashboard_b["tenant_id"], TENANT_B)
+        self.assertEqual(dashboard_a["monitoring"]["record_versions"], 6)
+        self.assertEqual(dashboard_b["monitoring"]["record_versions"], 5)
+        self.assertTrue(all(row["tenant_id"] == TENANT_A for row in dashboard_a["records"]))
+        self.assertTrue(all(row["tenant_id"] == TENANT_B for row in dashboard_b["records"]))
+
+        identities_a = {
+            (row["object_type"], row["source_record_id"])
+            for row in dashboard_a["records"]
+        }
+        identities_b = {
+            (row["object_type"], row["source_record_id"])
+            for row in dashboard_b["records"]
+        }
+        self.assertEqual(len(identities_a), 5)
+        self.assertEqual(identities_a, identities_b)
+        revisions_a = {
+            row["source_revision"]
+            for row in dashboard_a["records"]
+            if row["object_type"] == "inventory_balance"
+        }
+        revisions_b = {
+            row["source_revision"]
+            for row in dashboard_b["records"]
+            if row["object_type"] == "inventory_balance"
+        }
+        self.assertEqual(revisions_a, {"synthetic-balance-rev-1", "synthetic-balance-rev-2"})
+        self.assertEqual(revisions_b, {"synthetic-balance-rev-1"})
+
+        history_a = dashboard_a["monitoring"]["runs"]
+        history_b = dashboard_b["monitoring"]["runs"]
+        self.assertEqual([row["run_id"] for row in history_a], [run_a1["run_id"], run_a2["run_id"]])
+        self.assertEqual([row["run_id"] for row in history_b], [run_b1["run_id"], run_b2["run_id"]])
+        self.assertEqual(
+            [(row["mode"], row["status"]) for row in history_a],
+            [("full", "success"), ("delta", "success")],
+        )
+        self.assertEqual(
+            [(row["mode"], row["status"]) for row in history_b],
+            [("delta", "failed"), ("full", "success")],
+        )
+        self.assertEqual(history_b[0]["last_success_at"], None)
+        self.assertEqual(history_b[1]["last_success_at"], dashboard_b["monitoring"]["last_success_at"])
+        self.assertEqual(history_a[-1]["last_success_at"], dashboard_a["monitoring"]["last_success_at"])
+
     def test_sync_rejects_payload_tenant_and_unknown_command_fields_without_echo(self) -> None:
         marker = b"private-synthetic-marker"
         response = asyncio.run(

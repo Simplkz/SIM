@@ -365,3 +365,12 @@ Synthetic-only; CP-007 remains read-only; real 1C remains unconnected; Full G0 r
 Это in-memory synthetic contract; он не подтверждает уникальность ключей в БД и не является проверкой RLS. CP-007 read-only, схема, роли и permissions не менялись; реальной 1С и реальных данных нет. PR #35 — открытый draft поверх #34. Full G0 remains **NOT PASSED**.
 
 Verification note: API run [42417009481: PASS](https://github.com/Simplkz/SIM/actions/runs/42417009481), **212/212 Python tests**; Web run [42417009389: PASS](https://github.com/Simplkz/SIM/actions/runs/42417009389), TypeScript, Playwright **4/4**, production build. Both tested documentation head `3ae2c5ba790502364f3a8a934fa7009f553f858e`; final branch-head checks are recorded in PR #35.
+
+## M2 follow-up — diagnostic dashboard tenant boundary
+
+- [x] Зафиксировать ожидаемое поведение для одинаковых fixture source IDs и tenant-local run IDs до теста.
+- [x] Через аутентифицированный synthetic API проверить interleaved histories: tenant A full/delta success; tenant B delta failure/full success.
+- [x] Проверить, что dashboard каждого tenant показывает только его статусы, last-success, checkpoint и записи, хотя run/source IDs совпадают.
+- [x] API GitHub Actions для code/test SHA `e4cf08bb824f62f8053fbabc880aa7726f7b9f5e`: [run 42417783448 PASS](https://github.com/Simplkz/SIM/actions/runs/42417783448), **213/213 tests**, lock/export, loopback Compose/PostgreSQL, migration cycle.
+
+Review не подтвердил defect реализации, runtime-поведение не менялось. Web workflow не запускался для backend/test/docs-only diff. Сценарий проверяет синтетический in-memory API/session boundary и не заменяет тест RLS/БД. CP-007 read-only; no real 1C or data. PR #36 open/draft. Full G0 remains **NOT PASSED**.

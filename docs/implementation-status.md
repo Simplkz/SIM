@@ -289,3 +289,13 @@ The owner approved the future dual-control principle and proposed legal-entity m
 ### Owner-evidence reconciliation (2026-11-07)
 
 The owner reports responsibility for the 1C environment as “owner/administrator”; this is not evidence that an infobase is provisioned or accessible. Public release examples UT KZ 3.4.5.21 and Accounting KZ 3.0.75.1 remain proposed targets only. Exact installed configuration/platform builds, published REST/OData objects and methods, read-only grants, and negative write-test results remain **Unknown / unverified**. M2 runtime remains **NOT STARTED**; see the exact owner evidence checklist in [M2 readiness](domain/M2-1C-ADAPTER-READINESS.md#exact-owner-evidence-still-required-before-m2-runtime-work). Full G0 remains **NOT PASSED**.
+
+
+## M2 synthetic sync failure-after-checkpoint coverage
+
+A synthetic-only follow-up adds two regression tests for failures after a prior successful full sync: failed full replacement and failed multi-page delta must leave the committed records, checkpoint, and prior last-success timestamp unchanged even when an earlier page was staged in memory. No production behavior, persistence, schema, roles, permissions, CP-007, or 1C adapter changes. Exact CI status is tracked in draft PR #28; no real 1C verification. M2 runtime remains blocked and Full G0 remains **NOT PASSED**.
+
+
+### M2 atomicity regression verification (2026-11-07)
+
+On code/test SHA `1f15450387de6ebda52622f366a08ede65420b97`, GitHub Actions passed: API [42402500327](https://github.com/Simplkz/SIM/actions/runs/42402500327), **203/203 Python tests** plus dependency lock/export, loopback-only Compose/PostgreSQL and Alembic cycle; Web [42402500459](https://github.com/Simplkz/SIM/actions/runs/42402500459), TypeScript, Playwright **4/4**, production build. This verifies the synthetic test suite only; no real 1C runtime. M2 runtime remains blocked and Full G0 remains **NOT PASSED**.

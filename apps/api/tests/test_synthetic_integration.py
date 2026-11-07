@@ -231,5 +231,52 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         self.assertNotEqual(tenant_a["source_instance_id"], tenant_b["source_instance_id"])
 
 
+    def test_failed_full_sync_after_checkpoint_preserves_committed_records_and_checkpoint(self) -> None:
+        engine = make_engine()
+        initial = engine.run_full()
+        self.assertEqual(initial.status, "success")
+        records_before = engine.dashboard()["records"]
+        checkpoint_before = engine.checkpoint
+
+        replacement = fixture_data()
+        for page in replacement["full_pages"]:
+            page["snapshot_id"] = "synthetic-snapshot-002"
+        replacement["full_pages"][1]["records"][0]["source_product_ref"] = "src-product-b"
+        engine.simulator = SyntheticResponseSimulator.from_fixture(replacement)
+
+        result = engine.run_full()
+        dashboard = engine.dashboard()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "record_validation_failed")
+        self.assertFalse(result.checkpoint_advanced)
+        self.assertEqual(dashboard["records"], records_before)
+        self.assertEqual(dashboard["monitoring"]["record_versions"], 5)
+        self.assertEqual(engine.checkpoint, checkpoint_before)
+        self.assertEqual(dashboard["monitoring"]["last_success_at"], checkpoint_before.updated_at)
+
+    def test_failed_delta_after_staging_a_page_preserves_committed_records_and_checkpoint(self) -> None:
+        engine = make_engine()
+        initial = engine.run_full()
+        self.assertEqual(initial.status, "success")
+        records_before = engine.dashboard()["records"]
+        checkpoint_before = engine.checkpoint
+
+        replacement = fixture_data()
+        invalid_later_row = copy.deepcopy(replacement["delta_pages"][0]["records"][0])
+        del invalid_later_row["source_revision"]
+        replacement["delta_pages"][1]["records"] = [invalid_later_row]
+        engine.simulator = SyntheticResponseSimulator.from_fixture(replacement)
+
+        result = engine.run_delta()
+        dashboard = engine.dashboard()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "source_revision_required_for_sync")
+        self.assertFalse(result.checkpoint_advanced)
+        self.assertEqual(dashboard["records"], records_before)
+        self.assertEqual(dashboard["monitoring"]["record_versions"], 5)
+        self.assertEqual(engine.checkpoint, checkpoint_before)
+        self.assertEqual(dashboard["monitoring"]["last_success_at"], checkpoint_before.updated_at)
+
+
 if __name__ == "__main__":
     unittest.main()

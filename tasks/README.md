@@ -226,3 +226,15 @@ The feature branch adds a local in-memory simulator and synthetic-only full/delt
 Verified code/test SHA `5e5a6f40d459d4a1029a35714bb9fc2efc99dd90`: [API run 42396756557: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756557) PASS (lock/export, loopback Compose/PostgreSQL, Alembic cycle, **200/200 Python tests**); [Web run 42396756495: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756495) PASS (TypeScript, Playwright **4/4**, production build). These are synthetic CI results only.
 
 M2 runtime adapter entry remains blocked: exact installed 1C builds, two isolated synthetic bases, version-specific object/method allowlists, tested read-only grants, CP-002 and CP-003 evidence are absent. No credentials, real records, hosted services, migrations, schema changes, or deployment. Full G0 remains NOT PASSED.
+
+
+## M2 sync failure atomicity follow-up
+
+- [x] Add synthetic tests proving a failed full sync after a successful baseline preserves existing records and checkpoint.
+- [x] Add synthetic tests proving a later-page delta failure after earlier-page staging preserves records, checkpoint, and last-success time.
+- [x] Record GitHub Actions results for code/test SHA `1f15450387de6ebda52622f366a08ede65420b97`.
+
+In-memory synthetic tests only; no sync behavior, persistence, schema, permissions, CP-007, or 1C integration changed. M2 runtime remains blocked; Full G0 remains NOT PASSED.
+
+
+Verification for code/test SHA `1f15450387de6ebda52622f366a08ede65420b97`: API [run 42402500327: PASS](https://github.com/Simplkz/SIM/actions/runs/42402500327), **203/203 Python tests**, lock/export, loopback-only Compose/PostgreSQL, Alembic cycle; Web [run 42402500459: PASS](https://github.com/Simplkz/SIM/actions/runs/42402500459), TypeScript, Playwright **4/4**, production build. Synthetic CI only; no live 1C verification. Full G0 remains NOT PASSED.

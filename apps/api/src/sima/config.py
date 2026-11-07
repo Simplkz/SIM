@@ -59,6 +59,7 @@ class Settings:
     session_ttl_seconds: int = 28800
     session_cookie_name: str = "sima_session"
     oidc_challenge_cookie_name: str = "sima_oidc_challenge"
+    synthetic_m2_enabled: bool = False
 
     @classmethod
     def from_environment(cls, environ: Mapping[str, str] | None = None) -> Settings:
@@ -70,6 +71,12 @@ class Settings:
             raise ConfigurationError(f"SIMA_ENV must be one of: {allowed}")
 
         log_level = source.get("SIMA_LOG_LEVEL", "INFO").strip().upper()
+        synthetic_raw = source.get("SIMA_ENABLE_SYNTHETIC_M2", "false").strip().lower()
+        if synthetic_raw not in {"true", "false"}:
+            raise ConfigurationError("SIMA_ENABLE_SYNTHETIC_M2 must be true or false")
+        synthetic_m2_enabled = synthetic_raw == "true"
+        if synthetic_m2_enabled and environment not in {"development", "test"}:
+            raise ConfigurationError("SIMA_ENABLE_SYNTHETIC_M2 is allowed only in development/test")
         if log_level not in _ALLOWED_LOG_LEVELS:
             allowed = ", ".join(sorted(_ALLOWED_LOG_LEVELS))
             raise ConfigurationError(f"SIMA_LOG_LEVEL must be one of: {allowed}")
@@ -155,4 +162,5 @@ class Settings:
             session_ttl_seconds=session_ttl,
             session_cookie_name=cookie_name,
             oidc_challenge_cookie_name=challenge_cookie,
+            synthetic_m2_enabled=synthetic_m2_enabled,
         )

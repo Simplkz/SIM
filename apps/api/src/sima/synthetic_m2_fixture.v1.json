@@ -1,0 +1,151 @@
+{
+  "fixture_version": "m2.synthetic.v1",
+  "purpose": "synthetic_only",
+  "source_profile": {
+    "source_kind": "local_synthetic_simulator",
+    "configuration_version": "Unknown",
+    "platform_build": "Unknown",
+    "interface": "Unknown",
+    "published_object_names": "Unknown",
+    "version_specific_mapping": "Unknown"
+  },
+  "mappings": {
+    "legal_entities": {
+      "src-entity-a": "canonical-entity-a",
+      "src-entity-b": "canonical-entity-b"
+    },
+    "product_entity_scopes": {
+      "src-product-a": ["src-entity-a"],
+      "src-product-b": ["src-entity-b"]
+    },
+    "warehouse_entity_scopes": {
+      "src-warehouse-a": ["src-entity-a"],
+      "src-warehouse-b": ["src-entity-b"]
+    },
+    "sale_entity_scopes": {
+      "src-sale-a": "src-entity-a",
+      "src-sale-b": "src-entity-b"
+    },
+    "units": {"synthetic-piece": "EA"},
+    "status_mappings": {
+      "product": {"synthetic-active": "active", "synthetic-archived": "archived"},
+      "sale_line": {"synthetic-posted": "posted", "synthetic-draft": "unconfirmed"},
+      "return_line": {"synthetic-posted": "posted", "synthetic-draft": "unconfirmed"}
+    }
+  },
+  "full_pages": [
+    {
+      "mode": "full",
+      "snapshot_id": "synthetic-snapshot-001",
+      "cursor_in": null,
+      "next_cursor": "synthetic-full-page-2",
+      "has_more": true,
+      "snapshot_complete": false,
+      "checkpoint_after": null,
+      "covered_object_types": ["product", "warehouse", "inventory_balance", "sale_line", "return_line"],
+      "records": [
+        {
+          "object_type": "product",
+          "source_record_id": "src-product-a",
+          "source_revision": "synthetic-product-rev-1",
+          "source_code": "000042",
+          "source_name": "Synthetic product A",
+          "source_unit_code": "synthetic-piece",
+          "source_status": "synthetic-active"
+        },
+        {
+          "object_type": "warehouse",
+          "source_record_id": "src-warehouse-a",
+          "source_revision": "synthetic-warehouse-rev-1",
+          "source_code": "SYN-WH-01",
+          "source_name": "Synthetic warehouse A",
+          "source_timezone": "Asia/Almaty"
+        }
+      ]
+    },
+    {
+      "mode": "full",
+      "snapshot_id": "synthetic-snapshot-001",
+      "cursor_in": "synthetic-full-page-2",
+      "next_cursor": null,
+      "has_more": false,
+      "snapshot_complete": true,
+      "checkpoint_after": "synthetic-delta-cursor-001",
+      "covered_object_types": ["product", "warehouse", "inventory_balance", "sale_line", "return_line"],
+      "records": [
+        {
+          "object_type": "inventory_balance",
+          "source_record_id": "src-balance-a",
+          "source_revision": "synthetic-balance-rev-1",
+          "source_as_of": "2026-11-07T06:00:00Z",
+          "source_legal_entity_ref": "src-entity-a",
+          "source_product_ref": "src-product-a",
+          "source_warehouse_ref": "src-warehouse-a",
+          "source_unit_code": "synthetic-piece",
+          "physical_quantity": "12.500",
+          "reserved_quantity": null,
+          "unavailable_quantity": "2",
+          "scope_complete": false
+        },
+        {
+          "object_type": "sale_line",
+          "source_record_id": "src-sale-line-a",
+          "source_parent_record_id": "src-sale-document-a",
+          "source_revision": "synthetic-sale-rev-1",
+          "source_legal_entity_ref": "src-entity-a",
+          "source_product_ref": "src-product-a",
+          "source_warehouse_ref": "src-warehouse-a",
+          "source_unit_code": "synthetic-piece",
+          "record_status": "synthetic-posted",
+          "business_date": "2026-11-06",
+          "quantity": "3"
+        },
+        {
+          "object_type": "return_line",
+          "source_record_id": "src-return-line-a",
+          "source_parent_record_id": "src-return-document-a",
+          "source_revision": "synthetic-return-rev-1",
+          "source_legal_entity_ref": "src-entity-a",
+          "source_product_ref": "src-product-a",
+          "source_warehouse_ref": "src-warehouse-a",
+          "source_original_sale_ref": "src-sale-a",
+          "source_unit_code": "synthetic-piece",
+          "record_status": "synthetic-posted",
+          "business_date": "2026-11-07",
+          "quantity": "1"
+        }
+      ]
+    }
+  ],
+  "delta_pages": [
+    {
+      "mode": "delta",
+      "cursor_in": "synthetic-delta-cursor-001",
+      "next_cursor": "synthetic-delta-cursor-002",
+      "has_more": true,
+      "records": [
+        {
+          "object_type": "inventory_balance",
+          "source_record_id": "src-balance-a",
+          "source_revision": "synthetic-balance-rev-2",
+          "source_as_of": "2026-11-07T07:00:00Z",
+          "source_legal_entity_ref": "src-entity-a",
+          "source_product_ref": "src-product-a",
+          "source_warehouse_ref": "src-warehouse-a",
+          "source_unit_code": "synthetic-piece",
+          "physical_quantity": "14",
+          "reserved_quantity": "1",
+          "unavailable_quantity": null,
+          "scope_complete": false
+        }
+      ]
+    },
+    {
+      "mode": "delta",
+      "cursor_in": "synthetic-delta-cursor-002",
+      "next_cursor": "synthetic-delta-cursor-002",
+      "has_more": false,
+      "records": []
+    }
+  ]
+}

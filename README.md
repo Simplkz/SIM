@@ -200,3 +200,17 @@ Draft [PR #18](https://github.com/Simplkz/SIMA/pull/18), branch `codex/sima-3.0-
 ### M1-4 проверки
 
 Для source head `71e3b0b92ff4b82dc25779908b2823d449feda2c` GitHub Actions прошёл: API [run 42360183989](https://github.com/Simplkz/SIMA/actions/runs/42360183989) — **166/166** synthetic unit/API/SQL tests, lock/sync/export, loopback-only Compose и миграционный цикл; Web [run 42360183983](https://github.com/Simplkz/SIMA/actions/runs/42360183983) — TypeScript, Playwright **4/4**, production build. Тесты GitHub-hosted; локальный запуск и подключение 1С не выполнялись. Draft PR [#19](https://github.com/Simplkz/SIMA/pull/19) не слит. Full G0 — **NOT PASSED**.
+
+
+## M1-5 — конфликты и повторные решения о сопоставлении
+
+При проверке M1-4 обнаружен пробел: последовательная валидация уже созданной связи отклоняла конфликт, но две независимо построенные на одном старом снимке истории связи могли объединиться в историю с двумя активными связями для одного source product. В чистом replay добавлена повторная проверка уникальности source identity среди активных записей; конфликтующая собранная история теперь завершается content-free ошибкой.
+
+Синтетические тесты проверяют конкуренцию по каждой стороне сопоставления, два решения от одной исходной версии истории, конкурирующие исправления после отзыва и сохранность исходных событий/ревизий при отзыве. Конкурирующие кандидаты по отдельности допустимы, объединённый журнал отклоняется. Это не решает параллельную запись в постоянное хранилище: если появится persistence, потребуется отдельная атомарная уникальность/транзакционный контракт.
+
+Изменены только чистая in-memory проверка и synthetic tests; нет БД, API, авторизации, адаптера, подключения к 1С или изменения формул. CI для новой ветки будет указан после завершения проверок. M1-4 Web run 42360391238 для SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f` проверяется отдельно. Full G0 остаётся **NOT PASSED**.
+
+
+### M1-5 проверки и M1-4 Web CI
+
+Для M1-5 code-head `93722abdf34dcb3a22bea3d40e69b6186797010b` API [run 42360864986](https://github.com/Simplkz/SIMA/actions/runs/42360864986) прошёл: **169/169** synthetic unit/API/SQL tests, lock/export, loopback Compose и цикл миграций. Web [run 42360865016](https://github.com/Simplkz/SIMA/actions/runs/42360865016) прошёл TypeScript, Playwright **4/4** и production build. Запрошенный Web CI M1-4 для точного SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f` завершился успешно: [run 42360391238](https://github.com/Simplkz/SIMA/actions/runs/42360391238). Это GitHub-hosted проверки; локальный запуск и подключение 1С не выполнялись. Draft PR [#20](https://github.com/Simplkz/SIMA/pull/20) не слит. Full G0 — **NOT PASSED**.

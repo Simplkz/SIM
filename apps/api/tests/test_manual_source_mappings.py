@@ -228,6 +228,80 @@ class ManualSourceMappingTests(unittest.TestCase):
         self.assertEqual(active_mappings(corrected)[0].canonical_product_id, "canonical-product-corrected")
         self.assertEqual(corrected[0].mapping.right.source_record_id, "acc-product-9")
 
+
+    def test_right_source_identity_cannot_link_to_two_canonical_products(self) -> None:
+        history = create()
+        with self.assertRaises(MappingContractError) as raised:
+            create(
+                history,
+                mapping_id="mapping-2",
+                event_id="event-2",
+                canonical_product_id="canonical-product-2",
+                left=source("source-ut", "ut-product-2", "ut-rev-1"),
+                right=source("source-accounting", "acc-product-9", "acc-rev-3"),
+            )
+        self.assertEqual(raised.exception.code, "source_product_already_mapped")
+
+    def test_competing_decisions_from_same_snapshot_fail_when_replayed_together(self) -> None:
+        decision_a = create(
+            mapping_id="mapping-a",
+            event_id="event-a",
+            canonical_product_id="canonical-a",
+            right=source("source-accounting", "accounting-a", "acc-rev-1"),
+        )
+        decision_b = create(
+            mapping_id="mapping-b",
+            event_id="event-b",
+            canonical_product_id="canonical-b",
+            right=source("source-accounting", "accounting-b", "acc-rev-1"),
+        )
+        # Both decisions were individually valid against the same empty history.
+        self.assertEqual(len(active_mappings(decision_a)), 1)
+        self.assertEqual(len(active_mappings(decision_b)), 1)
+        with self.assertRaises(MappingContractError) as raised:
+            active_mappings(decision_a + decision_b)
+        self.assertEqual(raised.exception.code, "history_source_identity_conflict")
+        self.assertEqual(len(decision_a), 1)
+        self.assertEqual(len(decision_b), 1)
+
+    def test_competing_corrections_after_revocation_keep_old_decision_and_fail_closed(self) -> None:
+        original = create()
+        revoked = revoke_manual_mapping(
+            original,
+            mapping_id="mapping-1",
+            event_id="event-revoked",
+            occurred_at="2026-11-08T09:30:00+05:00",
+            actor_ref="synthetic-reviewer",
+            reason_code="wrong_pair",
+        )
+        candidate_a = create(
+            revoked,
+            mapping_id="mapping-a",
+            event_id="event-a",
+            canonical_product_id="canonical-a",
+            left=source("source-ut", "ut-product-1", "ut-rev-8"),
+            right=source("source-accounting", "accounting-a", "acc-rev-4"),
+        )
+        candidate_b = create(
+            revoked,
+            mapping_id="mapping-b",
+            event_id="event-b",
+            canonical_product_id="canonical-b",
+            left=source("source-ut", "ut-product-1", "ut-rev-9"),
+            right=source("source-accounting", "accounting-b", "acc-rev-5"),
+        )
+        self.assertEqual(original, (original[0],))
+        self.assertEqual(revoked[0], original[0])
+        self.assertEqual(revoked[0].mapping.left.source_revision, "ut-rev-7")
+        self.assertEqual(revoked[1].mapping.right.source_revision, "acc-rev-2")
+        merged_history = revoked + candidate_a[len(revoked):] + candidate_b[len(revoked):]
+        with self.assertRaises(MappingContractError) as raised:
+            active_mappings(merged_history)
+        self.assertEqual(raised.exception.code, "history_source_identity_conflict")
+        self.assertEqual(len(revoked), 2)
+        self.assertEqual(len(candidate_a), 3)
+        self.assertEqual(len(candidate_b), 3)
+
     def test_malformed_or_replayed_history_fails_closed(self) -> None:
         valid = create()
         duplicate_event = valid + (valid[0],)

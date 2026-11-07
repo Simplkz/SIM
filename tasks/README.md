@@ -161,3 +161,17 @@ Open before any persisted mapping: authorize actors and review/approval rule; de
 
 
 M1-4 checks completed on source commit `71e3b0b92ff4b82dc25779908b2823d449feda2c`: API [run 42360183989: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183989), **166/166** synthetic tests and migration/lock checks; Web [run 42360183983: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183983), TypeScript, Playwright **4/4**, production build. Draft PR [#19](https://github.com/Simplkz/SIMA/pull/19) remains open and unmerged. No local, real 1C, Preview, staging or production test. Full G0 remains NOT PASSED.
+
+
+## M1-5 — repeated and competing mapping decisions
+
+- [x] Validate active source identity uniqueness during history replay, not only while creating a link against current history.
+- [x] Add synthetic tests for conflicts at either endpoint and candidates independently created from the same stale history.
+- [x] Verify revocation preserves previous events/revisions and competing remaps from revoked history fail when combined.
+- [ ] Record final branch SHA and GitHub Actions results.
+- [ ] Keep implementation pure/in-memory; no DB, API, authorization, adapter or real 1C.
+
+Future persistence still needs a separately reviewed atomic uniqueness and transaction design. Full G0 remains NOT PASSED.
+
+
+M1-5 source head `93722abdf34dcb3a22bea3d40e69b6186797010b`: API [run 42360864986: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360864986), 169/169 tests; Web [run 42360865016: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360865016), TypeScript, Playwright 4/4, production build. M1-4 Web run [42360391238: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360391238) completed for SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f`. PR #20 remains draft and unmerged; Full G0 remains NOT PASSED.

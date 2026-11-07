@@ -328,3 +328,12 @@ The approved synthetic-only expectations are documented in [M2 mixed sync concur
 On test SHA `8a2b1bbd3f6f7bd56f86a527dfe282082c3072f5`, API [run 42407620058](https://github.com/Simplkz/SIM/actions/runs/42407620058) ran 207 tests and failed one expected regression assertion in delta→full order: the same-snapshot replay rewound the cursor and counted a second checkpoint advance. The confirmed defect was fixed without changing ordering semantics for distinct snapshots. On fixed code/test SHA `b6214efa09306d95b8ba44b9e76aa038c193bd47`, API [run 42407779096: PASS](https://github.com/Simplkz/SIM/actions/runs/42407779096), **207/207 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle. Both forced orders passed and retained diagnostics. Final documentation-head CI is linked from draft PR #31.
 
 Synthetic only; no 1C runtime, persistence, schema, permissions, or CP-007 writes. Full G0 remains **NOT PASSED**.
+
+
+### M2 mixed sync failure/success verification
+
+The failure/success contract and both deterministic orders are recorded in [M2 mixed sync concurrency contract](domain/M2-MIXED-SYNC-CONCURRENCY-CONTRACT.md). The test captures state immediately before the queued operation begins fetching, verifies failed staging is discarded, then checks that the following success uses the correct cursor and retains both diagnostics.
+
+On test SHA `8d360550eaf47a5bff3a2ebcbe725058138b6a7e`, API [run 42409178906](https://github.com/Simplkz/SIM/actions/runs/42409178906) ran 209 tests; one assertion failed because the test expected `record_validation_failed` instead of the contract's precise `source_revision_required_for_sync`. Both state-preservation cases passed; no implementation change was required. Corrected test SHA `1e891f87873027c9a63cc0a2dd2e158adddb2b3c`: API [run 42409462271: PASS](https://github.com/Simplkz/SIM/actions/runs/42409462271), **209/209 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle. Final documentation-head results are linked from draft PR #32.
+
+Synthetic only; CP-007 read-only; no real 1C. Full G0 remains **NOT PASSED**.

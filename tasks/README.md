@@ -116,26 +116,27 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 **Guardrails:** не удалять legacy/CP модули до доказанной замены и rollback; не менять формулы без согласованных эталонов и экспертной проверки; не сливать PR #1–#14 автоматически; никаких реальных данных, hosted 1С, Preview, staging, production или клиентских файлов до закрытия соответствующих gates.
 
 
-## M2 readiness follow-up — version/source baseline
+## M2 readiness follow-up — evidence gate (runtime not started)
 
-- [x] Research public 1C Kazakhstan release evidence and record edition checkpoints (not an exhaustive patch/build archive).
-- [x] Select proposed test releases: UT KZ 3.4.5.21 and Accounting KZ 3.0.75.1; installed platform builds remain unknown.
-- [x] Add Accounting KZ as an independent candidate read-only source; preserve separate source instance and legal-entity mapping.
-- [x] Select REST/OData as the first synthetic read-interface baseline, with explicit read-only grants, object allowlist and negative write tests.
-- [x] Designate Simplkz as accountable integration technical owner per project-owner instruction; this is not proof of 1C certification.
-- [x] Record the owner’s statement that the 1C environment responsibility is “owner/administrator”; it does not prove an infobase is provisioned or accessible.
-- [ ] Obtain sanitized exact installed UT KZ and Accounting KZ configuration releases/builds, platform/runtime builds, localization, modules and extension/customization status; if absent, record “not provisioned”.
-- [ ] Confirm vendor compatibility for the exact platform/configuration pair.
-- [ ] Provide a sanitized REST/OData metadata/object/method allowlist for each exact release.
-- [ ] Provide sanitized least-privilege grants and synthetic evidence that create/update/delete are denied on both bases.
-- [ ] Confirm two isolated empty synthetic bases, access/license/region, reset/cleanup owner and process.
-- [ ] Obtain vendor confirmation that the proposed UT/Accounting/platform release pair and exchange rules are compatible.
-- [ ] Create/access two isolated empty synthetic infobases, verify exact configuration/platform builds, region, license, refresh/cleanup process and read-only principals.
-- [ ] Verify OData object exposure and prove write operations are denied on both test instances.
-- [ ] Complete per-field authority/mapping for Accounting source and CP-002/CP-003 review before any runtime data transfer.
+### Recorded facts and proposed baseline
 
-No 1C adapter or exchange was run. M2 runtime stays blocked; no real data, credentials, Preview, staging or production. Full G0 remains NOT PASSED.
+- [x] Record public edition/release checkpoints; this is not a complete patch/build history.
+- [x] Keep UT KZ 3.4.5.21 and Accounting KZ 3.0.75.1 as proposed synthetic test targets only; neither is confirmed as an installed version.
+- [x] Consider Accounting KZ as a separate read-only source; no native UT↔Accounting exchange is assumed.
+- [x] Record REST/OData as a candidate for a future synthetic read test, not as proof that these installations expose particular objects or deny writes.
+- [x] Record Simplkz as accountable integration owner and the owner's statement “1С-среда: владелец/администратор”; this does not prove a provisioned test base, credentials, or administrator qualification.
 
+### Evidence required before M2 runtime work
+
+- [ ] Confirm two isolated, empty synthetic infobases or record that they are not provisioned. Provide sanitized region/deployment, license/access status, isolation and reset/cleanup ownership; keep secrets out of GitHub and chat.
+- [ ] Provide exact installed UT KZ and Accounting KZ configuration release/build plus exact platform/runtime build for each; include date, localization, enabled modules and extensions/customizations. If unknown, keep **Unknown**.
+- [ ] Confirm vendor compatibility for the actual configuration/platform pair; do not infer it from public example releases.
+- [ ] Provide safe, version-specific REST/OData support evidence and a sanitized object/method allowlist for nomenclature, warehouses, balances, sales and returns.
+- [ ] Provide sanitized least-privilege grants for both sources and synthetic evidence that reads succeed while create/update/delete are denied.
+- [ ] Complete the five source-object/register mappings, including identity, legal-entity/product/warehouse/sale scopes, status/unit/revision/cursor/tombstone and snapshot-completeness semantics.
+- [ ] Close required CP-002 and CP-003 evidence before any runtime data transfer.
+
+No 1C adapter or exchange has been run. M2 runtime remains **NOT STARTED**; no real data, credentials, Preview, staging or production. Full G0 remains **NOT PASSED**.
 
 Documentation update validation: Web GitHub Actions [run 42356063273: PASS](https://github.com/Simplkz/SIM/actions/runs/42356063273), on exact head `7dd04648ffa7de68645c30074395282e6039b562`; TypeScript, browser acceptance and production build passed. After the final checklist gate wording update, CI was triggered again; report its final result separately. API workflow is not expected for documentation-only changes.
 

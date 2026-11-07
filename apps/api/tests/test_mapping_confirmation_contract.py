@@ -54,17 +54,13 @@ def payload(preview, command_id: str = "command-1") -> dict[str, str]:
     }
 
 
-def evaluate(request, preview, *, current_version="history-v1", active=(), receipts=(), trusted=None):
-    return evaluate_confirmation(
+DEFAULT_TRUSTED = TrustedAuditContext(\n    actor_ref="synthetic-authenticated-user",\n    occurred_at="2026-11-07T12:00:00Z",\n)\n\n\ndef evaluate(request, preview, *, current_version="history-v1", active=(), receipts=(), trusted=DEFAULT_TRUSTED):\n    return evaluate_confirmation(
         request,
         preview=preview,
         current_history_version=current_version,
         active_mappings=active,
         prior_receipts=receipts,
-        trusted_audit=trusted or TrustedAuditContext(
-            actor_ref="synthetic-authenticated-user",
-            occurred_at="2026-11-07T12:00:00Z",
-        ),
+        trusted_audit=trusted,
     )
 
 

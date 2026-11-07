@@ -332,3 +332,14 @@ No runtime, schema, permission or CP-007 change. Synthetic in-memory only; Full 
 Synthetic in-memory only. CP-007 остаётся read-only; без реальной 1С, схемы, ролей, permissions, main или deployment. Full G0 remains **NOT PASSED**.
 
 Итоговые проверки после этой записи выполняются на точном HEAD ветки и записаны в PR #35.
+
+## M2 — tenant-scoped diagnostic API summary
+
+- [x] Specify behavior before tests for identical tenant-local run IDs and repeated synthetic source identities.
+- [x] Add authenticated API test with separate per-tenant full/delta outcomes and dashboard history checks.
+- [x] Confirm no implementation defect; no runtime behavior, CP-007, schema, roles or permissions changed.
+- [x] API [run 42417783448: PASS](https://github.com/Simplkz/SIM/actions/runs/42417783448) on code/test SHA `e4cf08bb824f62f8053fbabc880aa7726f7b9f5e`: **213/213**, lock/export, loopback Compose/PostgreSQL, migration cycle.
+- [x] Web workflow not triggered for this API/test/docs-only change; no web code changed.
+- [ ] Record final API Actions result for the documentation head in PR #36.
+
+Synthetic-only; API test does not establish database/RLS isolation. Full G0 remains **NOT PASSED**.

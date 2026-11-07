@@ -123,6 +123,12 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 - [x] Add Accounting KZ as an independent candidate read-only source; preserve separate source instance and legal-entity mapping.
 - [x] Select REST/OData as the first synthetic read-interface baseline, with explicit read-only grants, object allowlist and negative write tests.
 - [x] Designate Simplkz as accountable integration technical owner per project-owner instruction; this is not proof of 1C certification.
+- [x] Record the owner’s statement that the 1C environment responsibility is “owner/administrator”; it does not prove an infobase is provisioned or accessible.
+- [ ] Obtain sanitized exact installed UT KZ and Accounting KZ configuration releases/builds, platform/runtime builds, localization, modules and extension/customization status; if absent, record “not provisioned”.
+- [ ] Confirm vendor compatibility for the exact platform/configuration pair.
+- [ ] Provide a sanitized REST/OData metadata/object/method allowlist for each exact release.
+- [ ] Provide sanitized least-privilege grants and synthetic evidence that create/update/delete are denied on both bases.
+- [ ] Confirm two isolated empty synthetic bases, access/license/region, reset/cleanup owner and process.
 - [ ] Obtain vendor confirmation that the proposed UT/Accounting/platform release pair and exchange rules are compatible.
 - [ ] Create/access two isolated empty synthetic infobases, verify exact configuration/platform builds, region, license, refresh/cleanup process and read-only principals.
 - [ ] Verify OData object exposure and prove write operations are denied on both test instances.

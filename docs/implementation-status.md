@@ -278,3 +278,8 @@ The owner reconfirmed that CP-007 remains read-only: deny without session/member
 ### Owner decisions and evidence status — 2026-11-07
 
 The owner approved the future dual-control principle and proposed legal-entity mapping governance. These are policy decisions only: no write permission, role, mapping operation, or approval workflow is implemented. The owner directed audit retention to wait for counsel; no period is set. The RK lawyer and finance/tax specialist remain unassigned, customs-specialist need is unknown, and “owner/administrator” is recorded as the 1C environment responsibility label without evidence of a named 1C administrator or an actual isolated test environment. Required legal/finance opinions, service/region map, provider offers, measured DR rehearsal, and 1C version/isolation/access evidence remain open. Full G0 remains **NOT PASSED**.
+
+
+### Owner-evidence reconciliation (2026-11-07)
+
+The owner reports responsibility for the 1C environment as “owner/administrator”; this is not evidence that an infobase is provisioned or accessible. Public release examples UT KZ 3.4.5.21 and Accounting KZ 3.0.75.1 remain proposed targets only. Exact installed configuration/platform builds, published REST/OData objects and methods, read-only grants, and negative write-test results remain **Unknown / unverified**. M2 runtime remains **NOT STARTED**; see the exact owner evidence checklist in [M2 readiness](domain/M2-1C-ADAPTER-READINESS.md#exact-owner-evidence-still-required-before-m2-runtime-work). Full G0 remains **NOT PASSED**.

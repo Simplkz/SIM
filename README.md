@@ -253,3 +253,8 @@ Draft [PR #18](https://github.com/Simplkz/SIM/pull/18), branch `codex/sima-3.0-m
 ### Решения владельца — 2026-11-07
 
 Владелец подтвердил принцип второго независимого подтверждающего и утвердил предложенный governance для legal-entity mappings. Эти решения задают будущую политику: они не выдают права записи и не включают approval-flow. Audit retention отложен до заключения юриста; юрист и бухгалтер/налоговый специалист пока не назначены; нужность таможенной экспертизы пока неизвестна. Для 1С указана роль «владелец/администратор», но фактическая среда не подтверждена. Нужные доказательства перечислены в [G0 worksheet](docs/compliance/G0-EVIDENCE-COLLECTION-WORKSHEET-2026-11-07.md). Full G0 остаётся **NOT PASSED**.
+
+
+### M2 owner-evidence reconciliation (2026-11-07)
+
+The owner’s response “1С-среда: владелец/администратор” assigns responsibility; it does not confirm an installed or accessible test infobase. UT KZ 3.4.5.21 and Accounting KZ 3.0.75.1 remain publicly researched proposed targets, not reported installation versions. No exact platform build, published REST/OData object/method list, read-only grant evidence, or negative write-test result has been provided. M2 runtime stays **NOT STARTED**; the exact owner evidence request is in the [readiness worksheet](docs/domain/M2-1C-ADAPTER-READINESS.md#owner-provided-facts-versus-environment-evidence-checked-2026-11-07).

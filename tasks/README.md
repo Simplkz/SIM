@@ -32,6 +32,12 @@ No 1C adapter, API route, auth integration, DB/migration/RLS, permission, depend
 
 Confirm the Kazakhstan 1C:УТ release/build and technical owner; source objects, statuses and balance register; identity/legal-entity/warehouse/product mappings; revision/cursor/tombstone rules; freshness/clock-skew thresholds; CP-002 legal/retention/region decisions; CP-003 hosting, backup/restore and RPO/RTO.
 
+## M2 — readiness worksheet (adapter not started)
+
+The GitHub-only feature branch `codex/sima-3.0-m2-1c-readiness-20261107` adds [M2-1C-ADAPTER-READINESS.md](../docs/domain/M2-1C-ADAPTER-READINESS.md), an evidence checklist and unfilled mapping worksheet. It covers exact source version/interface; five source-object mappings; tenant/legal-entity/product/warehouse/sale links; status and unit semantics; revision/cursor/tombstone; snapshot completeness; freshness; CP-002 data/legal review; CP-003 infrastructure/recovery.
+
+This is **preparation only**. No implementation of a source adapter, connection, credentials, upload, API, persistence or synchronization. Unknowns are not assumed. M2 entry criteria remain open; real records and pilot remain blocked, Full G0 NOT PASSED. Draft PR and Web CI result will be added after check completion.
+
 ## Исторический CP ledger
 
 | ID | Тема | Статус | Блокер/результат |
@@ -98,7 +104,7 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 |---|---|---|
 | M0 Freeze & Audit | Снимок, inventory модулей/формул/тестов/миграций, transition ADR | В работе на `codex/sima-3.0-m0-audit-20261106`; первичная API/migration/test inventory записана; dependency/rollback review остаётся открытым; Web CI 42272874303 прошёл TypeScript/Playwright 4/4/build; API workflow не запускался из-за документационного diff |
 | M1 Contract Foundation | Canonical source ownership, clean read-only ERP contract core and synthetic fixtures | M1-1 approved; M1-2 pure runtime normalizers implemented. On tested head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`, API run 42295291474 passed 151/151 (34 M1-2); Web run 42295291385 passed TypeScript, Playwright 4/4, build. No 1C adapter/API integration. M2 gates remain: 1C release/source mapping/version/freshness plus CP-002/003 |
-| M2 1C Connector | Поддерживаемый 1С:УТ KZ read-only adapter, sync, freshness, reconciliation | Не начат; версия 1С, доступ к тестовой базе и CP-002/003/G0 gates открыты |
+| M2 1C Connector | Поддерживаемый 1С:УТ KZ read-only adapter, sync, freshness, reconciliation | Adapter NOT STARTED. Readiness worksheet создана. Web run 42352382871 прошёл TypeScript/Playwright 4/4/build; это docs-only CI. Версия/интерфейс 1С, техвладелец, mappings, тестовая среда и CP-002/003/G0 открыты |
 | M3 Dashboard | Фактические KPI с источниками, периодом, качеством и drill-down | Не начат; фактических источников ещё нет |
 | M4 Decision Engine | Объяснимые детерминированные сигналы и закупочные черновики | Не начат; finance sign-off обязателен |
 | M5 Cash/Scenario | Ограничения бюджета и what-if сценарии | Отложен после подтверждения ценности |
@@ -106,3 +112,21 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 | M7 Controlled Writeback | Ограниченная запись в 1С с отдельным gate | Отложен; отдельный ADR и интеграционный аудит обязательны |
 
 **Guardrails:** не удалять legacy/CP модули до доказанной замены и rollback; не менять формулы без согласованных эталонов и экспертной проверки; не сливать PR #1–#14 автоматически; никаких реальных данных, hosted 1С, Preview, staging, production или клиентских файлов до закрытия соответствующих gates.
+
+
+## M2 readiness follow-up — version/source baseline
+
+- [x] Research public 1C Kazakhstan release evidence and record edition checkpoints (not an exhaustive patch/build archive).
+- [x] Select proposed test releases: UT KZ 3.4.5.21 and Accounting KZ 3.0.75.1; installed platform builds remain unknown.
+- [x] Add Accounting KZ as an independent candidate read-only source; preserve separate source instance and legal-entity mapping.
+- [x] Select REST/OData as the first synthetic read-interface baseline, with explicit read-only grants, object allowlist and negative write tests.
+- [x] Designate Simplkz as accountable integration technical owner per project-owner instruction; this is not proof of 1C certification.
+- [ ] Obtain vendor confirmation that the proposed UT/Accounting/platform release pair and exchange rules are compatible.
+- [ ] Create/access two isolated empty synthetic infobases, verify exact configuration/platform builds, region, license, refresh/cleanup process and read-only principals.
+- [ ] Verify OData object exposure and prove write operations are denied on both test instances.
+- [ ] Complete per-field authority/mapping for Accounting source and CP-002/CP-003 review before any runtime data transfer.
+
+No 1C adapter or exchange was run. M2 runtime stays blocked; no real data, credentials, Preview, staging or production. Full G0 remains NOT PASSED.
+
+
+Documentation update validation: Web GitHub Actions [run 42356063273: PASS](https://github.com/Simplkz/SIMA/actions/runs/42356063273), on exact head `7dd04648ffa7de68645c30074395282e6039b562`; TypeScript, browser acceptance and production build passed. After the final checklist gate wording update, CI was triggered again; report its final result separately. API workflow is not expected for documentation-only changes.

@@ -297,3 +297,8 @@ Internal review of the M2 sync core found an off-by-one inconsistency: when delt
 ### M2 retry diagnostic verification — 2026-11-07
 
 Code/test SHA `97808e01de1a7db67f8a5fd8b7a08f66f7219655`: [API run 42403640112: PASS](https://github.com/Simplkz/SIM/actions/runs/42403640112), lock/export, loopback-only Compose/PostgreSQL, Alembic cycle and **204/204 Python tests**; [Web run 42403640037: PASS](https://github.com/Simplkz/SIM/actions/runs/42403640037), TypeScript, Playwright **4/4**, production build. These are synthetic GitHub Actions checks only; no 1C runtime was tested. Full G0 remains **NOT PASSED**.
+
+
+## M2 concurrent synthetic sync calls
+
+The feature branch `codex/sim-m2-concurrent-sync-20261108` adds deterministic barrier-started tests for four concurrent identical full syncs and four concurrent delta syncs after a successful baseline. The checks require a single set of full-snapshot records, only one inserted delta version, one checkpoint advance per group, and a distinct retained diagnostic run for every call. These are in-memory simulator tests; sync implementation, API, persistence and permissions are unchanged. No real 1C runtime is involved. Full G0 remains **NOT PASSED**.

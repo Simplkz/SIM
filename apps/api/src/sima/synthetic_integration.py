@@ -360,6 +360,7 @@ class SyntheticSyncEngine:
         cursor: str | None = None
         seen_cursors: set[str] = set()
         staged: dict[str, NormalizedRecord] = {}
+        snapshot_identities_seen: set[tuple[str, str]] = set()
         attempts = fetched = normalized_count = duplicate_count = rejected_count = 0
         quality = Counter()
         snapshot_id: str | None = None
@@ -396,6 +397,7 @@ class SyntheticSyncEngine:
                         rejected_count += 1
                         raise IntegrationError(validation_code)
                     quality.update(record.quality_flags)
+                    snapshot_identities_seen.add((record.object_type, record.source_record_id))
                     if self._stage_record(staged, record):
                         duplicate_count += 1
                 if page.has_more:
@@ -425,10 +427,7 @@ class SyntheticSyncEngine:
                 for record in self._records.values()
                 if record.object_type in covered_types
             }
-            snapshot_identities = {
-                (record.object_type, record.source_record_id) for record in staged.values()
-            }
-            missing = len(prior_identities - snapshot_identities)
+            missing = len(prior_identities - snapshot_identities_seen)
             inserted = len(staged)
             self._records.update(staged)
             observed_at = _now_iso(self._clock)

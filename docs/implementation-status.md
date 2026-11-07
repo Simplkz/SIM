@@ -213,3 +213,12 @@ Draft PR [#18](https://github.com/Simplkz/SIMA/pull/18) is stacked on `codex/sim
 - Web [run 42358201870: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201870): TypeScript, Playwright **4/4**, Next.js production build.
 
 The new test keeps equal external ID/code/revision distinct across two trusted source-instance contexts and explicit legal-entity mappings. It does not test an adapter, actual 1C semantics, source authentication, persistence, or reconciliation. Only synthetic fixtures were used. No schema, API, permissions, migrations, financial formulas, or remote environments changed. Full G0 remains **NOT PASSED**.
+
+
+## M1-4 — pure manual source mapping contract
+
+Branch codex/sima-3.0-m1-4-manual-source-mapping-20261107 adds an in-memory contract for an explicit two-source product link. The mapping preserves both tenant/source-instance/source-record references and opaque source revisions; source IDs remain separate. Linking requires an explicit trusted alias from both source legal-entity scopes into the same canonical legal-entity scope. Automatic matching by SKU/code/name/barcode is absent. A source identity can belong to only one active link; revision changes do not evade that conflict.
+
+Correction is represented as an appended revoke event retaining the original mapping snapshot and reason code. A corrected link receives new mapping/event IDs. Synthetic tests cover accepted link, preservation, tenant/entity boundaries, identity conflicts, duplicate IDs, event timestamps, revocation/history and correction. Exact CI results for the branch head will be recorded after completion.
+
+This module does not authenticate actor/context, authorize mapping actions, persist events, handle concurrency, create a canonical product, or connect to 1C. No schema, API, adapter, permissions, migration, financial formula, or remote environment change. Full G0 remains NOT PASSED.

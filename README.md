@@ -234,3 +234,8 @@ Draft [PR #18](https://github.com/Simplkz/SIMA/pull/18), branch `codex/sima-3.0-
 Функция возвращает только проверенный intent или маркер повтора; она не применяет связь, не записывает receipt и не меняет состояние. Это не авторизация: trusted attribution — аргумент контракта для теста, источник доверия в runtime не реализован. CP-007 остаётся read-only; API, БД, схема, миграции, роли, адаптер и 1С не добавлялись.
 
 Пакет решений по G0 и ручному сопоставлению см. [SIMA-3.0-G0-MAPPING-OWNER-DECISION-PACKET-2026-11-07.md](docs/decisions/SIMA-3.0-G0-MAPPING-OWNER-DECISION-PACKET-2026-11-07.md). Он разделяет рекомендации и требуемые доказательства; правовое, налоговое и инфраструктурное подтверждение не заявляется. Full G0 остаётся **NOT PASSED**.
+
+
+### M1-7 проверки
+
+На code-head `9503ed445891f456c299a5717a1dc898ded494cb` API [run 42373811476](https://github.com/Simplkz/SIMA/actions/runs/42373811476) прошёл **177/177** synthetic unit/API/SQL tests, lock/export, loopback Compose и миграционный цикл. Web [run 42373811459](https://github.com/Simplkz/SIMA/actions/runs/42373811459) прошёл TypeScript, Playwright **4/4** и production build. Первоначальный API run [42373658250](https://github.com/Simplkz/SIMA/actions/runs/42373658250) завершился SyntaxError из-за буквальной последовательности `\\n` в тестовом helper; helper исправлен, последующий полный API suite прошёл. Тесты GitHub-hosted; локальный и реальный 1С запуск не выполнялись.

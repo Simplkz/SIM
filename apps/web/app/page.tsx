@@ -18,7 +18,7 @@ export default function HomePage() {
       <section className="entry-panel" id="entry-content" aria-labelledby="entry-title">
         <div className="brand-lockup">
           <BrandMark />
-          <span>SIMA</span>
+          <span>SIM</span>
         </div>
         <p className="eyebrow">СИСТЕМА УПРАВЛЕНИЯ ПОСТАВКАМИ</p>
         <h1 id="entry-title">Порядок в поставках<br /><em>начинается здесь.</em></h1>
@@ -42,12 +42,12 @@ export default function HomePage() {
         <p className="entry-footnote">CP-009 · адаптивный веб-каркас</p>
       </section>
 
-      <aside className="entry-visual" aria-label="Схема готовности SIMA">
+      <aside className="entry-visual" aria-label="Схема готовности SIM">
         <div className="visual-orbit orbit-one" />
         <div className="visual-orbit orbit-two" />
         <div className="visual-glow" />
         <div className="visual-content">
-          <span className="visual-kicker">SIMA / WORKSPACE</span>
+          <span className="visual-kicker">SIM / WORKSPACE</span>
           <h2>Ясная структура.<br /><span>Проверяемый доступ.</span></h2>
           <p>Интерфейс готовится отдельно от провайдера входа и доменных операций.</p>
           <div className="readiness-flow" aria-label="Состояние компонентов">

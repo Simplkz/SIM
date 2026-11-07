@@ -1,4 +1,4 @@
-name: SIMA API lock, migrations, and contracts
+name: SIM API lock, migrations, and contracts
 
 on:
   push:

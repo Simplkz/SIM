@@ -252,3 +252,10 @@ Proposed future flow: explicit selection of two source records and an existing c
 Proposed anti-repeat/competition requirements for any future persistent implementation: unique command/event IDs; one active mapping per tenant/source-instance/source-record identity; atomic recheck of both endpoints and expected history version; a losing stale request must refresh and reconfirm. This is not implemented and the current pure module is not an authorization boundary.
 
 Open gates: CP-007 write permissions remain denied; decide single vs second-person confirmation, approval of canonical/legal-entity mappings, reason codes, actor pseudonymization/audit retention under CP-002, and a concurrency-safe persistence primitive. No code, tests, API, DB, migration, roles, 1C, or storage changes were made. Full G0 remains NOT PASSED.
+
+
+## M1-7 — confirmation contract tests and G0 decision packet
+
+Added a side-effect-free contract evaluator and synthetic tests for stale previews, stable command retries, command ID reuse with changed content, client actor/time rejection, separately supplied trusted attribution, active-link conflicts, and two competing previews. It returns only a validation intent/replay result; it does not apply a mapping or save receipts. No auth or trust boundary is implemented; CP-007 stays read-only.
+
+A separate owner decision packet presents recommended options, consequences and evidence needed for CP-007 mapping permissions, second approval, legal-entity/canonical-product mapping governance, CP-002 audit retention, isolated synthetic 1C test environments, CP-003 recovery/infrastructure, G0 ownership and metric baselines. Recommendations are not approvals. Legal/tax reviewers and verified 1C environment remain open. Exact CI results to be recorded after Actions completion. Full G0 remains NOT PASSED.

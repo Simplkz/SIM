@@ -195,3 +195,8 @@ Draft [PR #18](https://github.com/Simplkz/SIMA/pull/18), branch `codex/sima-3.0-
 Исправление ошибочной связи добавляет revoke event с reason code, не переписывая исходный link event; после отзыва можно добавить отдельную корректирующую связь с новым mapping/event ID. Проверяются tenant mismatch, несовпавшие или отсутствующие trusted legal-entity aliases, конфликты активных связей, повторные ID, некорректная история и попытки повторного отзыва.
 
 Это pure in-memory контракт с синтетическими данными. Он не проверяет полномочия actor, не сохраняет историю и не создаёт БД, API, адаптер, синхронизацию или интеграцию с 1С. Нужны отдельные решения о праве создавать/отзывать mappings, подтверждении вторым пользователем, конкурентной записи, retention и жизненном цикле canonical product. Full G0 остаётся **NOT PASSED**; реальные данные и 1С не подключались. Результаты CI будут добавлены по итоговому SHA.
+
+
+### M1-4 проверки
+
+Для source head `71e3b0b92ff4b82dc25779908b2823d449feda2c` GitHub Actions прошёл: API [run 42360183989](https://github.com/Simplkz/SIMA/actions/runs/42360183989) — **166/166** synthetic unit/API/SQL tests, lock/sync/export, loopback-only Compose и миграционный цикл; Web [run 42360183983](https://github.com/Simplkz/SIMA/actions/runs/42360183983) — TypeScript, Playwright **4/4**, production build. Тесты GitHub-hosted; локальный запуск и подключение 1С не выполнялись. Draft PR [#19](https://github.com/Simplkz/SIMA/pull/19) не слит. Full G0 — **NOT PASSED**.

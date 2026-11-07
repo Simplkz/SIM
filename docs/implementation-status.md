@@ -243,3 +243,12 @@ This does not provide atomicity for future persistence. A later database design 
 ### M1-5 CI results
 
 On source head `93722abdf34dcb3a22bea3d40e69b6186797010b`, API [run 42360864986: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360864986), **169/169** synthetic unit/API/SQL tests plus lock/export, loopback Compose and migration-cycle checks. Web [run 42360865016: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360865016): TypeScript, Playwright 4/4, production build. Requested M1-4 Web CI on `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f` completed PASS at [run 42360391238](https://github.com/Simplkz/SIMA/actions/runs/42360391238). No local or real 1C testing. Full G0 remains NOT PASSED.
+
+
+## M1-6 — manual mapping confirmation design (documentation only)
+
+Proposed future flow: explicit selection of two source records and an existing canonical target; review of tenant, mapped legal-entity scope, both source instances/IDs/revisions and target; explicit confirm tied to a preview fingerprint/history version; server-side recomputation before append. Revocation requires a controlled reason code and confirmation of the exact mapping, then appends a new event with the previous mapping snapshot. Actor comes from trusted auth context, timestamp from server UTC; command IDs are idempotent and digest-bound.
+
+Proposed anti-repeat/competition requirements for any future persistent implementation: unique command/event IDs; one active mapping per tenant/source-instance/source-record identity; atomic recheck of both endpoints and expected history version; a losing stale request must refresh and reconfirm. This is not implemented and the current pure module is not an authorization boundary.
+
+Open gates: CP-007 write permissions remain denied; decide single vs second-person confirmation, approval of canonical/legal-entity mappings, reason codes, actor pseudonymization/audit retention under CP-002, and a concurrency-safe persistence primitive. No code, tests, API, DB, migration, roles, 1C, or storage changes were made. Full G0 remains NOT PASSED.

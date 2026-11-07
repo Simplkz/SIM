@@ -172,3 +172,6 @@ M1-4 checks completed on source commit `71e3b0b92ff4b82dc25779908b2823d449feda2c
 - [ ] Keep implementation pure/in-memory; no DB, API, authorization, adapter or real 1C.
 
 Future persistence still needs a separately reviewed atomic uniqueness and transaction design. Full G0 remains NOT PASSED.
+
+
+M1-5 source head `93722abdf34dcb3a22bea3d40e69b6186797010b`: API [run 42360864986: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360864986), 169/169 tests; Web [run 42360865016: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360865016), TypeScript, Playwright 4/4, production build. M1-4 Web run [42360391238: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360391238) completed for SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f`. PR #20 remains draft and unmerged; Full G0 remains NOT PASSED.

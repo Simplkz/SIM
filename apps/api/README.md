@@ -106,3 +106,15 @@ ZIP members and CRCs are checked without extraction before XML parsing or openpy
 The parser and tests use only synthetic workbooks generated in memory. A 100,000-data-row stress case records CI elapsed time and traced peak memory; 100,000 rows remains a test target, not a production limit. On parser-fix commit `11a0749deb355b6e5001185a6bf82ded1580f4f9`, GitHub-hosted API [run 42262102868: PASS](https://github.com/Simplkz/SIM/actions/runs/42262102868) verified `uv lock --check`, locked sync and hash-pinned export with no diff, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, readiness, and **117/117 synthetic unit/API/SQL tests**, including 22 XLSX parser tests. Its stress line was `rows=100001 archive_bytes=1242334 elapsed_ms=27537.8 peak_traced_bytes=14475068`; 100,001 includes the header plus 100,000 synthetic data rows. This is a GitHub-hosted measurement, not a production limit. Web [run 42262102953: PASS](https://github.com/Simplkz/SIM/actions/runs/42262102953) passed TypeScript, existing-shell Playwright 4/4, and the Next.js production build; it is not a browser-based workbook test. Earlier candidate runs 42256121020 (test fixtures) and 42257045461 (duplicate lock entry) failed and were corrected; these final successful runs supersede them. No local Windows run was performed. Full G0 remains NOT PASSED; hosted uploads/storage and real files remain prohibited.
 
 Dependency choice and official-source comparison: see [CP-012 XLSX parser decision](../../docs/domain/CP-012-XLSX-PARSER-DESIGN.md).
+
+
+## M2 synthetic integration core
+
+An opt-in, in-memory M2 exercise is available only when `SIMA_ENABLE_SYNTHETIC_M2=true` and `SIMA_ENV` is development or test. The flag defaults to false; configuration rejects enabling it in staging/production. Its routes still require the existing authenticated tenant session. The local simulator has synthetic records only and exposes UNKNOWN for installed 1C platform/configuration versions, interface and published object names.
+
+- `POST /v1/synthetic/integration/sync` accepts only `{"mode":"full"}` or `{"mode":"delta"}`; no tenant or source context comes from the body.
+- `GET /v1/synthetic/integration/dashboard` returns only M1-normalized records, run/checkpoint metadata and explicit unknown freshness.
+- Full snapshots require an explicit complete marker. Missing rows are reported by reconciliation and never delete existing records.
+- Delta cursor tokens are opaque and only compared for exact equality. No revision ordering/current-version selection is performed. Records with no source revision fail closed for sync idempotency.
+- Retries are bounded simulator retries with no external delay. Checkpoints and idempotency state live only in process memory and disappear on restart; they are not production sync infrastructure.
+- No HTTP client, 1C endpoints/object names, database writes, migrations, persistence, real credentials or business data are included. CP-007 remains read-only; M2 runtime adapter remains blocked by evidence gates.

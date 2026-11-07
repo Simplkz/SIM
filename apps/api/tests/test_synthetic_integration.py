@@ -1,0 +1,222 @@
+from __future__ import annotations
+
+import copy
+import unittest
+from datetime import datetime, timezone
+from typing import Any
+
+from sima.synthetic_integration import (
+    IntegrationError,
+    MappingEngine,
+    SyntheticIntegrationRegistry,
+    SyntheticResponseSimulator,
+    SyntheticSyncEngine,
+    build_demo_context,
+    load_synthetic_fixture,
+)
+
+
+def fixture_data() -> dict[str, Any]:
+    return load_synthetic_fixture()
+
+
+def make_engine(
+    fixture: dict[str, Any] | None = None,
+    *,
+    failures: dict[tuple[str, str | None], int] | None = None,
+    max_attempts: int = 3,
+) -> SyntheticSyncEngine:
+    source = copy.deepcopy(fixture) if fixture is not None else fixture_data()
+    context = build_demo_context("tenant-synthetic-a", source)
+    simulator = SyntheticResponseSimulator.from_fixture(source, transient_failures=failures)
+    fixed_clock = lambda: datetime(2026, 11, 7, 12, 0, tzinfo=timezone.utc)
+    return SyntheticSyncEngine(context, simulator, max_attempts=max_attempts, clock=fixed_clock)
+
+
+class SyntheticIntegrationCoreTests(unittest.TestCase):
+    def test_fixture_is_synthetic_and_unconfirmed_source_details_are_unknown(self) -> None:
+        fixture = fixture_data()
+        self.assertEqual(fixture["purpose"], "synthetic_only")
+        self.assertEqual(fixture["fixture_version"], "m2.synthetic.v1")
+        for field in ("configuration_version", "platform_build", "interface", "published_object_names"):
+            self.assertEqual(fixture["source_profile"][field], "Unknown")
+        self.assertTrue(all("src-" in str(record) for page in fixture["full_pages"] for record in page["records"]))
+
+    def test_mapping_engine_uses_m1_normalizers_and_returns_content_free_issues(self) -> None:
+        fixture = fixture_data()
+        context = build_demo_context("tenant-synthetic-a", fixture)
+        payload = copy.deepcopy(fixture["full_pages"][0]["records"][0])
+        payload["tenant_id"] = "private-synthetic-marker"
+        result = MappingEngine(context).map_records([payload])
+        self.assertEqual(result.records, ())
+        self.assertEqual(len(result.issues), 1)
+        self.assertEqual(result.issues[0].code, "payload_scope_forbidden")
+        self.assertNotIn("private-synthetic-marker", str(result.issues[0]))
+        self.assertNotIn(str(payload), str(result.issues[0]))
+
+    def test_full_sync_validates_five_object_types_and_exposes_unknown_freshness(self) -> None:
+        engine = make_engine()
+        result = engine.run_full()
+        dashboard = engine.dashboard()
+        self.assertEqual(result.status, "success")
+        self.assertEqual(result.mode, "full")
+        self.assertEqual(result.inserted_records, 5)
+        self.assertTrue(result.checkpoint_advanced)
+        self.assertEqual(result.source_freshness, "unknown")
+        self.assertEqual(dashboard["validation_state"], "contract_validated")
+        self.assertEqual(dashboard["monitoring"]["record_versions"], 5)
+        self.assertEqual(
+            dashboard["monitoring"]["counts_by_object_type"],
+            {
+                "inventory_balance": 1,
+                "product": 1,
+                "return_line": 1,
+                "sale_line": 1,
+                "warehouse": 1,
+            },
+        )
+        balance = next(record for record in dashboard["records"] if record["object_type"] == "inventory_balance")
+        self.assertEqual(balance["physical_quantity"], "12.500")
+        self.assertIsNone(balance["reserved_quantity"])
+        self.assertEqual(balance["unavailable_quantity"], "2")
+        self.assertEqual(balance["freshness"], "unknown")
+        self.assertNotIn("available_quantity", balance)
+        self.assertEqual(dashboard["source_profile"]["platform_build"], "Unknown")
+        self.assertEqual(dashboard["deletion_policy"], "absent_from_snapshot_never_deletes")
+
+    def test_full_snapshot_replay_is_idempotent(self) -> None:
+        engine = make_engine()
+        first = engine.run_full()
+        second = engine.run_full()
+        self.assertEqual(first.inserted_records, 5)
+        self.assertEqual(second.status, "success")
+        self.assertEqual(second.inserted_records, 0)
+        self.assertEqual(second.duplicate_records, 5)
+        self.assertEqual(second.reconciliation["status"], "matched")
+        self.assertEqual(second.reconciliation["source_identities_missing_from_snapshot"], 0)
+        self.assertFalse(second.checkpoint_advanced)
+        self.assertEqual(engine.dashboard()["monitoring"]["record_versions"], 5)
+
+    def test_delta_sync_adds_a_new_version_without_selecting_current_version(self) -> None:
+        engine = make_engine()
+        engine.run_full()
+        result = engine.run_delta()
+        records = engine.dashboard()["records"]
+        balance_versions = [
+            record for record in records if record["object_type"] == "inventory_balance"
+        ]
+        self.assertEqual(result.status, "success")
+        self.assertEqual(result.inserted_records, 1)
+        self.assertTrue(result.checkpoint_advanced)
+        self.assertEqual(len(balance_versions), 2)
+        self.assertEqual(
+            {record["source_revision"] for record in balance_versions},
+            {"synthetic-balance-rev-1", "synthetic-balance-rev-2"},
+        )
+        self.assertTrue(all(record["freshness"] == "unknown" for record in balance_versions))
+        repeated = engine.run_delta()
+        self.assertEqual(repeated.status, "success")
+        self.assertEqual(repeated.inserted_records, 0)
+        self.assertFalse(repeated.checkpoint_advanced)
+
+    def test_delta_requires_a_full_checkpoint(self) -> None:
+        engine = make_engine()
+        result = engine.run_delta()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "full_sync_required")
+        self.assertIsNone(engine.checkpoint.delta_cursor)
+
+    def test_transient_failures_retry_with_bounded_attempts(self) -> None:
+        engine = make_engine(failures={("full", None): 2}, max_attempts=3)
+        result = engine.run_full()
+        self.assertEqual(result.status, "success")
+        self.assertEqual(result.retry_attempts, 2)
+        self.assertEqual(result.inserted_records, 5)
+
+    def test_exhausted_retries_do_not_advance_checkpoint_or_commit_records(self) -> None:
+        engine = make_engine(failures={("full", None): 3}, max_attempts=3)
+        result = engine.run_full()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "simulator_unavailable")
+        self.assertEqual(result.retry_attempts, 2)
+        self.assertFalse(result.checkpoint_advanced)
+        self.assertIsNone(engine.checkpoint.delta_cursor)
+        self.assertEqual(engine.dashboard()["monitoring"]["record_versions"], 0)
+
+    def test_incomplete_full_snapshot_is_atomic_and_does_not_publish_partial_rows(self) -> None:
+        fixture = fixture_data()
+        fixture["full_pages"][1]["snapshot_complete"] = False
+        engine = make_engine(fixture)
+        result = engine.run_full()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "snapshot_incomplete")
+        self.assertEqual(engine.dashboard()["monitoring"]["record_versions"], 0)
+        self.assertIsNone(engine.checkpoint.full_snapshot_id)
+        self.assertIsNone(engine.checkpoint.delta_cursor)
+
+    def test_cross_entity_mapping_error_rejects_entire_sync_and_keeps_checkpoint(self) -> None:
+        fixture = fixture_data()
+        fixture["full_pages"][1]["records"][0]["source_product_ref"] = "src-product-b"
+        engine = make_engine(fixture)
+        result = engine.run_full()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "record_validation_failed")
+        self.assertEqual(result.rejected_records, 1)
+        self.assertEqual(engine.dashboard()["monitoring"]["record_versions"], 0)
+        self.assertIsNone(engine.checkpoint.delta_cursor)
+
+    def test_missing_revision_is_not_given_synthetic_idempotency_semantics(self) -> None:
+        fixture = fixture_data()
+        del fixture["full_pages"][0]["records"][0]["source_revision"]
+        engine = make_engine(fixture)
+        result = engine.run_full()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "source_revision_required_for_sync")
+        self.assertEqual(engine.dashboard()["monitoring"]["record_versions"], 0)
+        self.assertIsNone(engine.checkpoint.delta_cursor)
+
+    def test_same_idempotency_key_with_changed_content_is_a_conflict(self) -> None:
+        fixture = fixture_data()
+        original = copy.deepcopy(fixture["full_pages"][1]["records"][0])
+        changed = copy.deepcopy(original)
+        changed["physical_quantity"] = "999"
+        fixture["full_pages"][1]["records"].append(changed)
+        engine = make_engine(fixture)
+        result = engine.run_full()
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "idempotency_conflict")
+        self.assertEqual(engine.dashboard()["monitoring"]["record_versions"], 0)
+        self.assertIsNone(engine.checkpoint.delta_cursor)
+
+    def test_reconciliation_reports_absent_rows_without_deleting_existing_versions(self) -> None:
+        engine = make_engine()
+        engine.run_full()
+        before = engine.dashboard()["monitoring"]["record_versions"]
+        replacement = fixture_data()
+        replacement["full_pages"][0]["snapshot_id"] = "synthetic-snapshot-002"
+        replacement["full_pages"][1]["snapshot_id"] = "synthetic-snapshot-002"
+        replacement["full_pages"][0]["records"] = [
+            row for row in replacement["full_pages"][0]["records"]
+            if row["object_type"] != "product"
+        ]
+        engine.simulator = SyntheticResponseSimulator.from_fixture(replacement)
+        result = engine.run_full()
+        self.assertEqual(result.status, "success")
+        self.assertEqual(result.reconciliation["status"], "attention")
+        self.assertEqual(result.reconciliation["source_identities_missing_from_snapshot"], 1)
+        self.assertEqual(result.reconciliation["records_removed"], 0)
+        self.assertEqual(engine.dashboard()["monitoring"]["record_versions"], before)
+
+    def test_tenant_registry_keeps_ephemeral_state_separate(self) -> None:
+        registry = SyntheticIntegrationRegistry(fixture=fixture_data())
+        registry.engine_for("tenant-synthetic-a").run_full()
+        tenant_a = registry.engine_for("tenant-synthetic-a").dashboard()
+        tenant_b = registry.engine_for("tenant-synthetic-b").dashboard()
+        self.assertEqual(tenant_a["monitoring"]["record_versions"], 5)
+        self.assertEqual(tenant_b["monitoring"]["record_versions"], 0)
+        self.assertNotEqual(tenant_a["tenant_id"], tenant_b["tenant_id"])
+        self.assertNotEqual(tenant_a["source_instance_id"], tenant_b["source_instance_id"])
+
+
+if __name__ == "__main__":
+    unittest.main()

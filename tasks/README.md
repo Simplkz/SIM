@@ -217,3 +217,12 @@ M1-7 verified on source head `9503ed445891f456c299a5717a1dc898ded494cb`: API [42
 ## M2 adapter proposal — 2026-11-07
 
 Proposal and synthetic contract-test matrix: [M2 adapter implementation plan](../docs/domain/M2-ADAPTER-IMPLEMENTATION-PLAN.md). M2 runtime remains NOT STARTED because the evidence gate is open. Installed platform/configuration builds, synthetic base provisioning, version-specific REST/OData object allowlists and verified read-only grants remain unconfirmed. CP-002 and CP-003 also remain open. No worksheet facts were added in this update; no 1C connection, credentials, runtime adapter or real data. Full G0 remains NOT PASSED.
+
+
+## M2 Synthetic Integration Core — runtime adapter remains blocked
+
+The feature branch adds a local in-memory simulator and synthetic-only full/delta synchronization core using the approved M1 contract. The authenticated dashboard/sync endpoints are opt-in and restricted to development/test; they never call 1C or persist state. Missing rows are surfaced but never deleted; opaque revisions are not ordered and freshness remains Unknown. See [M2 Evidence Checklist](../docs/domain/M2-EVIDENCE-CHECKLIST.md) and [implementation plan](../docs/domain/M2-ADAPTER-IMPLEMENTATION-PLAN.md).
+
+Verified code/test SHA `5e5a6f40d459d4a1029a35714bb9fc2efc99dd90`: [API run 42396756557: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756557) PASS (lock/export, loopback Compose/PostgreSQL, Alembic cycle, **200/200 Python tests**); [Web run 42396756495: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756495) PASS (TypeScript, Playwright **4/4**, production build). These are synthetic CI results only.
+
+M2 runtime adapter entry remains blocked: exact installed 1C builds, two isolated synthetic bases, version-specific object/method allowlists, tested read-only grants, CP-002 and CP-003 evidence are absent. No credentials, real records, hosted services, migrations, schema changes, or deployment. Full G0 remains NOT PASSED.

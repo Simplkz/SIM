@@ -258,3 +258,20 @@ Draft [PR #18](https://github.com/Simplkz/SIM/pull/18), branch `codex/sima-3.0-m
 ### M2 owner-evidence reconciliation (2026-11-07)
 
 The owner’s response “1С-среда: владелец/администратор” assigns responsibility; it does not confirm an installed or accessible test infobase. UT KZ 3.4.5.21 and Accounting KZ 3.0.75.1 remain publicly researched proposed targets, not reported installation versions. No exact platform build, published REST/OData object/method list, read-only grant evidence, or negative write-test result has been provided. M2 runtime stays **NOT STARTED**; the exact owner evidence request is in the [readiness worksheet](docs/domain/M2-1C-ADAPTER-READINESS.md#owner-provided-facts-versus-environment-evidence-checked-2026-11-07).
+
+
+## M2 Synthetic Integration Core — проверка и evidence readiness (2026-11-07)
+
+В draft PR [#26](https://github.com/Simplkz/SIM/pull/26), ветка `codex/sim-m2-synthetic-core-20261107`, реализовано синтетическое интеграционное ядро на M1-контрактах: simulator, mapping/validation, атомарная in-memory full/delta синхронизация, opaque checkpoints, ограниченные retries, idempotency/conflict detection, reconciliation без удаления отсутствующих строк, freshness/quality monitoring и opt-in API под существующей проверкой сессии и tenant context. Флаг API по умолчанию выключен и разрешён только в development/test.
+
+Проверенный код и тесты: SHA `5e5a6f40d459d4a1029a35714bb9fc2efc99dd90`. GitHub Actions на этом SHA:
+- [API run 42396756557: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756557): locked dependency check/sync/export, loopback-only Compose/PostgreSQL, Alembic upgrade/downgrade/re-upgrade и **200/200** Python unit/API/contract tests — PASS.
+- [Web run 42396756495: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756495): TypeScript — PASS; Playwright — **4/4**; production build — PASS.
+
+**SYNTHETIC TESTED:** только локальный simulator, синтетическая фикстура, M1 normalizers, tenant-isolated in-memory state и opt-in test/dev API. Freshness и порядок непрозрачных версий остаются Unknown; строки, отсутствующие в full snapshot, только отмечаются и не удаляются.
+
+**EVIDENCE VERIFIED:** новых доказательств установленной 1С-среды в этой работе не получено.
+
+**UNKNOWN:** точные builds платформы и обеих конфигураций; две изолированные синтетические базы; опубликованные version-specific REST/OData объекты и методы; read-only grants и отрицательные create/update/delete проверки; решения CP-002/CP-003 и восстановительные измерения.
+
+**BLOCKED:** M2 runtime adapter, любое подключение к 1С, клиентские/реальные данные, hosted processing и полный G0. Full G0 остаётся **NOT PASSED**. PR #23–#26 не сливались; main, Preview, staging и production не менялись.

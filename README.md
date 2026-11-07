@@ -297,3 +297,13 @@ Internal review of the M2 sync core found an off-by-one inconsistency: when delt
 ### M2 retry diagnostic verification — 2026-11-07
 
 Code/test SHA `97808e01de1a7db67f8a5fd8b7a08f66f7219655`: [API run 42403640112: PASS](https://github.com/Simplkz/SIM/actions/runs/42403640112), lock/export, loopback-only Compose/PostgreSQL, Alembic cycle and **204/204 Python tests**; [Web run 42403640037: PASS](https://github.com/Simplkz/SIM/actions/runs/42403640037), TypeScript, Playwright **4/4**, production build. These are synthetic GitHub Actions checks only; no 1C runtime was tested. Full G0 remains **NOT PASSED**.
+
+
+## M2 concurrent synthetic sync calls
+
+The feature branch `codex/sim-m2-concurrent-sync-20261108` adds deterministic barrier-started tests for four concurrent identical full syncs and four concurrent delta syncs after a successful baseline. The checks require a single set of full-snapshot records, only one inserted delta version, one checkpoint advance per group, and a distinct retained diagnostic run for every call. These are in-memory simulator tests; sync implementation, API, persistence and permissions are unchanged. No real 1C runtime is involved. Full G0 remains **NOT PASSED**.
+
+
+## M2 concurrent synthetic sync verification (2026-11-08)
+
+Code/test SHA `f81154ad555ad9fa5f703c8274c528c362b04f31`: API [run 42405429015: PASS](https://github.com/Simplkz/SIM/actions/runs/42405429015), including lock/export checks, loopback-only Compose/PostgreSQL, Alembic cycle, and **206/206 Python tests**; Web [run 42405429117: PASS](https://github.com/Simplkz/SIM/actions/runs/42405429117), including TypeScript, Playwright **4/4**, and production build. The two new tests synchronize four identical full-sync or delta-sync calls at a barrier and verify single logical publication/checkpoint advancement plus one retained diagnostic per call. They use the in-memory synthetic engine only. No confirmed sync defect was found and behavior was not changed. PR #30 remains draft; latest documentation-only head CI is tracked on [PR #30](https://github.com/Simplkz/SIM/pull/30). No real 1C, user data, Preview, staging or production. Full G0 remains **NOT PASSED**.

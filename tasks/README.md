@@ -256,3 +256,20 @@ No runtime adapter, new persistence, schema, role, permission, or CP-007 change.
 - [x] Record Web [run 42403640037: PASS](https://github.com/Simplkz/SIM/actions/runs/42403640037): TypeScript, Playwright **4/4**, production build.
 
 Synthetic CI only. No real 1C or user data. Full G0 remains NOT PASSED.
+
+
+## M2 concurrent sync contract — synthetic-only
+
+- [x] Add deterministic barrier-started tests for four parallel identical full-sync calls.
+- [x] Add deterministic barrier-started tests for four parallel delta calls after a successful baseline.
+- [x] Assert single insert/checkpoint advance, no duplicate versions, and retained per-call diagnostics.
+- [ ] Record GitHub Actions results for the final branch head.
+
+No sync behavior, API, database, schema, roles, permissions, CP-007, or 1C connection changed. Full G0 remains NOT PASSED.
+
+
+- [x] Record API [run 42405429015: PASS](https://github.com/Simplkz/SIM/actions/runs/42405429015) for code/test SHA `f81154ad555ad9fa5f703c8274c528c362b04f31`: **206/206 tests**, lock/export, loopback-only Compose/PostgreSQL and Alembic cycle.
+- [x] Record Web [run 42405429117: PASS](https://github.com/Simplkz/SIM/actions/runs/42405429117) for code/test SHA `f81154ad555ad9fa5f703c8274c528c362b04f31`: TypeScript, Playwright **4/4**, production build.
+- [x] Confirm no sync implementation change was required; concurrency checks passed on the existing lock-protected in-memory engine.
+
+These runs are synthetic GitHub CI only. CP-007 remains read-only, M2 runtime is blocked, and Full G0 remains **NOT PASSED**.

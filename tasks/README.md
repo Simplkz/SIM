@@ -296,3 +296,14 @@ No cursor ordering is inferred across distinct snapshot IDs. Synthetic-only, no 
 - [ ] Record API/Web Actions for final documentation head.
 
 Only synthetic tests and contract/docs changed; no runtime behavior change. No real 1C, permission or CP-007 change. Full G0 remains NOT PASSED.
+
+
+## M2 remaining mixed outcome combinations
+
+- [x] Specify full success → delta failure and delta success → full failure before implementation/test changes.
+- [x] Use event-gated deterministic execution and capture committed state before the queued operation fetches.
+- [x] Verify records/revisions, checkpoint, last-success and all run diagnostics after each combination.
+- [x] Record API [run 42411141065: PASS](https://github.com/Simplkz/SIM/actions/runs/42411141065) for code/test SHA `184bd9b36ff79cc8863b93cbe005aed8e9dc44b2`: **211/211 tests**, lock/export, loopback-only Compose/PostgreSQL, Alembic cycle.
+- [ ] Record API/Web Actions for final documentation head.
+
+Only synthetic tests/docs changed; implementation behavior is unchanged. No real 1C, no CP-007 changes. Full G0 remains NOT PASSED.

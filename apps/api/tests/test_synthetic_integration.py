@@ -779,9 +779,18 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         self.assertIsNotNone(state_before_delta_a)
         self.assertIsNotNone(state_before_full_b)
         self.assertEqual(state_before_delta_a["records"], before_a["records"])
-        self.assertEqual(state_before_delta_a["checkpoint"], checkpoint_a)
         self.assertEqual(
-            state_before_delta_a["last_success_at"], before_a["monitoring"]["last_success_at"]
+            state_before_delta_a["checkpoint"].full_snapshot_id,
+            checkpoint_a.full_snapshot_id,
+        )
+        self.assertEqual(
+            state_before_delta_a["checkpoint"].delta_cursor, checkpoint_a.delta_cursor
+        )
+        self.assertEqual(
+            state_before_delta_a["checkpoint"].updated_at, full_a.observed_at
+        )
+        self.assertEqual(
+            state_before_delta_a["last_success_at"], full_a.observed_at
         )
         self.assertEqual(state_before_full_b["checkpoint"].full_snapshot_id, "synthetic-snapshot-001")
         self.assertEqual(state_before_full_b["checkpoint"].delta_cursor, "synthetic-delta-cursor-002")

@@ -186,3 +186,17 @@ Accountable technical owner for this integration track: **Simplkz**, designated 
 ## M1-3 source identity test — CI result
 
 Draft [PR #18](https://github.com/Simplkz/SIMA/pull/18), branch `codex/sima-3.0-m1-3-source-identity-20261107`, is stacked on the M2 readiness branch and remains unmerged. On source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508`, GitHub Actions passed: API [run 42358201959](https://github.com/Simplkz/SIMA/actions/runs/42358201959) completed dependency lock/sync/export, loopback-only Compose, PostgreSQL migration cycle, and **152/152 synthetic tests**, including **35 M1 contract tests**; Web [run 42358201870](https://github.com/Simplkz/SIMA/actions/runs/42358201870) passed TypeScript, Playwright **4/4**, and production build. No local run or actual 1C integration was performed. No schema/API/permission/formula change, main update, Preview, staging, or production deployment. Full G0 remains **NOT PASSED**.
+
+
+## M1-4 — ручное сопоставление номенклатуры между источниками (synthetic-only)
+
+Добавлен чистый контракт явной связи одной source-записи из УТ и одной source-записи из «1С:Бухгалтерии» с отдельно переданным canonical product ID. Он сохраняет обе source ID, opaque revisions и legal-entity scope. Совпадение SKU, кода, имени, штрихкода или ревизии не создаёт связь автоматически. Активная связь допускает только один mapping на source identity (tenant + source instance + source record ID); ревизия хранится как evidence и не создаёт новую номенклатуру.
+
+Исправление ошибочной связи добавляет revoke event с reason code, не переписывая исходный link event; после отзыва можно добавить отдельную корректирующую связь с новым mapping/event ID. Проверяются tenant mismatch, несовпавшие или отсутствующие trusted legal-entity aliases, конфликты активных связей, повторные ID, некорректная история и попытки повторного отзыва.
+
+Это pure in-memory контракт с синтетическими данными. Он не проверяет полномочия actor, не сохраняет историю и не создаёт БД, API, адаптер, синхронизацию или интеграцию с 1С. Нужны отдельные решения о праве создавать/отзывать mappings, подтверждении вторым пользователем, конкурентной записи, retention и жизненном цикле canonical product. Full G0 остаётся **NOT PASSED**; реальные данные и 1С не подключались. Результаты CI будут добавлены по итоговому SHA.
+
+
+### M1-4 проверки
+
+Для source head `71e3b0b92ff4b82dc25779908b2823d449feda2c` GitHub Actions прошёл: API [run 42360183989](https://github.com/Simplkz/SIMA/actions/runs/42360183989) — **166/166** synthetic unit/API/SQL tests, lock/sync/export, loopback-only Compose и миграционный цикл; Web [run 42360183983](https://github.com/Simplkz/SIMA/actions/runs/42360183983) — TypeScript, Playwright **4/4**, production build. Тесты GitHub-hosted; локальный запуск и подключение 1С не выполнялись. Draft PR [#19](https://github.com/Simplkz/SIMA/pull/19) не слит. Full G0 — **NOT PASSED**.

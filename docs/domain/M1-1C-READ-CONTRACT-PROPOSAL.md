@@ -232,3 +232,38 @@ M1-4 Web CI check for exact source SHA 02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f:
 ### M1-5 GitHub Actions evidence
 
 On source head `93722abdf34dcb3a22bea3d40e69b6186797010b`, API [run 42360864986: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360864986) completed dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, and **169/169 synthetic unit/API/SQL tests**. Web [run 42360865016: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360865016) passed TypeScript, Playwright **4/4**, and Next.js production build. M1-4 Web CI for requested SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f` also completed successfully: [run 42360391238](https://github.com/Simplkz/SIMA/actions/runs/42360391238). GitHub-hosted tests only; no local or live 1C validation. Draft PR #20 remains unmerged; Full G0 remains NOT PASSED.
+
+
+## 13. M1-6 — manual mapping confirmation and audit design (proposal only)
+
+This section specifies a future human workflow for a pure mapping decision. It does not grant write permissions, authenticate a person, persist events, or change the existing read-only CP-007 baseline. The current M1-4/5 pure functions accept actor references as input and must not be treated as an authorization boundary.
+
+### Proposed create flow
+
+1. The operator explicitly selects one already normalized source product from each of two distinct source instances and an existing canonical SIMA product. No auto-match or preselected target is allowed. The two source records stay separate.
+2. Before confirmation, show a review summary with tenant, mapped canonical legal-entity scope, source type/instance, source record IDs, source revision tokens, and selected canonical product ID. Require both source scopes to resolve through approved explicit aliases to exactly the same non-empty entity scope. A missing mapping, changed source revision, archived/unknown target, or active-source conflict blocks the action.
+3. The operator performs one explicit confirmation action against that exact summary. A preview fingerprint plus expected mapping-history version is bound to the command. At commit time a future server must recompute/recheck the preview; if any identity, revision, scope, target, or active mapping state changed, reject as stale and require a fresh review.
+4. The future server derives actor identity from its authenticated session, records a server UTC timestamp, and appends a link event. It never accepts actor identity or event time as trusted client fields. Record a stable command ID: retrying the same ID with the same request returns the same decision; reusing it with different content fails closed.
+
+### Proposed revoke/correction flow
+
+1. Display the active mapping and its source references/revision snapshots and canonical target before revocation.
+2. Require a controlled reason code and a separate explicit confirmation of the exact mapping ID. Recommended initial codes: wrong_source_pair, wrong_legal_entity_scope, duplicate_source_mapping, source_identity_corrected, and other. Free-text notes are omitted until CP-002 approves purpose, access and retention.
+3. Append a revoke event with mapping ID and immutable prior mapping snapshot, actor from trusted server session, server timestamp, command ID and reason code. Never edit/delete the original link event. A correction, when appropriate, uses a new mapping/event ID and receives a fresh preview/confirmation; do not make revocation plus relink one silent replacement.
+
+### Duplicate and competition controls for future persistence
+
+- Enforce one active link per source identity on either endpoint, where source identity is tenant + source instance + source record ID; source revision remains evidence, not a uniqueness escape hatch.
+- Make link/revoke commands idempotent by command ID and payload digest; reject same command ID with a different digest.
+- Recheck both endpoints and the expected history version inside one atomic transaction. Use a database uniqueness invariant/locking or equivalent serialization so simultaneous valid previews cannot both commit. Return a stable conflict/stale-preview result and require the losing operator to refresh and reconfirm.
+- Keep decision event ID unique and mapping IDs non-reusable. Append-only audit records carry actor reference, action, timestamp, source references/revisions, tenant/entity scope, canonical target, reason code, command ID and contract/policy version. Exact audit retention and actor pseudonymization remain CP-002 decisions.
+
+### Decisions still open before any write implementation
+
+- CP-007 is currently read-only. Which existing user(s)/future permissions may create and revoke mappings? No role or grant is introduced here.
+- Is one explicit operator confirmation sufficient, or must a second person approve links across legal entities or source systems? No reviewer role or two-person flow is assumed.
+- Who may define/approve source-to-canonical legal-entity aliases and canonical product targets?
+- Confirm the reason-code vocabulary, whether evidence references are needed, actor identifier pseudonymization, audit visibility and retention under CP-002.
+- Define the persistent concurrency/version primitive and user-facing stale-preview resolution before schema/API work.
+
+This is a design only; no code, test, API, database, migration, authorization, 1C integration or storage was added in M1-6. The M1-4/5 synthetic contract tests remain the only behavior evidence. Full G0 remains NOT PASSED.

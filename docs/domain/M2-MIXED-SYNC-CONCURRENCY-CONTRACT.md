@@ -41,6 +41,16 @@ Begin each case from the same successfully committed synthetic baseline (snapsho
 
 In both cases the failure must not mutate committed state; the next successful operation uses the state that existed when its serialized turn began. Diagnostics for both outcomes must remain present. The expected checkpoint is asserted by exact synthetic fixture identity; tokens are not sorted or compared. This contract makes no claim about ordering of distinct snapshot IDs.
 
+
+## Remaining mixed success/failure cases
+
+Use the same committed synthetic baseline and event-gated ordering, covering the other two combinations:
+
+1. **Full succeeds, then delta fails.** Replay the same snapshot successfully, then make delta stage its first page and exhaust retries on its later page. Immediately before delta fetches, the records/checkpoint pair must reflect the successful full replay. The failed delta must leave that state and the full replay's last-success timestamp unchanged; it publishes no staged revision, does not advance the cursor, and retains its failure diagnostic. Final history is baseline, successful full, failed delta.
+2. **Delta succeeds, then full fails.** Apply the fixture delta successfully, then make a later full page fail validation after an earlier page has staged rows. Immediately before full fetches, the records include exactly the committed delta revision and the checkpoint is at the delta's returned cursor. Failed full must preserve those records, checkpoint, and delta last-success timestamp; it publishes none of its staged rows and retains its failure diagnostic. Final history is baseline, successful delta, failed full.
+
+Each history must retain all three runs with unique IDs and correct per-run status/last-success metadata. The failing operation must report no checkpoint advance. These expectations compare exact fixture checkpoint identities only and make no ordering assumption for opaque IDs beyond the same-snapshot replay contract.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

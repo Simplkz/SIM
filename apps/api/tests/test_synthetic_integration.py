@@ -631,5 +631,103 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         self.assertEqual(history[-2]["last_success_at"], before["monitoring"]["last_success_at"])
         self.assertEqual(history[-1]["last_success_at"], successful_full.observed_at)
 
+
+    def test_concurrent_full_success_then_delta_failure_preserves_state_and_diagnostics(self) -> None:
+        engine = make_engine(failures={("delta", "synthetic-delta-cursor-002"): 3})
+        baseline = engine.run_full()
+        self.assertEqual(baseline.status, "success")
+        before = engine.dashboard()
+
+        (successful_full, failed_delta), state_before_delta = run_mixed_calls_in_order(
+            engine, "full", "delta"
+        )
+        self.assertIsNotNone(state_before_delta)
+        self.assertEqual(state_before_delta["records"], before["records"])
+        self.assertEqual(
+            state_before_delta["checkpoint"].full_snapshot_id, "synthetic-snapshot-001"
+        )
+        self.assertEqual(
+            state_before_delta["checkpoint"].delta_cursor, "synthetic-delta-cursor-001"
+        )
+
+        self.assertEqual(successful_full.status, "success")
+        self.assertEqual(successful_full.inserted_records, 0)
+        self.assertEqual(successful_full.duplicate_records, 5)
+        self.assertFalse(successful_full.checkpoint_advanced)
+        self.assertEqual(failed_delta.status, "failed")
+        self.assertEqual(failed_delta.error_code, "simulator_unavailable")
+        self.assertEqual(failed_delta.fetched_records, 1)
+        self.assertEqual(failed_delta.normalized_records, 1)
+        self.assertEqual(failed_delta.inserted_records, 0)
+        self.assertFalse(failed_delta.checkpoint_advanced)
+
+        dashboard = engine.dashboard()
+        self.assertEqual(dashboard["records"], state_before_delta["records"])
+        self.assertEqual(dashboard["monitoring"]["record_versions"], 5)
+        self.assertEqual(engine.checkpoint, state_before_delta["checkpoint"])
+        self.assertEqual(
+            dashboard["monitoring"]["last_success_at"],
+            state_before_delta["last_success_at"],
+        )
+        history = dashboard["monitoring"]["runs"]
+        self.assertEqual([row["mode"] for row in history], ["full", "full", "delta"])
+        self.assertEqual([row["status"] for row in history], ["success", "success", "failed"])
+        self.assertEqual(len({row["run_id"] for row in history}), 3)
+        self.assertEqual(
+            {row["run_id"] for row in history},
+            {baseline.run_id, successful_full.run_id, failed_delta.run_id},
+        )
+        self.assertEqual(history[-2]["last_success_at"], successful_full.observed_at)
+        self.assertEqual(history[-1]["last_success_at"], successful_full.observed_at)
+
+    def test_concurrent_delta_success_then_full_failure_preserves_state_and_diagnostics(self) -> None:
+        engine = make_engine()
+        baseline = engine.run_full()
+        self.assertEqual(baseline.status, "success")
+        failing_fixture = fixture_data()
+        invalid_row = failing_fixture["full_pages"][1]["records"][0]
+        del invalid_row["source_revision"]
+        engine.simulator = SyntheticResponseSimulator.from_fixture(failing_fixture)
+
+        (successful_delta, failed_full), state_before_full = run_mixed_calls_in_order(
+            engine, "delta", "full"
+        )
+        self.assertIsNotNone(state_before_full)
+        self.assertEqual(state_before_full["checkpoint"].full_snapshot_id, "synthetic-snapshot-001")
+        self.assertEqual(state_before_full["checkpoint"].delta_cursor, "synthetic-delta-cursor-002")
+        self.assertEqual(state_before_full["last_success_at"], successful_delta.observed_at)
+        revisions_before_failure = {
+            (row["object_type"], row["source_record_id"], row["source_revision"])
+            for row in state_before_full["records"]
+        }
+        self.assertEqual(len(revisions_before_failure), 6)
+
+        self.assertEqual(successful_delta.status, "success")
+        self.assertEqual(successful_delta.inserted_records, 1)
+        self.assertTrue(successful_delta.checkpoint_advanced)
+        self.assertEqual(failed_full.status, "failed")
+        self.assertEqual(failed_full.error_code, "source_revision_required_for_sync")
+        self.assertEqual(failed_full.inserted_records, 0)
+        self.assertFalse(failed_full.checkpoint_advanced)
+
+        dashboard = engine.dashboard()
+        self.assertEqual(dashboard["records"], state_before_full["records"])
+        self.assertEqual(dashboard["monitoring"]["record_versions"], 6)
+        self.assertEqual(engine.checkpoint, state_before_full["checkpoint"])
+        self.assertEqual(
+            dashboard["monitoring"]["last_success_at"],
+            state_before_full["last_success_at"],
+        )
+        history = dashboard["monitoring"]["runs"]
+        self.assertEqual([row["mode"] for row in history], ["full", "delta", "full"])
+        self.assertEqual([row["status"] for row in history], ["success", "success", "failed"])
+        self.assertEqual(len({row["run_id"] for row in history}), 3)
+        self.assertEqual(
+            {row["run_id"] for row in history},
+            {baseline.run_id, successful_delta.run_id, failed_full.run_id},
+        )
+        self.assertEqual(history[-2]["last_success_at"], successful_delta.observed_at)
+        self.assertEqual(history[-1]["last_success_at"], successful_delta.observed_at)
+
 if __name__ == "__main__":
     unittest.main()

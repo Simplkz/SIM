@@ -325,3 +325,15 @@ The mixed failure/success contract and two deterministic event-gated orderings a
 The first test run on SHA `8d360550eaf47a5bff3a2ebcbe725058138b6a7e` ran 209 cases and failed one assertion because the test expected a generic validation code; the existing normalizer correctly returns `source_revision_required_for_sync`. No state-preservation assertion failed and no implementation defect was found in this slice. After correcting the expected content-free code, API [run 42409462271: PASS](https://github.com/Simplkz/SIM/actions/runs/42409462271) on code/test SHA `1e891f87873027c9a63cc0a2dd2e158adddb2b3c`: **209/209 Python tests**, lock/export checks, loopback-only Compose/PostgreSQL, and Alembic cycle. Final documentation-head verification is linked from draft [PR #32](https://github.com/Simplkz/SIM/pull/32).
 
 Synthetic in-memory only; no sync behavior changed in this step. CP-007 remains read-only, no 1C was connected, and Full G0 remains **NOT PASSED**.
+
+
+## M2 mixed sync outcome matrix — completed combinations
+
+The final two mixed full/delta combinations are specified in [the concurrency contract](docs/domain/M2-MIXED-SYNC-CONCURRENCY-CONTRACT.md) before their tests:
+
+- **Full succeeds → Delta fails:** the successful full replay establishes state; the queued delta stages its first page and exhausts retries. The failure preserves the full snapshot's records, checkpoint and last-success metadata, publishes no staged revision, and keeps both diagnostics.
+- **Delta succeeds → Full fails:** delta commits one revision and advances its cursor; the queued full fails validation after staging a page. The failure preserves the delta revision, cursor and last-success metadata, publishes no full staging, and keeps both diagnostics.
+
+The tests force each order with events and inspect state immediately before the queued call fetches. Code/test SHA `184bd9b36ff79cc8863b93cbe005aed8e9dc44b2`: API [run 42411141065: PASS](https://github.com/Simplkz/SIM/actions/runs/42411141065), **211/211 Python tests**, lock/export, loopback-only Compose/PostgreSQL and Alembic cycle. Final documentation-head results are linked from draft [PR #33](https://github.com/Simplkz/SIM/pull/33).
+
+Only synthetic test coverage and documentation changed in this step; no sync behavior change was needed. No 1C, no CP-007 changes, and Full G0 remains **NOT PASSED**.

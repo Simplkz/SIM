@@ -282,3 +282,8 @@ The owner’s response “1С-среда: владелец/администра�
 Draft PR [#28](https://github.com/Simplkz/SIM/pull/28) adds two regression tests after an initial successful sync. A subsequent full sync that stages an earlier page then fails validation must preserve the previously committed records and checkpoint. A delta sync that stages one page then rejects a later row with no source revision must also preserve prior records, checkpoint, and last-success time.
 
 These tests exercise only the in-memory synthetic core. They do not change sync behavior, persist records, connect to 1C, or verify a real ERP runtime. CI status for the branch head is tracked in PR #28. Full G0 remains **NOT PASSED**.
+
+
+### M2 atomicity regression verification — 2026-11-07
+
+On code/test SHA `1f15450387de6ebda52622f366a08ede65420b97`, GitHub Actions passed: [API run 42402500327](https://github.com/Simplkz/SIM/actions/runs/42402500327) — lock/export checks, loopback-only Compose/PostgreSQL, Alembic cycle, **203/203 Python tests**; [Web run 42402500459](https://github.com/Simplkz/SIM/actions/runs/42402500459) — TypeScript, Playwright **4/4**, production build. The API suite includes two added failure-after-checkpoint regressions. CI is synthetic only; it does not verify a 1C runtime. Full G0 remains **NOT PASSED**.

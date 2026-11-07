@@ -314,3 +314,8 @@ Code/test SHA `97808e01de1a7db67f8a5fd8b7a08f66f7219655`: API [run 42403640112](
 ### M2 concurrent call coverage — synthetic-only
 
 Added two barrier-coordinated tests with four concurrent calls against the same synthetic engine: replayed full snapshots and repeated delta syncs following a completed full baseline. They verify records/revisions are inserted once, the checkpoint advances once, and each completed call remains in run diagnostics with a unique ID. No sync implementation or runtime integration was changed. CP-007 remains read-only; real 1C remains unconnected; Full G0 remains **NOT PASSED**. Exact GitHub Actions results are tracked on the draft branch PR.
+
+
+### M2 concurrent sync call verification (2026-11-08)
+
+Code/test SHA `f81154ad555ad9fa5f703c8274c528c362b04f31`: API [run 42405429015: PASS](https://github.com/Simplkz/SIM/actions/runs/42405429015), **206/206 Python tests**, dependency lock/export checks, loopback-only Compose/PostgreSQL, Alembic cycle; Web [run 42405429117: PASS](https://github.com/Simplkz/SIM/actions/runs/42405429117), TypeScript, Playwright **4/4**, production build. Barrier-coordinated parallel full/delta replay tests passed without duplicate logical records or checkpoint corruption and retained per-call diagnostics. No implementation change or confirmed defect. Synthetic-only; CP-007 read-only; no real 1C. Full G0 remains **NOT PASSED**. Final documentation-head workflow status is linked from draft PR #30.

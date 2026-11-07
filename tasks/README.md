@@ -200,3 +200,6 @@ M1-6 is design-only: no tests or executable changes, no roles/auth/API/database/
 - [ ] Keep CP-007 read-only; do not add roles, authorization, API, persistence, schema, migrations, 1C connection or real data.
 
 Decision packet: docs/decisions/SIMA-3.0-G0-MAPPING-OWNER-DECISION-PACKET-2026-11-07.md. Full G0 remains NOT PASSED.
+
+
+M1-7 verified on source head `9503ed445891f456c299a5717a1dc898ded494cb`: API [42373811476: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811476), 177/177 synthetic tests; Web [42373811459: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811459), TypeScript, Playwright 4/4, production build. First API attempt 42373658250 found a test-helper SyntaxError caused by a literal backslash-n; fixed before the passing run. Tests are GitHub-hosted only. No live 1C or persistence. Full G0 remains NOT PASSED.

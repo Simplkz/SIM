@@ -20,7 +20,7 @@ The module assumes its caller has already authenticated and constructed a tenant
 
 ## M2 — Synthetic Integration Core; runtime adapter blocked
 
-Current feature branch `codex/sim-m2-synthetic-core-20261107` is based on proposal PR #25 head `a3c078bcaf89027c041c1035ebc2a13a8c92059c`. PR #23, #24 and #25 remain open draft.
+Current feature branch `codex/sim-m2-synthetic-core-20261107` is based on proposal PR #25 head `a3c078bcaf89027c041c1035ebc2a13a8c92059c`. PR #23, #24, #25 and #26 remain open draft. The tested code/test SHA is `5e5a6f40d459d4a1029a35714bb9fc2efc99dd90`.
 
 This branch adds an in-memory synthetic response simulator, mapping/validation engines against the approved M1 normalizers, atomic full/delta synchronization, exact opaque cursor checkpoints, bounded transient retries, version-key idempotency/conflict rejection, non-destructive reconciliation, freshness/quality monitoring, and an opt-in authenticated dashboard/sync API restricted to development/test. Full snapshots require an explicit completeness marker. Absent rows are reported, never deleted. No newest revision is selected; freshness remains unknown.
 
@@ -28,7 +28,7 @@ The simulator fixture marks installed 1C versions, interface and object names Un
 
 **M2 runtime adapter remains NOT STARTED.** Exact installed platform/configuration builds, isolated synthetic bases, version-specific REST/OData objects and methods, read-only grants/negative write tests, CP-002 review and CP-003 infrastructure/DR evidence are still open. No real 1C, credentials, files, client records, hosted service or persistent sync state was added. No database schema, migration, role, permission, finance formula or business calculation was changed. Full G0 remains **NOT PASSED**.
 
-GitHub Actions results for the exact implementation SHA are recorded in the associated draft PR and workflow checks; they cover only the synthetic GitHub-hosted environment, not a real 1C runtime.
+GitHub Actions for code/test SHA `5e5a6f40d459d4a1029a35714bb9fc2efc99dd90`: [API run 42396756557: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756557) passed lock/sync/export verification, loopback-only Compose/PostgreSQL, Alembic upgrade/downgrade/re-upgrade and **200/200** Python unit/API/contract tests; [Web run 42396756495: PASS](https://github.com/Simplkz/SIM/actions/runs/42396756495) passed TypeScript, Playwright **4/4**, and the production build. These checks cover only the synthetic GitHub-hosted environment, not a real 1C runtime.
 
 ## M1 Contract Foundation — synthetic baseline approved; contract vectors pass
 

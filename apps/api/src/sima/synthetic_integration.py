@@ -396,6 +396,9 @@ class SyntheticSyncEngine:
                     if validation_code is not None:
                         rejected_count += 1
                         raise IntegrationError(validation_code)
+                    if record.object_type not in page_types:
+                        rejected_count += 1
+                        raise IntegrationError("snapshot_record_outside_scope")
                     quality.update(record.quality_flags)
                     snapshot_identities_seen.add((record.object_type, record.source_record_id))
                     if self._stage_record(staged, record):

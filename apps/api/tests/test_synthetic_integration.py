@@ -847,10 +847,21 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
 
         history_a = dashboard_a["monitoring"]["runs"]
         history_b = dashboard_b["monitoring"]["runs"]
+        run_ids_a = [row["run_id"] for row in history_a]
+        run_ids_b = [row["run_id"] for row in history_b]
+        # Run IDs are local to an engine. Identical IDs across tenants are expected;
+        # each tenant's separate history must retain its own diagnostic payload.
+        self.assertEqual(
+            run_ids_a,
+            ["synthetic-run-000001", "synthetic-run-000002", "synthetic-run-000003"],
+        )
+        self.assertEqual(run_ids_b, run_ids_a)
         self.assertEqual([row["status"] for row in history_a], ["success", "success", "failed"])
         self.assertEqual([row["status"] for row in history_b], ["success", "success", "success"])
-        self.assertEqual(len({row["run_id"] for row in history_a}), 3)
-        self.assertEqual(len({row["run_id"] for row in history_b}), 3)
+        self.assertEqual([row["mode"] for row in history_a], ["full", "full", "delta"])
+        self.assertEqual([row["mode"] for row in history_b], ["full", "delta", "full"])
+        self.assertNotEqual(history_a[1], history_b[1])
+        self.assertNotEqual(history_a[2], history_b[2])
         self.assertEqual(
             {row["run_id"] for row in history_a},
             {baseline_a.run_id, full_a.run_id, delta_a.run_id},

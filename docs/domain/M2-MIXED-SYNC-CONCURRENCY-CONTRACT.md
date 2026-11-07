@@ -61,6 +61,10 @@ Use two distinct tenant contexts from the synthetic registry, which must resolve
 
 Each engine's queued operation must observe only that engine's state. Record tenant IDs, record versions, checkpoints, last-success timestamps and run histories are asserted separately. The shared fixture may repeat source IDs across tenants, but tenant context is supplied by the trusted engine context; test assertions must verify normalized records remain tagged to the correct tenant. Run IDs are local to each engine and must not be treated as globally unique.
 
+### Duplicate local run IDs across tenant engines
+
+The current simulator starts each engine's in-memory run sequence independently. Therefore, equal `run_id` values across two tenant engines are expected and are not globally unique identifiers. Their diagnostics must remain in each engine's own run history and dashboard; a reader must scope a run ID by its trusted tenant/engine context. The cross-tenant test will deliberately run matching operation counts so that successful and failed calls reuse the same local IDs across tenants, then verify each tenant retains its own modes, statuses and timestamps with no cross-contamination. This is a contract check for in-memory simulator state, not a persistence or database key design.
+
 These checks validate in-memory separation for concurrent synthetic calls only. They do not establish database/RLS isolation or a real integration guarantee.
 
 ## Non-goals

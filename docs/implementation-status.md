@@ -299,3 +299,13 @@ A synthetic-only follow-up adds two regression tests for failures after a prior 
 ### M2 atomicity regression verification (2026-11-07)
 
 On code/test SHA `1f15450387de6ebda52622f366a08ede65420b97`, GitHub Actions passed: API [42402500327](https://github.com/Simplkz/SIM/actions/runs/42402500327), **203/203 Python tests** plus dependency lock/export, loopback-only Compose/PostgreSQL and Alembic cycle; Web [42402500459](https://github.com/Simplkz/SIM/actions/runs/42402500459), TypeScript, Playwright **4/4**, production build. This verifies the synthetic test suite only; no real 1C runtime. M2 runtime remains blocked and Full G0 remains **NOT PASSED**.
+
+
+### M2 retry diagnostics — synthetic regression follow-up
+
+Internal review identified inconsistent retry metadata on exhausted delta fetches: the delta error handler added total attempts while the full-sync path added retries. The feature branch `codex/sim-m2-retry-diagnostics-20261107` changes the delta handler to report retry count consistently and adds a synthetic failure-after-staging test. It verifies the failed run reports two retries after three attempts, keeps the prior records/checkpoint/last-success timestamp, and stores content-free diagnostic metadata. No real 1C runtime or persistent state was exercised. CP-007 remains read-only; M2 runtime remains blocked; Full G0 remains **NOT PASSED**. GitHub Actions verification is linked from the branch PR.
+
+
+### M2 retry diagnostic verification (2026-11-07)
+
+Code/test SHA `97808e01de1a7db67f8a5fd8b7a08f66f7219655`: API [run 42403640112](https://github.com/Simplkz/SIM/actions/runs/42403640112) passed lock/export, loopback-only Compose/PostgreSQL, Alembic cycle and **204/204 Python tests**; Web [run 42403640037](https://github.com/Simplkz/SIM/actions/runs/42403640037) passed TypeScript, Playwright **4/4** and production build. Synthetic CI only; no live 1C verification. Full G0 remains **NOT PASSED**.

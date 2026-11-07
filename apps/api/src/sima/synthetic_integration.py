@@ -532,7 +532,7 @@ class SyntheticSyncEngine:
             )
         except IntegrationError as error:
             failure_code = error.code
-            attempts += error.attempts
+            attempts += error.retry_attempts
         except ContractError as error:
             failure_code = error.code
         observed_at = _now_iso(self._clock)

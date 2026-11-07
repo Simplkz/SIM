@@ -275,3 +275,10 @@ The owner’s response “1С-среда: владелец/администра�
 **UNKNOWN:** точные builds платформы и обеих конфигураций; две изолированные синтетические базы; опубликованные version-specific REST/OData объекты и методы; read-only grants и отрицательные create/update/delete проверки; решения CP-002/CP-003 и восстановительные измерения.
 
 **BLOCKED:** M2 runtime adapter, любое подключение к 1С, клиентские/реальные данные, hosted processing и полный G0. Full G0 остаётся **NOT PASSED**. PR #23–#26 не сливались; main, Preview, staging и production не менялись.
+
+
+## M2 sync failure atomicity — synthetic regression follow-up
+
+Draft PR [#28](https://github.com/Simplkz/SIM/pull/28) adds two regression tests after an initial successful sync. A subsequent full sync that stages an earlier page then fails validation must preserve the previously committed records and checkpoint. A delta sync that stages one page then rejects a later row with no source revision must also preserve prior records, checkpoint, and last-success time.
+
+These tests exercise only the in-memory synthetic core. They do not change sync behavior, persist records, connect to 1C, or verify a real ERP runtime. CI status for the branch head is tracked in PR #28. Full G0 remains **NOT PASSED**.

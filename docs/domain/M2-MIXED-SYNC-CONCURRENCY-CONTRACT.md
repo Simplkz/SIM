@@ -67,6 +67,22 @@ The current simulator starts each engine's in-memory run sequence independently.
 
 These checks validate in-memory separation for concurrent synthetic calls only. They do not establish database/RLS isolation or a real integration guarantee.
 
+## Tenant diagnostic API isolation with colliding IDs
+
+The synthetic dashboard endpoint resolves the tenant only from the verified session/membership context and exposes only that tenant engine's dashboard. The common fixture intentionally reuses the same source record IDs across tenants; neither source IDs nor engine-local run IDs identify a tenant globally.
+
+Use a deterministic interleaving through the authenticated test API:
+1. Tenant A performs full sync (local run 001, success).
+2. Tenant B attempts delta before full (its local run 001, failure `full_sync_required`).
+3. Tenant A performs delta (local run 002, success).
+4. Tenant B performs full (its local run 002, success).
+
+Expected API/dashboard behavior:
+- Both tenant histories contain the same run ID sequence 001/002, but A's modes/statuses are full/success and delta/success; B's are delta/failed and full/success. Run summaries and last-success values remain local to the tenant selected by the verified session.
+- A has six record revisions (the shared five fixture identities plus the delta revision); B has five. Their source identity sets intentionally overlap, while each returned record's `tenant_id` matches only the authenticated tenant.
+- A never sees B's failed diagnostic; B never sees A's sync diagnostics or sixth revision. Dashboard `tenant_id`, record tags, checkpoint, last-success and run list are checked together.
+- A session requesting a tenant it does not belong to continues to fail closed. This API test checks the in-memory registry plus test session boundary; it is not evidence of database/RLS behavior or runtime integration security.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

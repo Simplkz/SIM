@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import copy
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -332,6 +334,76 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         self.assertNotIn("src-balance-a", str(failed_run))
         self.assertNotIn("synthetic-balance-rev-2", str(failed_run))
 
+
+    def test_parallel_identical_full_syncs_commit_once_and_keep_all_diagnostics(self) -> None:
+        engine = make_engine()
+        worker_count = 4
+        barrier = Barrier(worker_count)
+
+        def run_full(_index: int):
+            barrier.wait(timeout=15)
+            return engine.run_full()
+
+        with ThreadPoolExecutor(max_workers=worker_count) as executor:
+            summaries = list(executor.map(run_full, range(worker_count)))
+
+        dashboard = engine.dashboard()
+        history = dashboard["monitoring"]["runs"]
+        self.assertTrue(all(summary.status == "success" for summary in summaries))
+        self.assertEqual(len({summary.run_id for summary in summaries}), worker_count)
+        self.assertEqual(sum(summary.inserted_records for summary in summaries), 5)
+        self.assertEqual(sum(summary.duplicate_records for summary in summaries), 15)
+        self.assertEqual(sum(summary.checkpoint_advanced for summary in summaries), 1)
+        self.assertEqual(dashboard["monitoring"]["record_versions"], 5)
+        self.assertEqual(len(dashboard["records"]), 5)
+        self.assertEqual(engine.checkpoint.full_snapshot_id, "synthetic-snapshot-001")
+        self.assertEqual(engine.checkpoint.delta_cursor, "synthetic-delta-cursor-001")
+        self.assertEqual(len(history), worker_count)
+        self.assertEqual(
+            {run["run_id"] for run in history},
+            {summary.run_id for summary in summaries},
+        )
+        self.assertTrue(all(run["status"] == "success" for run in history))
+
+    def test_parallel_identical_delta_syncs_add_one_version_and_keep_all_diagnostics(self) -> None:
+        engine = make_engine()
+        baseline = engine.run_full()
+        self.assertEqual(baseline.status, "success")
+        worker_count = 4
+        barrier = Barrier(worker_count)
+
+        def run_delta(_index: int):
+            barrier.wait(timeout=15)
+            return engine.run_delta()
+
+        with ThreadPoolExecutor(max_workers=worker_count) as executor:
+            summaries = list(executor.map(run_delta, range(worker_count)))
+
+        dashboard = engine.dashboard()
+        history = dashboard["monitoring"]["runs"]
+        balance_versions = [
+            record for record in dashboard["records"]
+            if record["object_type"] == "inventory_balance"
+        ]
+        self.assertTrue(all(summary.status == "success" for summary in summaries))
+        self.assertEqual(len({summary.run_id for summary in summaries}), worker_count)
+        self.assertEqual(sum(summary.inserted_records for summary in summaries), 1)
+        self.assertEqual(sum(summary.checkpoint_advanced for summary in summaries), 1)
+        self.assertEqual(dashboard["monitoring"]["record_versions"], 6)
+        self.assertEqual(len(balance_versions), 2)
+        self.assertEqual(
+            {record["source_revision"] for record in balance_versions},
+            {"synthetic-balance-rev-1", "synthetic-balance-rev-2"},
+        )
+        self.assertEqual(engine.checkpoint.full_snapshot_id, "synthetic-snapshot-001")
+        self.assertEqual(engine.checkpoint.delta_cursor, "synthetic-delta-cursor-002")
+        self.assertEqual(len(history), worker_count + 1)
+        self.assertEqual(history[0]["run_id"], baseline.run_id)
+        self.assertEqual(
+            {run["run_id"] for run in history[1:]},
+            {summary.run_id for summary in summaries},
+        )
+        self.assertTrue(all(run["status"] == "success" for run in history))
 
 if __name__ == "__main__":
     unittest.main()

@@ -238,3 +238,8 @@ No local validation or real 1C operation is claimed. Draft PR #19 is unmerged. F
 Found and closed a pure-contract replay gap: create-time validation rejected conflicts against an already updated history, but independent candidates based on the same stale history could be combined into two active mappings claiming the same source identity. Replay now rejects that combined history with a stable content-free error. Three synthetic tests cover a conflict on the opposite endpoint, concurrent decisions from the same snapshot, and competing corrections after a revocation; existing tests verify source revisions and prior events survive revocation.
 
 This does not provide atomicity for future persistence. A later database design must define concurrency-safe uniqueness/transaction semantics. No schema, API, DB, authorization, adapter, source connection, permissions, or financial formula changes. New branch CI result to be recorded once complete.
+
+
+### M1-5 CI results
+
+On source head `93722abdf34dcb3a22bea3d40e69b6186797010b`, API [run 42360864986: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360864986), **169/169** synthetic unit/API/SQL tests plus lock/export, loopback Compose and migration-cycle checks. Web [run 42360865016: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360865016): TypeScript, Playwright 4/4, production build. Requested M1-4 Web CI on `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f` completed PASS at [run 42360391238](https://github.com/Simplkz/SIMA/actions/runs/42360391238). No local or real 1C testing. Full G0 remains NOT PASSED.

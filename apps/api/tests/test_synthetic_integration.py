@@ -560,7 +560,7 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         )
 
         self.assertEqual(failed_full.status, "failed")
-        self.assertEqual(failed_full.error_code, "record_validation_failed")
+        self.assertEqual(failed_full.error_code, "source_revision_required_for_sync")
         self.assertEqual(failed_full.inserted_records, 0)
         self.assertFalse(failed_full.checkpoint_advanced)
         self.assertEqual(successful_delta.status, "success")

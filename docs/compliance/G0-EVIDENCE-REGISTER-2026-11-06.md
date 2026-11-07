@@ -45,4 +45,4 @@
 
 ## CI evidence
 
-On code/docs commit 3d9b384eb54ee8e6194531d82121a1705a2e15ae, API run [42232704907](https://github.com/Simplkz/SIMA/actions/runs/42232704907) passed lock/export checks, loopback-only Compose, PostgreSQL migration cycle and 79/79 unit/API/SQL tests. Web run [42232704962](https://github.com/Simplkz/SIMA/actions/runs/42232704962) passed TypeScript, Playwright 4/4 and Next.js production build. These synthetic CI results do not replace expert sign-offs, service contracts or a DR restore test.
+On code/docs commit 3d9b384eb54ee8e6194531d82121a1705a2e15ae, API run [42232704907](https://github.com/Simplkz/SIM/actions/runs/42232704907) passed lock/export checks, loopback-only Compose, PostgreSQL migration cycle and 79/79 unit/API/SQL tests. Web run [42232704962](https://github.com/Simplkz/SIM/actions/runs/42232704962) passed TypeScript, Playwright 4/4 and Next.js production build. These synthetic CI results do not replace expert sign-offs, service contracts or a DR restore test.

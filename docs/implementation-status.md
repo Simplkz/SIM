@@ -37,11 +37,11 @@ Legacy CostPilot CI на exact SHA [42005121843](https://github.com/Simplkz/Cost
 
 ## Актуальный baseline и M0 (2026-11-06)
 
-Владелец принял SIMA 3.0 Master TZ v1.0 как единственный целевой продуктовый baseline. Решение записано в [ADR 0002](adr/0002-sima-3.0-roadmap-supersession.md); первичный code/migration/test inventory — в [M0 audit](decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).
+Владелец принял Master TZ v1.0, исходно названное SIMA 3.0, как целевой baseline; текущее имя продукта — SIM. Решение записано в [ADR 0002](adr/0002-sima-3.0-roadmap-supersession.md); первичный code/migration/test inventory — в [M0 audit](decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).
 
 Текущая рабочая ветка: `codex/sima-3.0-m0-audit-20261106`, создана от проверенного PR #14 snapshot `0efa9b6a9dd5d086d3f147535bc1a64d4ec256b1`. PR #14 открыт как draft и не слит. На его head GitHub Actions API [42262769562: PASS](https://github.com/Simplkz/SIM/actions/runs/42262769562) — 117/117 synthetic tests, lock/export и migration cycle; Web [42262769615: PASS](https://github.com/Simplkz/SIM/actions/runs/42262769615) — TypeScript, Playwright 4/4 и production build. Для M0 ветки Web [42272874303: PASS](https://github.com/Simplkz/SIM/actions/runs/42272874303) на commit `b4fb1d9453a2e54e26385ac0ed47f3b1ab866ced`: TypeScript, Playwright 4/4 и production build; API workflow не запускался, поскольку diff документационный.
 
-M0 начат, но не завершён: первичная inventory API routes, Alembic revisions/tables, tests и web surface выполнена и записана в M0 audit. Открыты детальная dependency map, план версий/rollback переносимых CostPilot сценариев, полнота roadmap ADR, независимый review и CI M0 ветки. Реального 1С connector, SIMA 3.0 KPI dashboard, Decision Engine, Cash/Scenario Lab, AI gateway и controlled writeback пока нет. В SIMA есть лишь синтетические CP-001 control fixtures, не production calculation engine. Full G0 остаётся **NOT PASSED**; клиентские данные, реальные интеграции, пилот и production заблокированы.
+M0 начат, но не завершён: первичная inventory API routes, Alembic revisions/tables, tests и web surface выполнена и записана в M0 audit. Открыты детальная dependency map, план версий/rollback переносимых CostPilot сценариев, полнота roadmap ADR, независимый review и CI M0 ветки. Реального 1С connector, SIM KPI dashboard, Decision Engine, Cash/Scenario Lab, AI gateway и controlled writeback пока нет. В SIM есть лишь синтетические CP-001 control fixtures, не production calculation engine. Full G0 остаётся **NOT PASSED**; клиентские данные, реальные интеграции, пилот и production заблокированы.
 
 Следующие целевые фазы — M0 → M1 → M2 → M3 → M4; M5–M7 идут позднее по Master TZ. Подробная историческая CP-разработка ниже сохраняется как доказательство и источник повторного использования, а не как новый приоритетный roadmap.
 
@@ -50,7 +50,7 @@ M0 начат, но не завершён: первичная inventory API rout
 **Репозиторий:** [`Simplkz/SIM`](https://github.com/Simplkz/SIM) (private). Имя продукта — Smart Integrated Management.  
 **Исторический CP snapshot:** `codex/sima-cp011-web-readonly-20261106` (предыдущая фиксация статуса; актуальный baseline/M0 выше).  
 **Источник content snapshot:** `Simplkz/CostPilot` branch `codex/sima-foundation-20261105`, commit `22174943367aca3104a0e0ede43b4b475792382c`.  
-**Перенос:** SIMA-only документы и минимальный API; полная история CostPilot и legacy-приложение не копируются.
+**Перенос:** SIM-only документы и минимальный API; полная история CostPilot и legacy-приложение не копируются.
 
 ## Предыдущие CP-подтверждения до принятия SIMA 3.0 Master TZ
 
@@ -59,7 +59,7 @@ M0 начат, но не завершён: первичная inventory API rout
 - Владелец подтвердил сегмент и границы R1 CP-001, а также направление модульного монолита CP-003 (Next.js/TypeScript, FastAPI/Python, PostgreSQL/Alembic, worker для длительных задач) 2026-11-05.
 - Владелец — ответственный за открытые вопросы. Квалифицированные юридический и бухгалтерский/налоговый reviewers не назначены; это не заменяет экспертную проверку.
 - Провайдер и hosted-инфраструктура не выбраны; стоимость, SLA, backup/RPO/RTO и ответственный за эксплуатацию не подтверждены.
-- Владелец утвердил название SIMA, создал отдельный private GitHub repository и разрешил подключённой интеграции запись.
+- Исторически владелец утвердил имя SIMA и создал отдельный private GitHub repository; 2026-11-07 продукт и репозиторий переименованы в SIM.
 - Blueprint из `docs/blueprint/` перенесён из CostPilot без удаления оригиналов.
 - Работа ведётся в отдельной feature-ветке; `main`, staging и production не изменялись.
 - CostPilot остаётся отдельным legacy-источником возможного выборочного повторного использования; схема и данные не переносились.
@@ -94,7 +94,7 @@ M0 начат, но не завершён: первичная inventory API rout
 - Технические defaults CP-005 приняты для реализации, но юридическая валидация реквизитов и retention остаётся открытой.
 - CP-004 завершён по GitHub CI: pinned Dockerfiles/actions, Python 3.14.10, uv 0.13.7, hash-pinned lock/export, loopback-only Compose и PostgreSQL/API smoke подтверждены run 42038002409. Локальный Windows Compose пользователем не запускался; readiness проверяет только TCP.
 - CP-005 реализовал начальную tenant/user/legal-entity/membership-схему, отдельные роли migrator/app и synthetic relational/grant tests. CP-006/007 baseline проходит contract tests на проверенной parent-ветке. CP-008 добавил append-only audit/outbox и ограниченные worker-функции; теперь есть one-shot dispatcher/handler contract и синтетическое подключение команды к обработчику. GitHub Actions run 42066982373 passed **47/47 tests**. Постоянный worker process, настоящие domain tables/handlers/API, админский retry и provider login lifecycle остаются незавершёнными.
-- Legacy-файлы не удалялись; CostPilot не объединён с SIMA.
+- Legacy-файлы не удалялись; CostPilot не объединён с SIM.
 
 ## Следующий шаг по плану
 

@@ -14,9 +14,9 @@
 | CI evidence on exact snapshots | Done with failures recorded honestly | SIMA #15 inventory commit 67b8d81 Web run 42279833489 PASS (TS, Playwright 4/4, build); parent #14 API 42262769562 PASS 117/117. API was not rerun for docs-only M0. CostPilot branch exact head run 42005121843 FAIL (E2E 8 pass/11 fail; build skipped) |
 | Full M0 exit / G0 | Open | Independent review, migration/parity plan, CP-001 specialist review, CP-002 legal/tax, CP-003/DR evidence still open; full G0 NOT PASSED |
 
-**Текущий baseline:** SIMA 3.0 Master TZ v1.0 принят владельцем 2026-11-06. Новый roadmap M0–M7; M0 audit остаётся открытым, M1 synthetic Contract Foundation начат в отдельной GitHub feature-ветке. Полный G0 **NOT PASSED**; допускается только работа на synthetic data в GitHub feature branches. См. [ADR 0002](../docs/adr/0002-sima-3.0-roadmap-supersession.md) и [M0 audit](../docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).
+**Текущий baseline:** Master TZ v1.0 (первоначальное название документа — SIMA 3.0) принят владельцем 2026-11-06; текущее имя продукта — SIM. Новый roadmap M0–M7; M0 audit остаётся открытым, M1 synthetic Contract Foundation начат в отдельной GitHub feature-ветке. Полный G0 **NOT PASSED**; допускается только работа на synthetic data в GitHub feature branches. См. [ADR 0002](../docs/adr/0002-sima-3.0-roadmap-supersession.md) и [M0 audit](../docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).
 
-Ниже прежний CP ledger сохранён как историческая база реализации и CI evidence. Он не означает, что CP-фазы остаются целевым порядком SIMA 3.0 и не разрешает автоматическое слияние веток.
+Ниже прежний CP ledger сохранён как историческая база реализации и CI evidence. Он не означает, что CP-фазы остаются целевым порядком SIM 3.0 и не разрешает автоматическое слияние веток.
 
 ## M1 Contract Foundation — M1-2 clean ERP contract core
 
@@ -100,7 +100,7 @@ In review on `codex/sima-cp012-csv-parser-20261106`: bounded in-memory CSV parsi
 Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on codex/sima-cp012-csv-parser-20261106. No branches were merged. The code adds required caller-supplied resource limits, ZIP CRC/structure checks before handing content to openpyxl, secure XML preflight, explicit visible-sheet selection, and read-only row iteration with formula cells nulled. Synthetic unit cases cover shared-string count limits, invalid indexes rejected before openpyxl, and a 100,000-data-row timing/memory measurement. On parser-fix commit `11a0749deb355b6e5001185a6bf82ded1580f4f9`, GitHub-hosted API [run 42262102868: PASS](https://github.com/Simplkz/SIM/actions/runs/42262102868) verified `uv lock --check`, locked sync and hash-pinned export with no diff, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, readiness, and **117/117 synthetic unit/API/SQL tests**, including 22 XLSX parser tests. Its stress line was `rows=100001 archive_bytes=1242334 elapsed_ms=27537.8 peak_traced_bytes=14475068`; 100,001 includes the header plus 100,000 synthetic data rows. This is a GitHub-hosted measurement, not a production limit. Web [run 42262102953: PASS](https://github.com/Simplkz/SIM/actions/runs/42262102953) passed TypeScript, existing-shell Playwright 4/4, and the Next.js production build; it is not a browser-based workbook test. Earlier candidate runs 42256121020 (test fixtures) and 42257045461 (duplicate lock entry) failed and were corrected; these final successful runs supersede them. No local Windows run was performed. No network upload, storage, real files, staging, production or Preview.
 
 
-## SIMA 3.0 roadmap — текущий план
+## SIM 3.0 roadmap — текущий план
 
 | Фаза | Цель | Статус на 2026-11-06 |
 |---|---|---|
@@ -110,7 +110,7 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 | M3 Dashboard | Фактические KPI с источниками, периодом, качеством и drill-down | Не начат; фактических источников ещё нет |
 | M4 Decision Engine | Объяснимые детерминированные сигналы и закупочные черновики | Не начат; finance sign-off обязателен |
 | M5 Cash/Scenario | Ограничения бюджета и what-if сценарии | Отложен после подтверждения ценности |
-| M6 SIMA Ask | Allowlisted tool gateway, без самостоятельной арифметики/действий | Не начат; необязательный этап |
+| M6 SIM Ask | Allowlisted tool gateway, без самостоятельной арифметики/действий | Не начат; необязательный этап |
 | M7 Controlled Writeback | Ограниченная запись в 1С с отдельным gate | Отложен; отдельный ADR и интеграционный аудит обязательны |
 
 **Guardrails:** не удалять legacy/CP модули до доказанной замены и rollback; не менять формулы без согласованных эталонов и экспертной проверки; не сливать PR #1–#14 автоматически; никаких реальных данных, hosted 1С, Preview, staging, production или клиентских файлов до закрытия соответствующих gates.

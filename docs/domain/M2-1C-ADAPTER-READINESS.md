@@ -1,8 +1,10 @@
 # M2 — readiness checklist for Kazakhstan 1C read adapters (УТ + Бухгалтерия)
 
+> **Brand note (2026-11-07):** current product name is SIM. `SIMA 3.0` below is the historical name of the owner-approved Master TZ baseline.
+
 **Status:** preparation only; M2 adapter is NOT STARTED.  
 **Branch:** `codex/sima-3.0-m2-1c-readiness-20261107`, stacked on the unmerged M1-2 draft PR.  
-**Baseline:** SIMA 3.0 Master TZ v1.0 and owner-approved synthetic M1 read contract.  
+**Baseline:** Master TZ v1.0 (originally titled SIMA 3.0) and owner-approved synthetic M1 read contract.  
 **Data boundary:** no live 1C, real/customer exports, credentials, uploads, hosted processing, persistence or synchronisation. Full G0 remains **NOT PASSED**.
 
 This is an evidence/intake worksheet. Blank cells mean **unknown**, never a default. Fill only from version-specific vendor documentation or a named technical owner. Do not commit secrets or actual business records to GitHub.
@@ -110,10 +112,10 @@ Before any adapter code, prepare synthetic mappings with explicit owners and pro
 
 | Mapping | Required evidence | Current status |
 |---|---|---|
-| 1C source instance → SIMA tenant | Approved source registration and owner | **Unknown** |
-| Source legal entity → SIMA legal entity | Explicit mapping and authorization owner | **Unknown** |
-| Source product → SIMA product | Explicit source identity and authorized entity scope; no SKU/name matching | **Unknown** |
-| Source warehouse → SIMA warehouse | Explicit source identity, legal-entity scope and timezone evidence | **Unknown** |
+| 1C source instance → SIM tenant | Approved source registration and owner | **Unknown** |
+| Source legal entity → SIM legal entity | Explicit mapping and authorization owner | **Unknown** |
+| Source product → SIM product | Explicit source identity and authorized entity scope; no SKU/name matching | **Unknown** |
+| Source warehouse → SIM warehouse | Explicit source identity, legal-entity scope and timezone evidence | **Unknown** |
 | Return source reference → original sale | Same-source, same-tenant and same-legal-entity proof | **Unknown** |
 
 Negative acceptance cases must include unknown source instance; tenant A referencing tenant B product/warehouse/sale; same-tenant but unauthorized legal entity; product/warehouse belonging to different entities; ambiguous duplicate mapping; and a foreign original-sale reference. All rejected errors remain content-free.

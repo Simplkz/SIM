@@ -8,9 +8,9 @@
 > **M1 Contract Foundation:** synthetic baseline подтверждён владельцем 2026-11-07. M1-2 на feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` добавляет чистую runtime-нормализацию пяти типов через explicit trusted mappings. Тестируемый source head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`, draft [PR #16](https://github.com/Simplkz/SIM/pull/16). API [run 42295291474: PASS](https://github.com/Simplkz/SIM/actions/runs/42295291474): 151/151 tests (34 M1-2), lock/export, loopback Compose и ephemeral migration cycle. Web [run 42295291385: PASS](https://github.com/Simplkz/SIM/actions/runs/42295291385): TypeScript, Playwright 4/4, production build. M1-2 не подключает 1С, API, БД, авторизацию или запись; схема, permissions, роли и формулы не менялись. Full G0: **NOT PASSED**.
 **SIM** — новый проект системы контроля импортных и локальных поставок, каталога, остатков и управляемого пополнения для рынка Казахстана. Это отдельный продуктовый кодовый базис; CostPilot остаётся legacy-источником, а не частью runtime этого репозитория.
 
-## Исторический статус CP-фундамента до SIMA 3.0
+## Исторический статус CP-фундамента до baseline SIM 3.0 (изначально SIMA 3.0)
 
-Репозиторий содержит SIMA blueprint, проектные документы и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL. CP-005 добавил начальную Alembic-схему identity и синтетические PostgreSQL-контракты; readiness не подтверждает credentials, схему или статус миграций. CP-006/007 реализуют provider-neutral проверку OIDC ID-токена, короткий серверный сеанс, tenant context и tenant-scoped RLS для identity-таблиц. CP-008 теперь включает append-only аудит, transactional outbox и one-shot dispatcher/handler contract. GitHub Actions [run 42066982373](https://github.com/Simplkz/SIM/actions/runs/42066982373) прошёл **47/47 синтетических тестов**, включая повторную доставку и изоляцию синтетической операции. Постоянный worker-процесс, доменные write handlers, OIDC browser flow/provider, PKCE, MFA и приглашения не подключены; CP-010/011 read-only API реализованы только в unmerged feature stack. Проект не готов к пилоту или production.
+Репозиторий содержит проектные документы SIM и FastAPI-каркас. API имеет `GET /health/live` и `GET /health/ready` с ограниченной TCP-проверкой PostgreSQL. CP-005 добавил начальную Alembic-схему identity и синтетические PostgreSQL-контракты; readiness не подтверждает credentials, схему или статус миграций. CP-006/007 реализуют provider-neutral проверку OIDC ID-токена, короткий серверный сеанс, tenant context и tenant-scoped RLS для identity-таблиц. CP-008 теперь включает append-only аудит, transactional outbox и one-shot dispatcher/handler contract. GitHub Actions [run 42066982373](https://github.com/Simplkz/SIM/actions/runs/42066982373) прошёл **47/47 синтетических тестов**, включая повторную доставку и изоляцию синтетической операции. Постоянный worker-процесс, доменные write handlers, OIDC browser flow/provider, PKCE, MFA и приглашения не подключены; CP-010/011 read-only API реализованы только в unmerged feature stack. Проект не готов к пилоту или production.
 
 Решение владельца разрешает только разработку и проверки с синтетическими данными в отдельной GitHub feature-ветке. Полный G0 не пройден; ограничения и открытые риски перечислены в [статусе реализации](docs/implementation-status.md).
 
@@ -18,9 +18,9 @@
 
 - `apps/api/` — FastAPI-каркас, hash-pinned lock, конфигурация, Dockerfile, readiness/liveness и ASGI/unit tests.
 - `compose.yaml` — loopback-only локальный PostgreSQL и API; `docker compose down` сохраняет именованный том.
-- `docs/blueprint/` — исходный план и архитектурные материалы SIMA.
+- `docs/blueprint/` — исходные проектные материалы; часть исходных файлов сохраняет историческое имя SIMA.
 - `docs/product-scope.md` — черновик паспорта R1.
-- `docs/compliance/data-map.md` — начальная карта данных CP-002; требует повторной проверки для SIMA.
+- `docs/compliance/data-map.md` — начальная карта данных CP-002; требует повторной проверки для SIM.
 - `docs/compliance/CP-002-CP-012-CURRENCY-REVIEW-PACKET.md` — официальные источники и checklist CP-002, approved CP-012 technical baseline и выбранный источник ISO 4217; CP-002 открыт, runtime file policy и caps не реализованы.
 - `docs/adr/` — варианты стека и эксплуатации; инфраструктурный провайдер пока не выбран.
 - `docs/domain/catalog-supplier-contracts.md` — CP-005 технические defaults каталога/поставщиков и tenant/legal entity isolation; синтетическая схема и read-only API реализованы в PR #6–#9, запись закрыта.
@@ -132,14 +132,14 @@ On parser-fix commit `11a0749deb355b6e5001185a6bf82ded1580f4f9`, GitHub-hosted A
 The official-library comparison and security constraints are recorded in [the CP-012 XLSX decision](docs/domain/CP-012-XLSX-PARSER-DESIGN.md). Full G0 remains **NOT PASSED**; file operations and hosted processing remain out of scope. No staging, production, Preview, or main changes were made.
 
 
-## SIMA 3.0 — текущая работа
+## SIM 3.0 — текущая работа (исходное имя принятого baseline: SIMA 3.0)
 
 Владелец принял `SIMA_3_0_Master_TZ.docx` v1.0 как целевой baseline. Текущий snapshot: head PR #14 `0efa9b6a9dd5d086d3f147535bc1a64d4ec256b1`; API run [42262769562](https://github.com/Simplkz/SIM/actions/runs/42262769562) и Web run [42262769615](https://github.com/Simplkz/SIM/actions/runs/42262769615) прошли. PR #14 остаётся draft, не слит; M0 audit ведётся отдельной веткой поверх этого проверенного snapshot.
 
 Roadmap M0–M7 и инвентаризация текущего кода приведены в [ADR 0002](docs/adr/0002-sima-3.0-roadmap-supersession.md) и [M0 audit](docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md). Первичная inventory API routes, migrations и test map по GitHub tree выполнена и записана в M0 audit. Подробная карта зависимостей компонентов, миграционный/rollback план, независимый review и G0 доказательства остаются открытыми. Никакие модули или данные не удалены. M0 Web run [42272874303](https://github.com/Simplkz/SIM/actions/runs/42272874303) прошёл на commit `b4fb1d9453a2e54e26385ac0ed47f3b1ab866ced`: TypeScript, Playwright 4/4, production build. API workflow на документационный diff не запускался.
 
 
-## SIMA 3.0 M1-2 — чистая проверка ERP-контракта
+## SIM 3.0 M1-2 — чистая проверка ERP-контракта
 
 Ветка `codex/sima-3.0-m1-2-erp-contract-core-20261107` создана от подтверждённого M1 head `f04dff6134cff1b98f4285bb0632228b621358f8`. Реализованы стандартнобиблиотечные pure normalizers для номенклатуры, складов, физических остатков, строк продаж и строк возвратов. Тесты используют только `apps/api/tests/fixtures/erp_read_contract.v1.json` и вызывают runtime-функции, а не отдельный test oracle.
 
@@ -176,7 +176,7 @@ For a first synthetic external read test, the selected baseline is platform REST
 Accountable technical owner for this integration track: **Simplkz**, designated by the project owner on 2026-11-07. This does not attest 1C certification or server-administration skills. Test target: two isolated empty synthetic infobases (UT 3.4.5.21 and Accounting 3.0.75.1) on platform builds confirmed compatible by the vendor. The official UT demo is a possible reference sandbox ([demo](https://demo.1c.kz/trade/)); no paired test environment, license, access or exact platform build has been verified. M2 runtime work remains blocked; no adapter or synchronization is implemented. Full G0 remains **NOT PASSED**.
 
 
-## SIMA 3.0 M1-3 — изоляция идентичности источников (synthetic-only)
+## SIM 3.0 M1-3 — изоляция идентичности источников (synthetic-only)
 
 Добавлен отдельный runtime contract-тест на ветке codex/sima-3.0-m1-3-source-identity-20261107: один синтетический payload нормализуется в двух доверенных контекстах источников — условных УТ и Бухгалтерии. Внешний ID, код и непрозрачная ревизия одинаковы; source-instance и явный legal-entity mapping различаются. Проверяется, что исходная запись и tenant сохраняют свои значения, а source instance, legal-entity scope и idempotency key не сливаются.
 

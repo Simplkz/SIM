@@ -6,7 +6,7 @@
 
 ## Result
 
-**Technical security-baseline recheck: PASS within the tested synthetic scope.** GitHub Actions [run 42066982373](https://github.com/Simplkz/SIMA/actions/runs/42066982373) passed on code commit `9c3ad75916e6f57b14c5fc6874c4fd137e1ab165`: dependency lock/export check, loopback-only Compose, ephemeral PostgreSQL, Alembic upgrade/downgrade/re-upgrade, readiness, and **47/47 tests**.
+**Technical security-baseline recheck: PASS within the tested synthetic scope.** GitHub Actions [run 42066982373](https://github.com/Simplkz/SIM/actions/runs/42066982373) passed on code commit `9c3ad75916e6f57b14c5fc6874c4fd137e1ab165`: dependency lock/export check, loopback-only Compose, ephemeral PostgreSQL, Alembic upgrade/downgrade/re-upgrade, readiness, and **47/47 tests**.
 
 The CP-008 integration tests verify:
 - synthetic domain insert and audit/outbox append in one tenant-bound transaction;

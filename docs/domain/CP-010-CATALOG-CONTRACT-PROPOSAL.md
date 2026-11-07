@@ -79,7 +79,7 @@
 
 Не проверяются импорт и ручное сопоставление неизвестных строк, снимки документов (в SIMA ещё нет этих доменных таблиц/API), package-level GTIN, сохранение исторического состояния дочерних пакетов/атрибутов при будущих CRUD-изменениях, реальный OIDC flow или каталог UI. Эти возможности не объявляются реализованными.
 
-GitHub Actions API [run 42084751141](https://github.com/Simplkz/SIMA/actions/runs/42084751141) passed migration upgrade/downgrade/re-upgrade and **60/60 tests**; Web [run 42084751170](https://github.com/Simplkz/SIMA/actions/runs/42084751170) passed TypeScript, Playwright 4/4 and production build for the unchanged CP-009 shell. Local Windows tests and hosted Preview were not run. Full G0 remains NOT PASSED; real data, pilot, staging and production remain blocked.
+GitHub Actions API [run 42084751141](https://github.com/Simplkz/SIM/actions/runs/42084751141) passed migration upgrade/downgrade/re-upgrade and **60/60 tests**; Web [run 42084751170](https://github.com/Simplkz/SIM/actions/runs/42084751170) passed TypeScript, Playwright 4/4 and production build for the unchanged CP-009 shell. Local Windows tests and hosted Preview were not run. Full G0 remains NOT PASSED; real data, pilot, staging and production remain blocked.
 
 
 ## Подтверждённая матрица доступа и следующий дизайн

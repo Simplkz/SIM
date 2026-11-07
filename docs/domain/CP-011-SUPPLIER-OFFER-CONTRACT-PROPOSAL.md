@@ -83,8 +83,8 @@
 
 Проверено в GitHub Actions на head `1614f11621c0bf1a4b2b2ae08f458daad44f0560`:
 
-- API [42171412623: PASS](https://github.com/Simplkz/SIMA/actions/runs/42171412623) — миграционный цикл и 69/69 unit/API/SQL tests.
-- Web [42171412534: PASS](https://github.com/Simplkz/SIMA/actions/runs/42171412534) — TypeScript, Playwright 4/4, production build.
+- API [42171412623: PASS](https://github.com/Simplkz/SIM/actions/runs/42171412623) — миграционный цикл и 69/69 unit/API/SQL tests.
+- Web [42171412534: PASS](https://github.com/Simplkz/SIM/actions/runs/42171412534) — TypeScript, Playwright 4/4, production build.
 
 Матрица чтения базовой карточки, идентификаторов и цен подтверждена владельцем и записана в §7; runtime grants, endpoints и все записи остаются выключены. Открыты: юридическая допустимость видов идентификаторов, оснований обработки, retention/deletion и региона по CP-002; CP-012 technical baseline was approved by the owner on 2026-11-06; parser and benchmarked caps remain unimplemented, and hosted/persistent storage stays gated by CP-002/003. Источник для ISO 4217 выбран — SIX; dataset pinning, terms review and runtime validation are not implemented (код пока проверяется только по формату трёх заглавных букв). До закрытия остаются только синтетические данные. Полный G0 остаётся NOT PASSED; реальные документы, данные, пилот и production заблокированы.
 

@@ -363,3 +363,5 @@ Synthetic-only; CP-007 remains read-only; real 1C remains unconnected; Full G0 r
 - [x] Подтвердить review: дефект реализации не найден; только тест и документация.
 
 Это in-memory synthetic contract; он не подтверждает уникальность ключей в БД и не является проверкой RLS. CP-007 read-only, схема, роли и permissions не менялись; реальной 1С и реальных данных нет. PR #35 — открытый draft поверх #34. Full G0 remains **NOT PASSED**.
+
+Verification note: API run [42417009481: PASS](https://github.com/Simplkz/SIM/actions/runs/42417009481), **212/212 Python tests**; Web run [42417009389: PASS](https://github.com/Simplkz/SIM/actions/runs/42417009389), TypeScript, Playwright **4/4**, production build. Both tested documentation head `3ae2c5ba790502364f3a8a934fa7009f553f858e`; final branch-head checks are recorded in PR #35.

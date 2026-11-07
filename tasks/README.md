@@ -340,6 +340,8 @@ Synthetic in-memory only. CP-007 остаётся read-only; без реальн
 - [x] Confirm no implementation defect; no runtime behavior, CP-007, schema, roles or permissions changed.
 - [x] API [run 42417783448: PASS](https://github.com/Simplkz/SIM/actions/runs/42417783448) on code/test SHA `e4cf08bb824f62f8053fbabc880aa7726f7b9f5e`: **213/213**, lock/export, loopback Compose/PostgreSQL, migration cycle.
 - [x] Web workflow not triggered for this API/test/docs-only change; no web code changed.
-- [ ] Record final API Actions result for the documentation head in PR #36.
+- [x] API [run 42417991549: PASS](https://github.com/Simplkz/SIM/actions/runs/42417991549), 213/213; Web [run 42417991534: PASS](https://github.com/Simplkz/SIM/actions/runs/42417991534), TypeScript, Playwright 4/4, production build. Both checked documentation SHA `524d6079cd6d11baa3ce59eb603c2c596d8fc0ed`.
 
 Synthetic-only; API test does not establish database/RLS isolation. Full G0 remains **NOT PASSED**.
+
+После фиксации этой строки Actions повторно запускаются для нового точного HEAD ветки.

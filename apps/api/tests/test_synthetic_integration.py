@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import copy
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sima.synthetic_integration import (
@@ -276,6 +276,61 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
         self.assertEqual(dashboard["monitoring"]["record_versions"], 5)
         self.assertEqual(engine.checkpoint, checkpoint_before)
         self.assertEqual(dashboard["monitoring"]["last_success_at"], checkpoint_before.updated_at)
+
+
+    def test_delta_retry_exhaustion_after_staging_preserves_state_and_safe_diagnostics(self) -> None:
+        fixture = fixture_data()
+        current_time = [datetime(2026, 11, 7, 12, 0, tzinfo=timezone.utc)]
+
+        def advancing_clock() -> datetime:
+            value = current_time[0]
+            current_time[0] += timedelta(seconds=1)
+            return value
+
+        context = build_demo_context("tenant-synthetic-a", fixture)
+        simulator = SyntheticResponseSimulator.from_fixture(fixture)
+        engine = SyntheticSyncEngine(context, simulator, clock=advancing_clock)
+        baseline = engine.run_full()
+        self.assertEqual(baseline.status, "success")
+        records_before = engine.dashboard()["records"]
+        checkpoint_before = engine.checkpoint
+        last_success_before = engine.dashboard()["monitoring"]["last_success_at"]
+
+        retry_cursor = fixture["delta_pages"][0]["next_cursor"]
+        engine.simulator = SyntheticResponseSimulator.from_fixture(
+            fixture,
+            transient_failures={("delta", retry_cursor): 3},
+        )
+        result = engine.run_delta()
+        dashboard = engine.dashboard()
+        run_history = dashboard["monitoring"]["runs"]
+        failed_run = run_history[-1]
+
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "simulator_unavailable")
+        self.assertEqual(result.retry_attempts, 2)
+        self.assertEqual(result.fetched_records, 1)
+        self.assertEqual(result.normalized_records, 1)
+        self.assertEqual(result.inserted_records, 0)
+        self.assertFalse(result.checkpoint_advanced)
+        self.assertEqual(engine.checkpoint, checkpoint_before)
+        self.assertEqual(dashboard["records"], records_before)
+        self.assertEqual(dashboard["sync_checkpoint"]["updated_at"], checkpoint_before.updated_at)
+        self.assertEqual(dashboard["monitoring"]["last_success_at"], last_success_before)
+        self.assertGreater(result.observed_at, last_success_before)
+        self.assertEqual(len(run_history), 2)
+        self.assertEqual(run_history[0]["run_id"], baseline.run_id)
+        self.assertEqual(run_history[0]["status"], "success")
+        self.assertEqual(failed_run["run_id"], result.run_id)
+        self.assertEqual(failed_run["status"], "failed")
+        self.assertEqual(failed_run["error_code"], "simulator_unavailable")
+        self.assertEqual(failed_run["retry_attempts"], 2)
+        self.assertEqual(failed_run["fetched_records"], 1)
+        self.assertEqual(failed_run["normalized_records"], 1)
+        self.assertEqual(failed_run["last_success_at"], last_success_before)
+        self.assertEqual(failed_run["observed_at"], result.observed_at)
+        self.assertNotIn("src-balance-a", str(failed_run))
+        self.assertNotIn("synthetic-balance-rev-2", str(failed_run))
 
 
 if __name__ == "__main__":

@@ -145,3 +145,16 @@ Full G0 остаётся **NOT PASSED**. Реальная 1С, подключе�
 
 
 M1-3 GitHub verification completed for source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508` on draft PR [#18](https://github.com/Simplkz/SIMA/pull/18): API [run 42358201959: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201959), **152/152** synthetic tests including 35 M1 contract tests; Web [run 42358201870: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201870), TypeScript, Playwright **4/4**, production build. The test-only stage is complete. PR remains unmerged; no real 1C, Preview, staging, production, or main changes. Full G0 remains NOT PASSED.
+
+
+## M1-4 — explicit source mapping contract
+
+- [x] Add a pure, in-memory manual link model for one product record from each of two distinct trusted source instances.
+- [x] Preserve both source IDs, opaque revisions, and source/legal-entity scopes; do not match records by business identifiers.
+- [x] Require explicit tenant agreement and trusted legal-entity aliases resolving both records to the same canonical scope.
+- [x] Model correction as an append-only revoke event and retain prior mapping/source revision evidence.
+- [x] Add synthetic tests for conflicts, tenant/entity boundaries, duplicate/replayed IDs, and revocation/correction.
+- [ ] Record API/Web GitHub Actions results for the final branch SHA.
+- [ ] Keep PR draft/unmerged; do not change main, schema, API, permissions, actual 1C, Preview, staging or production.
+
+Open before any persisted mapping: authorize actors and review/approval rule; define transaction/concurrency guarantee; identify how canonical products are created and retired; set audit retention under CP-002. Full G0 remains NOT PASSED.

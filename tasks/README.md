@@ -273,3 +273,14 @@ No sync behavior, API, database, schema, roles, permissions, CP-007, or 1C conne
 - [x] Confirm no sync implementation change was required; concurrency checks passed on the existing lock-protected in-memory engine.
 
 These runs are synthetic GitHub CI only. CP-007 remains read-only, M2 runtime is blocked, and Full G0 remains **NOT PASSED**.
+
+
+## M2 mixed full/delta concurrency contract and regression
+
+- [x] Record the contract before implementation: lock-serialized operation order; delta reads the cursor inside its turn; successful state/checkpoint publication; replay of the same snapshot ID cannot rewind its advanced delta cursor; opaque cursors are never ordered; distinct snapshot IDs remain unresolved.
+- [x] Add deterministic event-gated concurrent tests for both full→delta and delta→full orders.
+- [x] Confirm the delta→full case fails on test SHA `8a2b1bbd3f6f7bd56f86a527dfe282082c3072f5`: API [run 42407620058](https://github.com/Simplkz/SIM/actions/runs/42407620058) ran 207 tests, one regression assertion failed because the same-snapshot replay rewound the cursor.
+- [x] Apply the narrow fix for replay of the same snapshot ID and verify API [run 42407779096: PASS](https://github.com/Simplkz/SIM/actions/runs/42407779096) on code/test SHA `b6214efa09306d95b8ba44b9e76aa038c193bd47`: **207/207 tests**, lock/export, loopback-only Compose/PostgreSQL, Alembic cycle.
+- [ ] Record final documentation-head GitHub Actions results from draft PR #31.
+
+No cursor ordering is inferred across distinct snapshot IDs. Synthetic-only, no real 1C. CP-007 remains read-only and Full G0 remains NOT PASSED.

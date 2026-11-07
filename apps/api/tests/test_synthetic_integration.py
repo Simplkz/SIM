@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from threading import Barrier, Event
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -404,6 +404,86 @@ class SyntheticIntegrationCoreTests(unittest.TestCase):
             {summary.run_id for summary in summaries},
         )
         self.assertTrue(all(run["status"] == "success" for run in history))
+
+
+    def test_parallel_mixed_full_delta_order_preserves_snapshot_checkpoint_and_diagnostics(self) -> None:
+        for first_mode in ("full", "delta"):
+            second_mode = "delta" if first_mode == "full" else "full"
+            with self.subTest(first_mode=first_mode):
+                engine = make_engine()
+                baseline = engine.run_full()
+                self.assertEqual(baseline.status, "success")
+
+                first_fetch_entered = Event()
+                second_ready = Event()
+                release_first = Event()
+                delegate = engine.simulator
+
+                class GatedSimulator:
+                    source_profile = delegate.source_profile
+
+                    def fetch_page(self, mode: str, cursor: str | None):
+                        if mode == first_mode and not first_fetch_entered.is_set():
+                            first_fetch_entered.set()
+                            if not release_first.wait(timeout=15):
+                                raise TimeoutError("mixed_sync_gate_timeout")
+                        return delegate.fetch_page(mode, cursor)
+
+                engine.simulator = GatedSimulator()
+
+                def invoke(mode: str):
+                    return engine.run_full() if mode == "full" else engine.run_delta()
+
+                def invoke_second():
+                    second_ready.set()
+                    return invoke(second_mode)
+
+                with ThreadPoolExecutor(max_workers=2) as executor:
+                    first_future = executor.submit(invoke, first_mode)
+                    self.assertTrue(first_fetch_entered.wait(timeout=15))
+                    second_future = executor.submit(invoke_second)
+                    try:
+                        self.assertTrue(second_ready.wait(timeout=15))
+                    finally:
+                        release_first.set()
+                    first_result = first_future.result(timeout=15)
+                    second_result = second_future.result(timeout=15)
+
+                dashboard = engine.dashboard()
+                history = dashboard["monitoring"]["runs"]
+                concurrent_results = (first_result, second_result)
+                self.assertTrue(all(result.status == "success" for result in concurrent_results))
+                self.assertEqual([run["mode"] for run in history], ["full", first_mode, second_mode])
+                self.assertEqual(len({run["run_id"] for run in history}), 3)
+                self.assertEqual(
+                    {run["run_id"] for run in history},
+                    {baseline.run_id, first_result.run_id, second_result.run_id},
+                )
+                self.assertTrue(all(run["status"] == "success" for run in history))
+                self.assertEqual(sum(result.inserted_records for result in concurrent_results), 1)
+                self.assertEqual(
+                    sum(result.checkpoint_advanced for result in concurrent_results), 1
+                )
+                self.assertEqual(engine.checkpoint.full_snapshot_id, "synthetic-snapshot-001")
+                self.assertEqual(
+                    engine.checkpoint.delta_cursor, "synthetic-delta-cursor-002"
+                )
+                records = dashboard["records"]
+                revision_identities = {
+                    (record["object_type"], record["source_record_id"], record["source_revision"])
+                    for record in records
+                }
+                self.assertEqual(len(revision_identities), len(records))
+                self.assertEqual(dashboard["monitoring"]["record_versions"], 6)
+                balance_revisions = {
+                    record["source_revision"]
+                    for record in records
+                    if record["object_type"] == "inventory_balance"
+                }
+                self.assertEqual(
+                    balance_revisions,
+                    {"synthetic-balance-rev-1", "synthetic-balance-rev-2"},
+                )
 
 if __name__ == "__main__":
     unittest.main()

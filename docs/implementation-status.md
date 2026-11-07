@@ -252,3 +252,27 @@ Proposed future flow: explicit selection of two source records and an existing c
 Proposed anti-repeat/competition requirements for any future persistent implementation: unique command/event IDs; one active mapping per tenant/source-instance/source-record identity; atomic recheck of both endpoints and expected history version; a losing stale request must refresh and reconfirm. This is not implemented and the current pure module is not an authorization boundary.
 
 Open gates: CP-007 write permissions remain denied; decide single vs second-person confirmation, approval of canonical/legal-entity mappings, reason codes, actor pseudonymization/audit retention under CP-002, and a concurrency-safe persistence primitive. No code, tests, API, DB, migration, roles, 1C, or storage changes were made. Full G0 remains NOT PASSED.
+
+
+## M1-7 — confirmation contract tests and G0 decision packet
+
+Added a side-effect-free contract evaluator and synthetic tests for stale previews, stable command retries, command ID reuse with changed content, client actor/time rejection, separately supplied trusted attribution, active-link conflicts, and two competing previews. It returns only a validation intent/replay result; it does not apply a mapping or save receipts. No auth or trust boundary is implemented; CP-007 stays read-only.
+
+A separate owner decision packet records options and evidence needed for CP-007 mapping permissions, second approval, legal-entity mapping governance, CP-002 audit retention, synthetic 1C test environments, recovery/infrastructure, G0 ownership and metrics. Owner chat responses dated 2026-11-07 now approve the future second-independent-confirmation principle and legal-entity mapping governance; they do not grant write permissions or implement a workflow. Legal/tax reviewers and a verified 1C environment remain open. Full G0 remains NOT PASSED.
+
+
+### M1-7 CI result and correction
+
+Tested source head `9503ed445891f456c299a5717a1dc898ded494cb`: API [run 42373811476: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811476), **177/177** synthetic tests plus lock/export, loopback Compose and migration cycle; Web [run 42373811459: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811459), TypeScript, Playwright 4/4, production build. The first API attempt [42373658250](https://github.com/Simplkz/SIMA/actions/runs/42373658250) caught a literal backslash-n SyntaxError in a new test helper. The helper was corrected and the full API suite rerun successfully. No local or live 1C validation. Full G0 remains NOT PASSED.
+
+## G0 evidence collection — status 2026-11-07
+
+Prepared a fillable, non-authoritative evidence intake worksheet at `docs/compliance/G0-EVIDENCE-COLLECTION-WORKSHEET-2026-11-07.md`. It separates confirmed owner decisions from missing CP-001/002/003 evidence, reviewer appointments, service/region map, synthetic DR rehearsal, and isolated 1C test environment. No qualified reviewer, provider contract/region, backup restoration, or actual 1C environment has been evidenced. Owner responses were provided in chat, not as PR #22 comments/reviews. Do not store secrets, real customer data, credentials, or unredacted confidential documents in GitHub. Full G0 remains **NOT PASSED**.
+
+### Owner-response reconciliation — 2026-11-07
+
+The owner reconfirmed that CP-007 remains read-only: deny without session/membership; tenant member may read only that tenant's catalog; all catalog changes are denied; add no roles. On 2026-11-07 the owner also approved the future second-independent-confirmation principle and legal-entity mapping governance; these remain policy only, not write grants or an implemented approval flow. PR #22 has no owner comments/reviews because the answers were given in chat. Still pending: write-permission matrix, concrete mappings and workflow, audit-retention conclusion, qualified legal/tax reviewer appointments, customs-specialist decision, actual service/region/contracts, measured DR rehearsal, and an isolated 1C test environment. Full G0 remains **NOT PASSED**.
+
+### Owner decisions and evidence status — 2026-11-07
+
+The owner approved the future dual-control principle and proposed legal-entity mapping governance. These are policy decisions only: no write permission, role, mapping operation, or approval workflow is implemented. The owner directed audit retention to wait for counsel; no period is set. The RK lawyer and finance/tax specialist remain unassigned, customs-specialist need is unknown, and “owner/administrator” is recorded as the 1C environment responsibility label without evidence of a named 1C administrator or an actual isolated test environment. Required legal/finance opinions, service/region map, provider offers, measured DR rehearsal, and 1C version/isolation/access evidence remain open. Full G0 remains **NOT PASSED**.

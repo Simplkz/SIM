@@ -189,3 +189,17 @@ M1-5 source head `93722abdf34dcb3a22bea3d40e69b6186797010b`: API [run 4236086498
 - [ ] Define persistence transaction/version strategy before any schema/API implementation.
 
 M1-6 is design-only: no tests or executable changes, no roles/auth/API/database/migrations or 1C connection. Full G0 remains NOT PASSED.
+
+
+## M1-7 — confirmation contract and G0 owner packet
+
+- [x] Add pure preview/confirmation validation contracts and synthetic cases; no state is applied.
+- [x] Cover stale preview/history, identical retry, changed-content command reuse, forbidden client actor/time, trusted attribution separation, active mapping conflicts and competing previews.
+- [x] Prepare decision options/consequences/evidence for CP-007, dual control, entity mappings, CP-002 audit retention, 1C synthetic environment and remaining G0 evidence.
+- [ ] Record exact GitHub Actions results for final SHA.
+- [ ] Keep CP-007 read-only; do not add roles, authorization, API, persistence, schema, migrations, 1C connection or real data.
+
+Decision packet: docs/decisions/SIMA-3.0-G0-MAPPING-OWNER-DECISION-PACKET-2026-11-07.md. Full G0 remains NOT PASSED.
+
+
+M1-7 verified on source head `9503ed445891f456c299a5717a1dc898ded494cb`: API [42373811476: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811476), 177/177 synthetic tests; Web [42373811459: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811459), TypeScript, Playwright 4/4, production build. First API attempt 42373658250 found a test-helper SyntaxError caused by a literal backslash-n; fixed before the passing run. Tests are GitHub-hosted only. No live 1C or persistence. Full G0 remains NOT PASSED.

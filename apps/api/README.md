@@ -2,6 +2,8 @@
 
 This is a minimal FastAPI process. It exposes `GET /health/live` for process liveness and `GET /health/ready`, which performs a bounded PostgreSQL TCP endpoint check. Readiness does not authenticate, execute SQL, verify migrations or assert tenant context; it is only a local dependency-reachability signal. API docs and OpenAPI routes remain disabled until an authenticated contract is ready.
 
+> **Brand and compatibility:** the current product name is SIM. Existing `SIMA_*` environment variables and the `X-SIMA-Tenant-ID` header stay unchanged for compatibility.
+
 ## Locked runtime
 
 - Python: `3.14.10` from `.python-version`

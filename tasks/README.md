@@ -307,3 +307,15 @@ Only synthetic tests and contract/docs changed; no runtime behavior change. No r
 - [ ] Record API/Web Actions for final documentation head.
 
 Only synthetic tests/docs changed; implementation behavior is unchanged. No real 1C, no CP-007 changes. Full G0 remains NOT PASSED.
+
+
+## M2 concurrent tenant isolation
+
+- [x] Specify before testing that two tenant contexts resolve to separate engine/simulator state and own records, checkpoint, last-success and diagnostics.
+- [x] Synchronize tenant A and B scenarios through a shared deterministic barrier while exercising mixed full/delta calls.
+- [x] Verify tenant tags, independent record counts/revisions, cursor 001 vs 002, last-success and local run histories.
+- [x] Correct test expectations after [run 42412625622](https://github.com/Simplkz/SIM/actions/runs/42412625622) showed a successful replay updates checkpoint timestamp, and [run 42412840336](https://github.com/Simplkz/SIM/actions/runs/42412840336) showed a successful full updates last-success.
+- [x] API [run 42413123347: PASS](https://github.com/Simplkz/SIM/actions/runs/42413123347) for code/test SHA `bce39d975d8d127284cfce56fb809eaccf7d03a2`: **212/212 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle.
+- [ ] Record API/Web Actions for final documentation head.
+
+No runtime, schema, permission or CP-007 change. Synthetic in-memory only; Full G0 remains NOT PASSED.

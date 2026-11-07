@@ -51,6 +51,18 @@ Use the same committed synthetic baseline and event-gated ordering, covering the
 
 Each history must retain all three runs with unique IDs and correct per-run status/last-success metadata. The failing operation must report no checkpoint advance. These expectations compare exact fixture checkpoint identities only and make no ordering assumption for opaque IDs beyond the same-snapshot replay contract.
 
+
+## Concurrent tenant isolation
+
+Use two distinct tenant contexts from the synthetic registry, which must resolve to two distinct in-memory engines and simulator instances. Start both tenant scenarios together at a barrier after each has a committed baseline full snapshot.
+
+- Tenant A executes full replay successfully, then a delta fails after staging a page and exhausting retries. Its final state remains five tenant-A baseline revisions at cursor 001; its full success and delta failure diagnostics remain in tenant A's run history.
+- Tenant B executes delta successfully, then a same-snapshot full replay successfully. Its final state contains six tenant-B revisions at cursor 002; both success diagnostics remain in tenant B's history.
+
+Each engine's queued operation must observe only that engine's state. Record tenant IDs, record versions, checkpoints, last-success timestamps and run histories are asserted separately. The shared fixture may repeat source IDs across tenants, but tenant context is supplied by the trusted engine context; test assertions must verify normalized records remain tagged to the correct tenant. Run IDs are local to each engine and must not be treated as globally unique.
+
+These checks validate in-memory separation for concurrent synthetic calls only. They do not establish database/RLS isolation or a real integration guarantee.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

@@ -292,3 +292,8 @@ On code/test SHA `1f15450387de6ebda52622f366a08ede65420b97`, GitHub Actions pass
 ## M2 delta retry diagnostics — synthetic follow-up
 
 Internal review of the M2 sync core found an off-by-one inconsistency: when delta fetch retries were exhausted, the run diagnostic counted all attempts instead of retries. The full-sync path already reports retries consistently. The feature branch `codex/sim-m2-retry-diagnostics-20261107` aligns delta diagnostics and adds a synthetic case where delta page one is staged, the next page exhausts retries, and existing records, checkpoint and last-success time must remain intact. The test also checks that failure monitoring retains safe counts/error metadata without source identifiers or row contents. GitHub Actions results are tracked on the branch PR; no real 1C verification. Full G0 remains **NOT PASSED**.
+
+
+### M2 retry diagnostic verification — 2026-11-07
+
+Code/test SHA `97808e01de1a7db67f8a5fd8b7a08f66f7219655`: [API run 42403640112: PASS](https://github.com/Simplkz/SIM/actions/runs/42403640112), lock/export, loopback-only Compose/PostgreSQL, Alembic cycle and **204/204 Python tests**; [Web run 42403640037: PASS](https://github.com/Simplkz/SIM/actions/runs/42403640037), TypeScript, Playwright **4/4**, production build. These are synthetic GitHub Actions checks only; no 1C runtime was tested. Full G0 remains **NOT PASSED**.

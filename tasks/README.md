@@ -245,6 +245,14 @@ Verification for code/test SHA `1f15450387de6ebda52622f366a08ede65420b97`: API [
 - [x] Internally review PR #26–#28; identify retry-count mismatch between full and delta failure handlers.
 - [x] Report delta retry count as retries rather than total attempts.
 - [x] Add synthetic failure-after-staging coverage for exhausted later-page retries, checkpoint/data/last-success preservation, and content-free diagnostic history.
-- [ ] Record GitHub Actions result for the final branch SHA.
+- [x] Run GitHub Actions for the code/test SHA and record exact results.
 
 No runtime adapter, new persistence, schema, role, permission, or CP-007 change. No real 1C. Full G0 remains NOT PASSED.
+
+
+### M2 delta retry diagnostic — verification for code/test SHA `97808e01de1a7db67f8a5fd8b7a08f66f7219655`
+
+- [x] Record API [run 42403640112: PASS](https://github.com/Simplkz/SIM/actions/runs/42403640112): lock/export, loopback-only Compose/PostgreSQL, Alembic cycle, **204/204 tests**.
+- [x] Record Web [run 42403640037: PASS](https://github.com/Simplkz/SIM/actions/runs/42403640037): TypeScript, Playwright **4/4**, production build.
+
+Synthetic CI only. No real 1C or user data. Full G0 remains NOT PASSED.

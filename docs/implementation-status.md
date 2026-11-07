@@ -309,3 +309,8 @@ Internal review identified inconsistent retry metadata on exhausted delta fetche
 ### M2 retry diagnostic verification (2026-11-07)
 
 Code/test SHA `97808e01de1a7db67f8a5fd8b7a08f66f7219655`: API [run 42403640112](https://github.com/Simplkz/SIM/actions/runs/42403640112) passed lock/export, loopback-only Compose/PostgreSQL, Alembic cycle and **204/204 Python tests**; Web [run 42403640037](https://github.com/Simplkz/SIM/actions/runs/42403640037) passed TypeScript, Playwright **4/4** and production build. Synthetic CI only; no live 1C verification. Full G0 remains **NOT PASSED**.
+
+
+### M2 concurrent call coverage — synthetic-only
+
+Added two barrier-coordinated tests with four concurrent calls against the same synthetic engine: replayed full snapshots and repeated delta syncs following a completed full baseline. They verify records/revisions are inserted once, the checkpoint advances once, and each completed call remains in run diagnostics with a unique ID. No sync implementation or runtime integration was changed. CP-007 remains read-only; real 1C remains unconnected; Full G0 remains **NOT PASSED**. Exact GitHub Actions results are tracked on the draft branch PR.

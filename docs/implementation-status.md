@@ -344,3 +344,12 @@ Synthetic only; CP-007 read-only; no real 1C. Full G0 remains **NOT PASSED**.
 Added the remaining two event-gated synthetic cases, as specified in [the concurrency contract](domain/M2-MIXED-SYNC-CONCURRENCY-CONTRACT.md): successful full replay followed by a delta retry failure, and successful delta followed by a staged full validation failure. Both verify the failed call leaves the state visible immediately before its turn unchanged, creates no duplicate/staged revisions, preserves checkpoint and last-success, and retains diagnostics for all calls.
 
 Code/test SHA `184bd9b36ff79cc8863b93cbe005aed8e9dc44b2`: API [run 42411141065: PASS](https://github.com/Simplkz/SIM/actions/runs/42411141065), **211/211 tests**, lock/export, loopback-only Compose/PostgreSQL, Alembic cycle. Final documentation-head CI is linked from draft PR #33. Synthetic only; no behavior, API, schema, roles or CP-007 access changed. Full G0 remains **NOT PASSED**.
+
+
+### M2 concurrent tenant isolation — synthetic-only
+
+Two registry-resolved engines execute mixed full/delta sequences concurrently behind a shared barrier. Tenant A's successful full replay and failed staged delta leave its five rows and cursor 001 intact; tenant B's successful delta/full pair leaves its six tenant-tagged rows and cursor 002. Histories and last-success values are asserted per engine. No cross-tenant data, checkpoint or diagnostic sharing is observed in this in-memory test; this does not prove database RLS.
+
+Test expectation corrections: API [run 42412625622](https://github.com/Simplkz/SIM/actions/runs/42412625622) failed because the test compared a successful replay's checkpoint timestamp to the original baseline; [run 42412840336](https://github.com/Simplkz/SIM/actions/runs/42412840336) failed because it expected last-success not to update after a successful full. No implementation defect was indicated. Corrected code/test SHA `bce39d975d8d127284cfce56fb809eaccf7d03a2`: API [run 42413123347: PASS](https://github.com/Simplkz/SIM/actions/runs/42413123347), **212/212 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle. Final documentation-head CI is linked from draft PR #34.
+
+Synthetic-only; CP-007 remains read-only; real 1C remains unconnected; Full G0 remains **NOT PASSED**.

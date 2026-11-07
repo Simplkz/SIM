@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from threading import Barrier, Event
 from datetime import datetime, timedelta, timezone
 from typing import Any
 

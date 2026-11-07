@@ -337,3 +337,12 @@ The final two mixed full/delta combinations are specified in [the concurrency co
 The tests force each order with events and inspect state immediately before the queued call fetches. Code/test SHA `184bd9b36ff79cc8863b93cbe005aed8e9dc44b2`: API [run 42411141065: PASS](https://github.com/Simplkz/SIM/actions/runs/42411141065), **211/211 Python tests**, lock/export, loopback-only Compose/PostgreSQL and Alembic cycle. Final documentation-head results are linked from draft [PR #33](https://github.com/Simplkz/SIM/pull/33).
 
 Only synthetic test coverage and documentation changed in this step; no sync behavior change was needed. No 1C, no CP-007 changes, and Full G0 remains **NOT PASSED**.
+
+
+## M2 concurrent tenant isolation — synthetic verification
+
+The contract is specified in [Concurrent tenant isolation](docs/domain/M2-MIXED-SYNC-CONCURRENCY-CONTRACT.md). The test obtains two separate engines/simulators from the synthetic registry and starts their mixed calls together at a barrier. Tenant A completes a full replay then has delta fail after staging; it remains at five baseline records/cursor 001 with its own full-success and delta-failure diagnostics. Tenant B completes delta then a full replay; it has six records/cursor 002 and its own diagnostics. Assertions verify every normalized row retains the expected tenant ID, state/checkpoint/last-success are read from the corresponding engine, and run histories remain tenant-local. Run IDs are treated as engine-local.
+
+Two initial CI attempts exposed test expectation mistakes, not sync defects: [run 42412625622](https://github.com/Simplkz/SIM/actions/runs/42412625622) compared the full checkpoint timestamp to the older baseline after a successful full replay; [run 42412840336](https://github.com/Simplkz/SIM/actions/runs/42412840336) expected the prior last-success timestamp after a later successful full replay. Both were corrected without implementation changes. Code/test SHA `bce39d975d8d127284cfce56fb809eaccf7d03a2`: API [run 42413123347: PASS](https://github.com/Simplkz/SIM/actions/runs/42413123347), **212/212 Python tests**, lock/export, loopback-only Compose/PostgreSQL and Alembic cycle. Final documentation-head CI is linked from draft [PR #34](https://github.com/Simplkz/SIM/pull/34).
+
+This is in-memory synthetic isolation coverage, not a database/RLS or 1C integration test. No implementation behavior changed; CP-007 remains read-only and Full G0 remains **NOT PASSED**.

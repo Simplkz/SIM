@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SIMA · рабочее пространство",
-  description: "Русско-казахское рабочее пространство SIMA. Read-only API; OIDC-вход и доменные операции записи не подключены.",
+  title: "SIM · рабочее пространство",
+  description: "Русско-казахское рабочее пространство SIM. Read-only API; OIDC-вход и доменные операции записи не подключены.",
 };
 
 export const viewport: Viewport = {

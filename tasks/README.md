@@ -1,4 +1,6 @@
-# SIMA — продуктовый план и исторический реестр
+# SIM — продуктовый план и исторический реестр
+
+> **Текущая марка (решение владельца, 2026-11-07): SIM — Smart Integrated Management.** Старые `SIMA`-названия этапов и документов сохранены для прослеживаемости; история и legacy-решения не удалялись. M0 не подтвердил файлы, безопасные к удалению. Full G0: **NOT PASSED**.
 
 
 ## M0 inventory update — 2026-11-07
@@ -12,19 +14,19 @@
 | CI evidence on exact snapshots | Done with failures recorded honestly | SIMA #15 inventory commit 67b8d81 Web run 42279833489 PASS (TS, Playwright 4/4, build); parent #14 API 42262769562 PASS 117/117. API was not rerun for docs-only M0. CostPilot branch exact head run 42005121843 FAIL (E2E 8 pass/11 fail; build skipped) |
 | Full M0 exit / G0 | Open | Independent review, migration/parity plan, CP-001 specialist review, CP-002 legal/tax, CP-003/DR evidence still open; full G0 NOT PASSED |
 
-**Текущий baseline:** SIMA 3.0 Master TZ v1.0 принят владельцем 2026-11-06. Новый roadmap M0–M7; M0 audit остаётся открытым, M1 synthetic Contract Foundation начат в отдельной GitHub feature-ветке. Полный G0 **NOT PASSED**; допускается только работа на synthetic data в GitHub feature branches. См. [ADR 0002](../docs/adr/0002-sima-3.0-roadmap-supersession.md) и [M0 audit](../docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).
+**Текущий baseline:** Master TZ v1.0 (первоначальное название документа — SIMA 3.0) принят владельцем 2026-11-06; текущее имя продукта — SIM. Новый roadmap M0–M7; M0 audit остаётся открытым, M1 synthetic Contract Foundation начат в отдельной GitHub feature-ветке. Полный G0 **NOT PASSED**; допускается только работа на synthetic data в GitHub feature branches. См. [ADR 0002](../docs/adr/0002-sima-3.0-roadmap-supersession.md) и [M0 audit](../docs/decisions/SIMA-3.0-M0-AUDIT-2026-11-06.md).
 
-Ниже прежний CP ledger сохранён как историческая база реализации и CI evidence. Он не означает, что CP-фазы остаются целевым порядком SIMA 3.0 и не разрешает автоматическое слияние веток.
+Ниже прежний CP ledger сохранён как историческая база реализации и CI evidence. Он не означает, что CP-фазы остаются целевым порядком SIM 3.0 и не разрешает автоматическое слияние веток.
 
 ## M1 Contract Foundation — M1-2 clean ERP contract core
 
-Owner-approved synthetic baseline and logical contract: `docs/domain/M1-1C-READ-CONTRACT-PROPOSAL.md`. Current draft PR [#16](https://github.com/Simplkz/SIMA/pull/16), branch `codex/sima-3.0-m1-2-erp-contract-core-20261107`, starts at M1 head `f04dff6134cff1b98f4285bb0632228b621358f8). Exact tested source head: `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`.
+Owner-approved synthetic baseline and logical contract: `docs/domain/M1-1C-READ-CONTRACT-PROPOSAL.md`. Current draft PR [#16](https://github.com/Simplkz/SIM/pull/16), branch `codex/sima-3.0-m1-2-erp-contract-core-20261107`, starts at M1 head `f04dff6134cff1b98f4285bb0632228b621358f8). Exact tested source head: `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`.
 
 M1-2 adds pure runtime normalization for product, warehouse, inventory balance, sale line and return line. `apps/api/tests/fixtures/erp_read_contract.v1.json` is the executable synthetic oracle; tests call runtime functions. Coverage: trusted tenant/source context; explicit legal-entity, product, warehouse and linked-sale mappings; opaque revisions with no ordering/current selection; unknown freshness; exact Decimal strings; three separate nullable stock measures; status-gated sales; distinct returns; unknown unit/status and content-free errors.
 
-- API [run 42295291474: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291474): lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade → downgrade → upgrade, readiness, **151/151 total tests**, including **34 M1-2 tests**.
-- Web [run 42295291385: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291385): TypeScript, Playwright **4/4**, production build.
-- Both were triggered for PR #16 source head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`. The first API candidate [42294973733](https://github.com/Simplkz/SIMA/actions/runs/42294973733) failed one test assertion for missing revisions; that test was corrected to use explicit revision tokens and final API passed.
+- API [run 42295291474: PASS](https://github.com/Simplkz/SIM/actions/runs/42295291474): lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade → downgrade → upgrade, readiness, **151/151 total tests**, including **34 M1-2 tests**.
+- Web [run 42295291385: PASS](https://github.com/Simplkz/SIM/actions/runs/42295291385): TypeScript, Playwright **4/4**, production build.
+- Both were triggered for PR #16 source head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`. The first API candidate [42294973733](https://github.com/Simplkz/SIM/actions/runs/42294973733) failed one test assertion for missing revisions; that test was corrected to use explicit revision tokens and final API passed.
 
 No 1C adapter, API route, auth integration, DB/migration/RLS, permission, dependency, persistence, synchronization, outbox, real data or finance/stock formula was added. The module assumes caller authorization and does not test membership/RLS. Full G0 remains NOT PASSED.
 
@@ -62,27 +64,27 @@ This is **preparation only**. No implementation of a source adapter, connection,
 
 ## CP-009 web acceptance details
 
-[GitHub Actions run 42072296247](https://github.com/Simplkz/SIMA/actions/runs/42072296247) passed on web code commit `68ad70df879746ab44c075758df01d7ee7afabb5`: TypeScript, 4/4 Playwright browser contracts, and Next.js production build. The browser run checks only synthetic interface state; it is not a real login, tenant authorization test, API integration test, or hosted Preview.
+[GitHub Actions run 42072296247](https://github.com/Simplkz/SIM/actions/runs/42072296247) passed on web code commit `68ad70df879746ab44c075758df01d7ee7afabb5`: TypeScript, 4/4 Playwright browser contracts, and Next.js production build. The browser run checks only synthetic interface state; it is not a real login, tenant authorization test, API integration test, or hosted Preview.
 
-Draft PR: [#5](https://github.com/Simplkz/SIMA/pull/5), branch `codex/sima-cp009-web-shell-20261105`. No merge, main update, staging, production, or public deployment.
+Draft PR: [#5](https://github.com/Simplkz/SIM/pull/5), branch `codex/sima-cp009-web-shell-20261105`. No merge, main update, staging, production, or public deployment.
 ## CP-010 implementation status
 
-Owner confirmed the catalog recommendations on 2026-11-05. Branch `codex/sima-cp010-catalog-contract-20261105`, draft [PR #6](https://github.com/Simplkz/SIMA/pull/6), is synthetic-only and remains unmerged.
+Owner confirmed the catalog recommendations on 2026-11-05. Branch `codex/sima-cp010-catalog-contract-20261105`, draft [PR #6](https://github.com/Simplkz/SIM/pull/6), is synthetic-only and remains unmerged.
 
-API [run 42084751141](https://github.com/Simplkz/SIMA/actions/runs/42084751141) passed pinned lock/export checks, loopback-only Compose, ephemeral PostgreSQL, migration upgrade/downgrade/re-upgrade, readiness and **60/60 unit/API/SQL tests**. Web [run 42084751170](https://github.com/Simplkz/SIMA/actions/runs/42084751170) passed TypeScript, Playwright 4/4 and production build for the CP-009 shell. No hosted Preview is implied.
+API [run 42084751141](https://github.com/Simplkz/SIM/actions/runs/42084751141) passed pinned lock/export checks, loopback-only Compose, ephemeral PostgreSQL, migration upgrade/downgrade/re-upgrade, readiness and **60/60 unit/API/SQL tests**. Web [run 42084751170](https://github.com/Simplkz/SIM/actions/runs/42084751170) passed TypeScript, Playwright 4/4 and production build for the CP-009 shell. No hosted Preview is implied.
 
 Products and categories have append-only revisions/audit; tenant membership and RLS are tested. Owner confirmed the strict CP-007 read-only matrix on 2026-11-05: verified members read only their tenant catalog; writes remain denied for everyone, and no roles are added. The package/attribute revision design is documented in `docs/domain/CP-007-CATALOG-PERMISSIONS-AND-REVISION-DESIGN.md`; grants, packaging archive, attribute schema evolution, CRUD/UI and imports remain future work. Local Windows tests were not run. Full G0 remains NOT PASSED; no real data, staging or production.
 
 ## CP-011 — read-only API и веб-интеграция (synthetic-only)
 
-Кодовая ветка `codex/sima-cp011-web-readonly-20261106`, draft [PR #9](https://github.com/Simplkz/SIMA/pull/9) поверх draft PR #8. Code head `25b01606329ff3af867561a5f61ef7213759d1d9`.
+Кодовая ветка `codex/sima-cp011-web-readonly-20261106`, draft [PR #9](https://github.com/Simplkz/SIM/pull/9) поверх draft PR #8. Code head `25b01606329ff3af867561a5f61ef7213759d1d9`.
 
 - UI использует серверную сессию для выбора tenant, затем tenant-context и scoped legal-entity/API calls. Без сессии не показывает организации/записи. Каталог, карточки поставщиков и offer versions — read-only; записи и идентификаторы закрыты.
 - Смена tenant очищает текущие результаты, запросы и legal-entity/supplier selection. Ответы API проверяются по tenant ID; supplier price/currency остаются в исходном виде.
 - Синтетические Playwright fixtures проверяют 401, выбор организации и юридического лица, каталог, предложение, пустые состояния, поиск/очистку, reset при переключении, клавиатуру и mobile 390px без горизонтального overflow.
 - API/RLS tests проверяют scoped legal entities, скрытие unscoped entity в tenant и cross-tenant отказ. Это GitHub-hosted synthetic verification, не hosted Preview или авторизованная browser-проверка.
-- Web [run 42227899062: PASS](https://github.com/Simplkz/SIMA/actions/runs/42227899062): TypeScript, Playwright **4/4**, Next.js 15.5.28 production build.
-- API [run 42227898735: PASS](https://github.com/Simplkz/SIMA/actions/runs/42227898735): lock/export, loopback-only Compose, PostgreSQL, migration upgrade/downgrade/re-upgrade, **75/75 unit/API/SQL tests**.
+- Web [run 42227899062: PASS](https://github.com/Simplkz/SIM/actions/runs/42227899062): TypeScript, Playwright **4/4**, Next.js 15.5.28 production build.
+- API [run 42227898735: PASS](https://github.com/Simplkz/SIM/actions/runs/42227898735): lock/export, loopback-only Compose, PostgreSQL, migration upgrade/downgrade/re-upgrade, **75/75 unit/API/SQL tests**.
 - Веб rewrite требует optional `SIMA_API_ORIGIN`; production допускает только HTTPS. OIDC provider и deployed env не настроены. Локальные проверки не выполнялись.
 - Не реализованы CRUD, идентификаторы, импортер, конвертация, сравнение и закупочные функции. CP-002/003 открыты; CP-012 parser/операционная политика не завершены; полный G0 **NOT PASSED**.
 
@@ -90,15 +92,15 @@ Review/merge: PR #6/#7/#8 остаются draft; GitHub показывал clea
 
 ## CP-012a1 — CSV parser slice
 
-In review on `codex/sima-cp012-csv-parser-20261106`: bounded in-memory CSV parsing with explicit caller-provided resource limits and synthetic unit cases. No upload, persistence, domain import, XLSX parser, or operational storage policy is included. On code head `b525da5b172cec71a9f5af6124cfef077c41bc8d`, API run [42249905214: PASS](https://github.com/Simplkz/SIMA/actions/runs/42249905214): lock/export, loopback Compose, migration cycle and 95/95 synthetic tests (including 16 CSV parser tests). Web run [42249905353: PASS](https://github.com/Simplkz/SIMA/actions/runs/42249905353): TypeScript, Playwright 4/4 and production build. These are GitHub-hosted checks; CP-002/CP-003 and full G0 remain open.
+In review on `codex/sima-cp012-csv-parser-20261106`: bounded in-memory CSV parsing with explicit caller-provided resource limits and synthetic unit cases. No upload, persistence, domain import, XLSX parser, or operational storage policy is included. On code head `b525da5b172cec71a9f5af6124cfef077c41bc8d`, API run [42249905214: PASS](https://github.com/Simplkz/SIM/actions/runs/42249905214): lock/export, loopback Compose, migration cycle and 95/95 synthetic tests (including 16 CSV parser tests). Web run [42249905353: PASS](https://github.com/Simplkz/SIM/actions/runs/42249905353): TypeScript, Playwright 4/4 and production build. These are GitHub-hosted checks; CP-002/CP-003 and full G0 remain open.
 
 
 ## CP-012a2 — XLSX parser status (synthetic-only; GitHub CI PASS)
 
-Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on codex/sima-cp012-csv-parser-20261106. No branches were merged. The code adds required caller-supplied resource limits, ZIP CRC/structure checks before handing content to openpyxl, secure XML preflight, explicit visible-sheet selection, and read-only row iteration with formula cells nulled. Synthetic unit cases cover shared-string count limits, invalid indexes rejected before openpyxl, and a 100,000-data-row timing/memory measurement. On parser-fix commit `11a0749deb355b6e5001185a6bf82ded1580f4f9`, GitHub-hosted API [run 42262102868: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262102868) verified `uv lock --check`, locked sync and hash-pinned export with no diff, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, readiness, and **117/117 synthetic unit/API/SQL tests**, including 22 XLSX parser tests. Its stress line was `rows=100001 archive_bytes=1242334 elapsed_ms=27537.8 peak_traced_bytes=14475068`; 100,001 includes the header plus 100,000 synthetic data rows. This is a GitHub-hosted measurement, not a production limit. Web [run 42262102953: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262102953) passed TypeScript, existing-shell Playwright 4/4, and the Next.js production build; it is not a browser-based workbook test. Earlier candidate runs 42256121020 (test fixtures) and 42257045461 (duplicate lock entry) failed and were corrected; these final successful runs supersede them. No local Windows run was performed. No network upload, storage, real files, staging, production or Preview.
+Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on codex/sima-cp012-csv-parser-20261106. No branches were merged. The code adds required caller-supplied resource limits, ZIP CRC/structure checks before handing content to openpyxl, secure XML preflight, explicit visible-sheet selection, and read-only row iteration with formula cells nulled. Synthetic unit cases cover shared-string count limits, invalid indexes rejected before openpyxl, and a 100,000-data-row timing/memory measurement. On parser-fix commit `11a0749deb355b6e5001185a6bf82ded1580f4f9`, GitHub-hosted API [run 42262102868: PASS](https://github.com/Simplkz/SIM/actions/runs/42262102868) verified `uv lock --check`, locked sync and hash-pinned export with no diff, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, readiness, and **117/117 synthetic unit/API/SQL tests**, including 22 XLSX parser tests. Its stress line was `rows=100001 archive_bytes=1242334 elapsed_ms=27537.8 peak_traced_bytes=14475068`; 100,001 includes the header plus 100,000 synthetic data rows. This is a GitHub-hosted measurement, not a production limit. Web [run 42262102953: PASS](https://github.com/Simplkz/SIM/actions/runs/42262102953) passed TypeScript, existing-shell Playwright 4/4, and the Next.js production build; it is not a browser-based workbook test. Earlier candidate runs 42256121020 (test fixtures) and 42257045461 (duplicate lock entry) failed and were corrected; these final successful runs supersede them. No local Windows run was performed. No network upload, storage, real files, staging, production or Preview.
 
 
-## SIMA 3.0 roadmap — текущий план
+## SIM 3.0 roadmap — текущий план
 
 | Фаза | Цель | Статус на 2026-11-06 |
 |---|---|---|
@@ -108,7 +110,7 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 | M3 Dashboard | Фактические KPI с источниками, периодом, качеством и drill-down | Не начат; фактических источников ещё нет |
 | M4 Decision Engine | Объяснимые детерминированные сигналы и закупочные черновики | Не начат; finance sign-off обязателен |
 | M5 Cash/Scenario | Ограничения бюджета и what-if сценарии | Отложен после подтверждения ценности |
-| M6 SIMA Ask | Allowlisted tool gateway, без самостоятельной арифметики/действий | Не начат; необязательный этап |
+| M6 SIM Ask | Allowlisted tool gateway, без самостоятельной арифметики/действий | Не начат; необязательный этап |
 | M7 Controlled Writeback | Ограниченная запись в 1С с отдельным gate | Отложен; отдельный ADR и интеграционный аудит обязательны |
 
 **Guardrails:** не удалять legacy/CP модули до доказанной замены и rollback; не менять формулы без согласованных эталонов и экспертной проверки; не сливать PR #1–#14 автоматически; никаких реальных данных, hosted 1С, Preview, staging, production или клиентских файлов до закрытия соответствующих gates.
@@ -129,7 +131,7 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 No 1C adapter or exchange was run. M2 runtime stays blocked; no real data, credentials, Preview, staging or production. Full G0 remains NOT PASSED.
 
 
-Documentation update validation: Web GitHub Actions [run 42356063273: PASS](https://github.com/Simplkz/SIMA/actions/runs/42356063273), on exact head `7dd04648ffa7de68645c30074395282e6039b562`; TypeScript, browser acceptance and production build passed. After the final checklist gate wording update, CI was triggered again; report its final result separately. API workflow is not expected for documentation-only changes.
+Documentation update validation: Web GitHub Actions [run 42356063273: PASS](https://github.com/Simplkz/SIM/actions/runs/42356063273), on exact head `7dd04648ffa7de68645c30074395282e6039b562`; TypeScript, browser acceptance and production build passed. After the final checklist gate wording update, CI was triggered again; report its final result separately. API workflow is not expected for documentation-only changes.
 
 
 ## M1-3 — проверка изоляции идентичности источников
@@ -144,7 +146,7 @@ Documentation update validation: Web GitHub Actions [run 42356063273: PASS](http
 Full G0 остаётся **NOT PASSED**. Реальная 1С, подключение, авторизация, persistence и межсистемное сопоставление не проверялись.
 
 
-M1-3 GitHub verification completed for source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508` on draft PR [#18](https://github.com/Simplkz/SIMA/pull/18): API [run 42358201959: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201959), **152/152** synthetic tests including 35 M1 contract tests; Web [run 42358201870: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201870), TypeScript, Playwright **4/4**, production build. The test-only stage is complete. PR remains unmerged; no real 1C, Preview, staging, production, or main changes. Full G0 remains NOT PASSED.
+M1-3 GitHub verification completed for source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508` on draft PR [#18](https://github.com/Simplkz/SIM/pull/18): API [run 42358201959: PASS](https://github.com/Simplkz/SIM/actions/runs/42358201959), **152/152** synthetic tests including 35 M1 contract tests; Web [run 42358201870: PASS](https://github.com/Simplkz/SIM/actions/runs/42358201870), TypeScript, Playwright **4/4**, production build. The test-only stage is complete. PR remains unmerged; no real 1C, Preview, staging, production, or main changes. Full G0 remains NOT PASSED.
 
 
 ## M1-4 — explicit source mapping contract
@@ -160,7 +162,7 @@ M1-3 GitHub verification completed for source head `462f22eb9c78d2425fc6fce1aeca
 Open before any persisted mapping: authorize actors and review/approval rule; define transaction/concurrency guarantee; identify how canonical products are created and retired; set audit retention under CP-002. Full G0 remains NOT PASSED.
 
 
-M1-4 checks completed on source commit `71e3b0b92ff4b82dc25779908b2823d449feda2c`: API [run 42360183989: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183989), **166/166** synthetic tests and migration/lock checks; Web [run 42360183983: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183983), TypeScript, Playwright **4/4**, production build. Draft PR [#19](https://github.com/Simplkz/SIMA/pull/19) remains open and unmerged. No local, real 1C, Preview, staging or production test. Full G0 remains NOT PASSED.
+M1-4 checks completed on source commit `71e3b0b92ff4b82dc25779908b2823d449feda2c`: API [run 42360183989: PASS](https://github.com/Simplkz/SIM/actions/runs/42360183989), **166/166** synthetic tests and migration/lock checks; Web [run 42360183983: PASS](https://github.com/Simplkz/SIM/actions/runs/42360183983), TypeScript, Playwright **4/4**, production build. Draft PR [#19](https://github.com/Simplkz/SIM/pull/19) remains open and unmerged. No local, real 1C, Preview, staging or production test. Full G0 remains NOT PASSED.
 
 
 ## M1-5 — repeated and competing mapping decisions
@@ -174,7 +176,7 @@ M1-4 checks completed on source commit `71e3b0b92ff4b82dc25779908b2823d449feda2c
 Future persistence still needs a separately reviewed atomic uniqueness and transaction design. Full G0 remains NOT PASSED.
 
 
-M1-5 source head `93722abdf34dcb3a22bea3d40e69b6186797010b`: API [run 42360864986: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360864986), 169/169 tests; Web [run 42360865016: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360865016), TypeScript, Playwright 4/4, production build. M1-4 Web run [42360391238: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360391238) completed for SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f`. PR #20 remains draft and unmerged; Full G0 remains NOT PASSED.
+M1-5 source head `93722abdf34dcb3a22bea3d40e69b6186797010b`: API [run 42360864986: PASS](https://github.com/Simplkz/SIM/actions/runs/42360864986), 169/169 tests; Web [run 42360865016: PASS](https://github.com/Simplkz/SIM/actions/runs/42360865016), TypeScript, Playwright 4/4, production build. M1-4 Web run [42360391238: PASS](https://github.com/Simplkz/SIM/actions/runs/42360391238) completed for SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f`. PR #20 remains draft and unmerged; Full G0 remains NOT PASSED.
 
 
 ## M1-6 — mapping confirmation design
@@ -202,4 +204,4 @@ M1-6 is design-only: no tests or executable changes, no roles/auth/API/database/
 Decision packet: docs/decisions/SIMA-3.0-G0-MAPPING-OWNER-DECISION-PACKET-2026-11-07.md. Full G0 remains NOT PASSED.
 
 
-M1-7 verified on source head `9503ed445891f456c299a5717a1dc898ded494cb`: API [42373811476: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811476), 177/177 synthetic tests; Web [42373811459: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811459), TypeScript, Playwright 4/4, production build. First API attempt 42373658250 found a test-helper SyntaxError caused by a literal backslash-n; fixed before the passing run. Tests are GitHub-hosted only. No live 1C or persistence. Full G0 remains NOT PASSED.
+M1-7 verified on source head `9503ed445891f456c299a5717a1dc898ded494cb`: API [42373811476: PASS](https://github.com/Simplkz/SIM/actions/runs/42373811476), 177/177 synthetic tests; Web [42373811459: PASS](https://github.com/Simplkz/SIM/actions/runs/42373811459), TypeScript, Playwright 4/4, production build. First API attempt 42373658250 found a test-helper SyntaxError caused by a literal backslash-n; fixed before the passing run. Tests are GitHub-hosted only. No live 1C or persistence. Full G0 remains NOT PASSED.

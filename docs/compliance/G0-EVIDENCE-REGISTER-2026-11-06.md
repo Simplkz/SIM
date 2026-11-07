@@ -1,5 +1,7 @@
 # G0 evidence register and factual service map
 
+> **Brand context:** this register is a 2026-11-06 snapshot, when the product/repository used the name SIMA. The owner renamed the product and repository to SIM on 2026-11-07; the snapshot's historical findings are unchanged.
+
 **Snapshot date:** 2026-11-06  
 **Scope:** SIMA repository and supplied G0 evidence packet; source inspection only. This is not a legal, tax, security or infrastructure audit. A configuration in GitHub is not proof that a service is running or that a vendor contract exists.
 
@@ -45,4 +47,4 @@
 
 ## CI evidence
 
-On code/docs commit 3d9b384eb54ee8e6194531d82121a1705a2e15ae, API run [42232704907](https://github.com/Simplkz/SIMA/actions/runs/42232704907) passed lock/export checks, loopback-only Compose, PostgreSQL migration cycle and 79/79 unit/API/SQL tests. Web run [42232704962](https://github.com/Simplkz/SIMA/actions/runs/42232704962) passed TypeScript, Playwright 4/4 and Next.js production build. These synthetic CI results do not replace expert sign-offs, service contracts or a DR restore test.
+On code/docs commit 3d9b384eb54ee8e6194531d82121a1705a2e15ae, API run [42232704907](https://github.com/Simplkz/SIM/actions/runs/42232704907) passed lock/export checks, loopback-only Compose, PostgreSQL migration cycle and 79/79 unit/API/SQL tests. Web run [42232704962](https://github.com/Simplkz/SIM/actions/runs/42232704962) passed TypeScript, Playwright 4/4 and Next.js production build. These synthetic CI results do not replace expert sign-offs, service contracts or a DR restore test.

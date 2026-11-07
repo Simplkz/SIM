@@ -1,9 +1,11 @@
 
 # M1 Contract Foundation — synthetic 1C read-contract proposal
 
+> **Brand note (2026-11-07):** the current product name is SIM. Remaining `SIMA` wording in this contract identifies the prior source baseline, not a separate runtime or tenant.
+
 **Status:** owner approved the recommended synthetic baseline on 2026-11-07; reference tests only, not a production implementation.  
 **Date:** 2026-11-07.  
-**Base:** SIMA M0 audit in PR #15, head b72c45062748c3c695271205040a8ab087cb3857.  
+**Base:** M0 audit in PR #15 (authored under the former SIMA name), head b72c45062748c3c695271205040a8ab087cb3857.  
 **Scope:** canonical read contract for product master, warehouses, stock facts, posted sales and returns. Examples below are synthetic.  
 **Guardrails:** no live 1C, real data, file transfer, hosted storage, provider, AI, API, schema migration, permission or role change. Existing 0001–0007 migrations and formulas remain untouched. Full G0 is NOT PASSED.
 
@@ -11,17 +13,17 @@ This contract deliberately does not guess 1C release, object names, register nam
 
 ## 1. Proposed ownership and scope
 
-| Data | Authoritative owner proposed | SIMA responsibility | Required scope |
+| Data | Authoritative owner proposed | SIM responsibility | Required scope |
 |---|---|---|---|
-| Product master facts (name, source code, source unit, source category/status) | Configured 1C source instance | Stable opaque SIMA product UUID, explicit source mapping, quality and freshness metadata | Product identity is tenant-scoped per source instance. Legal-entity visibility is an explicit scope mapping; it is never inferred from SKU or name |
-| Warehouse master facts | Configured 1C source instance | Stable opaque SIMA warehouse UUID and explicit mapping | Tenant-scoped per source instance, with an explicit set of legal-entity scopes. Whether a warehouse can serve more than one legal entity requires owner confirmation |
+| Product master facts (name, source code, source unit, source category/status) | Configured 1C source instance | Stable opaque SIM product UUID, explicit source mapping, quality and freshness metadata | Product identity is tenant-scoped per source instance. Legal-entity visibility is an explicit scope mapping; it is never inferred from SKU or name |
+| Warehouse master facts | Configured 1C source instance | Stable opaque SIM warehouse UUID and explicit mapping | Tenant-scoped per source instance, with an explicit set of legal-entity scopes. Whether a warehouse can serve more than one legal entity requires owner confirmation |
 | Stock facts | 1C source register/snapshot chosen by the adapter | Preserve source measures and as-of time; expose quality/freshness | Legal entity + warehouse + product + source as-of. Missing mapping blocks the row |
 | Posted sales lines | 1C posted sales source | Preserve source document/line identity, status and measures | Legal entity mandatory; warehouse and product must resolve within the same tenant and authorized entity scope |
 | Returns | 1C return source | Preserve as a separate event and original-sale reference when supplied | Legal entity mandatory; original-sale reference is validated in the same tenant/entity when present |
 
-**Tenant context is server-owned.** The authenticated server session selects a tenant and a registered source instance belonging to it. The incoming source payload cannot set or switch tenant_id. A source legal-entity reference must resolve through an explicit tenant-owned mapping to SIMA legal_entity_id. Unknown or cross-tenant mappings are rejected/quarantined without revealing whether the target exists.
+**Tenant context is server-owned.** The authenticated server session selects a tenant and a registered source instance belonging to it. The incoming source payload cannot set or switch tenant_id. A source legal-entity reference must resolve through an explicit tenant-owned mapping to SIM legal_entity_id. Unknown or cross-tenant mappings are rejected/quarantined without revealing whether the target exists.
 
-SIMA owns its internal IDs, source-identity mappings, sync-run metadata, quality/freshness states and later derived signals. In this R1 read-only contract, SIMA does not write business records back to 1C. External identifiers stay server-side and are excluded from ordinary client responses and routine logs, consistent with the current CP-011 read matrix.
+SIM owns its internal IDs, source-identity mappings, sync-run metadata, quality/freshness states and later derived signals. In this R1 read-only contract, SIM does not write business records back to 1C. External identifiers stay server-side and are excluded from ordinary client responses and routine logs, consistent with the current CP-011 read matrix.
 
 **No fuzzy merges:** SKU, supplier SKU, product name, warehouse code, BIN or matching text is not a canonical identity. Two source references are not merged unless an owner-approved mapping explicitly joins them. Identical source IDs from separate tenants or source instances remain separate.
 
@@ -31,11 +33,11 @@ The table below cross-checks each proposed contract against [M0 audit §10](../d
 
 | Contract | M0 legacy evidence | What cannot be ported directly |
 |---|---|---|
-| Products / nomenclature | CostPilot has an organization-scoped shared catalog and shipment-to-catalog links (migrations 202611080001 and 202611110001); SIMA CP schema has catalog products/revisions in Alembic 0005. CostPilot also imports invoice rows and links them manually. | Organization IDs, manually matched invoice SKU, supplier SKU, name, and legacy product UUID are not 1C identity. Do not merge on code/name or copy records; source-instance identity and explicit legal-entity mapping are required. |
-| Warehouses | CostPilot stores organization warehouses and uses them to scope imported and published stock snapshots; SIMA M0 has no 1C warehouse adapter. | A legacy warehouse ID/code, its inferred timezone, or its prior organization link cannot establish 1C identity or legal-entity access. Require explicit source and legal-entity mappings. |
+| Products / nomenclature | CostPilot has an organization-scoped shared catalog and shipment-to-catalog links (migrations 202611080001 and 202611110001); SIM CP schema has catalog products/revisions in Alembic 0005. CostPilot also imports invoice rows and links them manually. | Organization IDs, manually matched invoice SKU, supplier SKU, name, and legacy product UUID are not 1C identity. Do not merge on code/name or copy records; source-instance identity and explicit legal-entity mapping are required. |
+| Warehouses | CostPilot stores organization warehouses and uses them to scope imported and published stock snapshots; SIM M0 has no 1C warehouse adapter. | A legacy warehouse ID/code, its inferred timezone, or its prior organization link cannot establish 1C identity or legal-entity access. Require explicit source and legal-entity mappings. |
 | Inventory balances | CostPilot migrations 202611070001 and 202611090001 support manual snapshot import, review, versioned publication and compensation. It is an operator-provided snapshot workflow, not a 1C register feed. | Do not port publication semantics as an ERP completeness guarantee, infer zero/delete from an omitted row, or adopt an available-stock calculation. Preserve source physical/reserved/unavailable measures separately and require an explicit completeness scope. |
-| Sales | M0 confirms CostPilot shipment lines describe purchased/inbound shipment calculations; SIMA has no canonical 1C sales ledger or sales API. | A CostPilot shipment, invoice row, procurement draft, or replenishment need is not a customer sale. Do not use these records as demand, revenue, or sales history. |
-| Returns | M0 has no canonical ERP return-event source in SIMA; prior CostPilot flows do not establish a 1C return contract. | Do not infer a return from a negative shipment/sale quantity, net it against sales, or synthesize an original-sale relation. Preserve an explicit source return event and validate any source link within tenant/legal-entity scope. |
+| Sales | M0 confirms CostPilot shipment lines describe purchased/inbound shipment calculations; SIM has no canonical 1C sales ledger or sales API. | A CostPilot shipment, invoice row, procurement draft, or replenishment need is not a customer sale. Do not use these records as demand, revenue, or sales history. |
+| Returns | M0 has no canonical ERP return-event source in SIM; prior CostPilot flows do not establish a 1C return contract. | Do not infer a return from a negative shipment/sale quantity, net it against sales, or synthesize an original-sale relation. Preserve an explicit source return event and validate any source link within tenant/legal-entity scope. |
 
 M0 identifies the legacy catalog/inventory/replenishment behaviors as “adapt later”, not “copy”. Costing formulas, tax/FX values, approvals, roles, RLS and legacy migrations are outside this contract. CostPilot’s current CI also has known E2E failures, so the legacy branch is not a passing behavioral replacement. No legacy data, IDs, formulas or migrations are imported by this proposal.
 
@@ -47,16 +49,16 @@ The normalized internal envelope proposed for all five object types:
 |---|---|
 | contract_version | Required literal version, initially sima.erp-read.v1 |
 | tenant_id | Required internal scope, injected from the authenticated source-instance configuration; never trusted from payload |
-| source_instance_id | Required SIMA-owned opaque ID, registered to exactly one tenant |
+| source_instance_id | Required SIM-owned opaque ID, registered to exactly one tenant |
 | object_type | product, warehouse, inventory_balance, sale_line or return_line |
 | source_record_id | Required opaque upstream reference; internal only, never a display key |
 | source_parent_record_id | Optional source document/register parent reference, same tenant and source instance |
-| sima_record_id | Stable SIMA UUID after an explicit mapping exists; not created by a parser from a code/name |
-| legal_entity_id | SIMA UUID after explicit mapping; required for transactions and balances; master records may be shared only through explicit scope mapping |
+| sima_record_id | Stable SIM UUID after an explicit mapping exists; not created by a parser from a code/name |
+| legal_entity_id | SIM UUID after explicit mapping; required for transactions and balances; master records may be shared only through explicit scope mapping |
 | source_revision | Source revision/version if the selected 1C interface provides one |
 | source_updated_at | Source timestamp with offset, nullable only with a quality flag |
 | source_as_of | Business effective/as-of instant for snapshots or business date for documents |
-| extracted_at / received_at | Separate UTC timestamps assigned by the adapter/SIMA; never substituted for source time |
+| extracted_at / received_at | Separate UTC timestamps assigned by the adapter/SIM; never substituted for source time |
 | ingest_sequence | Monotonic sequence assigned within a source instance for replay ordering |
 | idempotency_key | Server-generated from tenant_id + source_instance_id + object_type + source_record_id + source_revision. It is not supplied by a user |
 | payload_hash | Hash of canonicalized normalized fields, used to detect conflicting replay; do not log raw payload |
@@ -70,8 +72,8 @@ The envelope is an internal contract, not an HTTP request format. Existing API s
 
 | Object | Required normalized facts | Identity and version rule | Reject/quarantine conditions |
 |---|---|---|---|
-| Product | SIMA product UUID if mapped; source name; source code as an attribute; source unit code; source category/status when supplied | Source identity is (tenant, source_instance, object_type, source_record_id). Revisions append; current projection never drops source history | Duplicate identity mapped to two SIMA products, missing required name/reference, unresolved legal-entity visibility, unknown unit when quantity normalization is requested |
-| Warehouse | SIMA warehouse UUID if mapped; source code/name; optional source timezone; explicit legal-entity scope mapping | Same source identity tuple as product; codes are not unique without source scope | Unknown entity scope, ambiguous warehouse mapping, invalid supplied timezone, or duplicate source identity |
+| Product | SIM product UUID if mapped; source name; source code as an attribute; source unit code; source category/status when supplied | Source identity is (tenant, source_instance, object_type, source_record_id). Revisions append; current projection never drops source history | Duplicate identity mapped to two SIM products, missing required name/reference, unresolved legal-entity visibility, unknown unit when quantity normalization is requested |
+| Warehouse | SIM warehouse UUID if mapped; source code/name; optional source timezone; explicit legal-entity scope mapping | Same source identity tuple as product; codes are not unique without source scope | Unknown entity scope, ambiguous warehouse mapping, invalid supplied timezone, or duplicate source identity |
 | Inventory balance | Product/warehouse/entity refs; source as-of; raw physical, reserved and unavailable quantities separately; source unit code; register/balance kind | Prefer source row ID + revision. Snapshot fallback identity is (source instance, entity, warehouse, product, register, source_as_of). Repeated same key/hash is a no-op | Invalid decimal, missing required entity/warehouse/product mapping, unknown unit, incomplete snapshot represented as complete, conflicting duplicate at same revision |
 | Sale line | Source document and line refs; explicit posted/cancelled/reversed/unknown state; business date; legal entity; product/warehouse refs; source quantity and unit | Document ID + line ID + source revision; corrections/cancellations are explicit revisions, not silent overwrites | Unposted/unknown status is not counted as a confirmed sale; invalid date/quantity; foreign-tenant reference; ambiguous unit |
 | Return line | Return document/line refs; separate return status/date; legal entity; product/warehouse refs; source quantity/unit; optional original sale document/line ref | Distinct return identity; validate original-sale link in same tenant/entity when supplied | Never infer a return from a negative sale line; never net it against sales in M1. Missing original reference gets a quality flag; cross-tenant original reference is rejected |
@@ -146,7 +148,7 @@ The owner confirmed the recommended synthetic baseline on 2026-11-07. Remaining 
 
 ## 8. Contract-test evidence
 
-Historical M1-1 evidence on test commit `7c0407d0270ea3fe2e70a27de0b11269228628a8`: API [run 42291210220: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291210220), 145/145 synthetic tests (then 28 reference-vector tests); Web [run 42291704572: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291704572), TypeScript, Playwright 4/4 and production build. At that commit, tests used a separate test-only oracle and did not exercise runtime code. M1-2 now updates that test module to call the runtime functions; see §9. Neither stage tests a real 1C adapter or runtime API/RLS.
+Historical M1-1 evidence on test commit `7c0407d0270ea3fe2e70a27de0b11269228628a8`: API [run 42291210220: PASS](https://github.com/Simplkz/SIM/actions/runs/42291210220), 145/145 synthetic tests (then 28 reference-vector tests); Web [run 42291704572: PASS](https://github.com/Simplkz/SIM/actions/runs/42291704572), TypeScript, Playwright 4/4 and production build. At that commit, tests used a separate test-only oracle and did not exercise runtime code. M1-2 now updates that test module to call the runtime functions; see §9. Neither stage tests a real 1C adapter or runtime API/RLS.
 
 
 ## 9. M1-2 — чистое ядро контракта (synthetic-only)
@@ -155,7 +157,7 @@ Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` основана
 
 ### Граница доверия и проверки
 
-- Tenant и source instance берутся из переданного сервером `ContractContext`. Идентификаторы tenant, legal entity, SIMA product/warehouse и оригинальной продажи из payload отвергаются; остальные незаданные поля также запрещены.
+- Tenant и source instance берутся из переданного сервером `ContractContext`. Идентификаторы tenant, legal entity, SIM product/warehouse и оригинальной продажи из payload отвергаются; остальные незаданные поля также запрещены.
 - Доступные source legal entity, product, warehouse и sale references сверяются только с явными mapping-ами данного контекста. Для строки остатка/продажи/возврата товар и склад должны относиться к одной явной legal entity; ссылка возврата на исходную продажу, если передана, должна быть в той же entity.
 - Внутренние и внешние коды, имена и SKU остаются атрибутами; они не объединяют записи. Неизвестные единицы и статусы дают quality flags без догадки/конвертации.
 - Source IDs, коды, revision tokens, source timestamps/as-of values и units сохраняются как получены; даты операции валидируются как ISO date. Offset-bearing timestamps обязательны там, где timestamp передан. Freshness остаётся `unknown`; версии остаются `revision_ordering="unresolved"`. Активная/последняя версия не выбирается и строки не сохраняются.
@@ -171,9 +173,9 @@ Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` основана
 Это **чистая типизация и проверка данных**, не интеграция. Здесь нет адаптера 1С, OIDC/auth middleware, tenant authorization, API/маршрута, DB session, записи, синхронизации, outbox, RLS изменений или runtime-подключения. Владелец `ContractContext` обязан получить его после реальной серверной авторизации; этот модуль не проверяет членство сам.
 
 GitHub Actions checked PR #16 source head `86abedbc03c5f4e069d4b231fd985c1eaf1f732a`:
-- API [run 42295291474: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291474): pinned dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade → downgrade → upgrade, readiness and **151/151 total tests**, including **34 M1-2 contract tests**.
-- Web [run 42295291385: PASS](https://github.com/Simplkz/SIMA/actions/runs/42295291385): TypeScript, Playwright **4/4**, Next.js production build.
-- Earlier API run [42294973733: FAIL](https://github.com/Simplkz/SIMA/actions/runs/42294973733) on the pre-fix candidate had one test assertion comparing two absent idempotency keys; the assertion was corrected to use explicit source revisions and the final API run passed. Earlier Web run [42294973567: PASS](https://github.com/Simplkz/SIMA/actions/runs/42294973567) also completed.
+- API [run 42295291474: PASS](https://github.com/Simplkz/SIM/actions/runs/42295291474): pinned dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade → downgrade → upgrade, readiness and **151/151 total tests**, including **34 M1-2 contract tests**.
+- Web [run 42295291385: PASS](https://github.com/Simplkz/SIM/actions/runs/42295291385): TypeScript, Playwright **4/4**, Next.js production build.
+- Earlier API run [42294973733: FAIL](https://github.com/Simplkz/SIM/actions/runs/42294973733) on the pre-fix candidate had one test assertion comparing two absent idempotency keys; the assertion was corrected to use explicit source revisions and the final API run passed. Earlier Web run [42294973567: PASS](https://github.com/Simplkz/SIM/actions/runs/42294973567) also completed.
 These checks run against the PR head (Actions checks out its merge candidate); the source head SHA above is exact. No local execution was performed. Full G0 остаётся **NOT PASSED**; реальные данные, 1С, hosted services, Preview, staging и production вне допуска.
 
 ### Перед M2 — 1С адаптером
@@ -190,14 +192,14 @@ This is a pure-function test only. It does not establish actual 1C product seman
 
 ### M1-3 CI evidence
 
-On PR source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508`, GitHub Actions passed: API [run 42358201959](https://github.com/Simplkz/SIMA/actions/runs/42358201959) completed lock/sync/export checks, loopback-only Compose, ephemeral PostgreSQL migration cycle and **152/152 synthetic unit/API/SQL tests**; Web [run 42358201870](https://github.com/Simplkz/SIMA/actions/runs/42358201870) passed TypeScript, Playwright **4/4**, and Next.js production build. The API suite includes 35 M1 contract tests (34 previous M1-2 tests plus this M1-3 source-instance case). This evidence is GitHub-hosted CI for the PR head, not a real 1C connection or runtime integration. Draft PR [#18](https://github.com/Simplkz/SIMA/pull/18) remains unmerged; Full G0 remains NOT PASSED.
+On PR source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508`, GitHub Actions passed: API [run 42358201959](https://github.com/Simplkz/SIM/actions/runs/42358201959) completed lock/sync/export checks, loopback-only Compose, ephemeral PostgreSQL migration cycle and **152/152 synthetic unit/API/SQL tests**; Web [run 42358201870](https://github.com/Simplkz/SIM/actions/runs/42358201870) passed TypeScript, Playwright **4/4**, and Next.js production build. The API suite includes 35 M1 contract tests (34 previous M1-2 tests plus this M1-3 source-instance case). This evidence is GitHub-hosted CI for the PR head, not a real 1C connection or runtime integration. Draft PR [#18](https://github.com/Simplkz/SIM/pull/18) remains unmerged; Full G0 remains NOT PASSED.
 
 
 ## 11. M1-4 — proposed manual product-link contract (pure and synthetic)
 
 ### Purpose and boundary
 
-A manual link may state that one normalized product record from a trusted 1C:УТ source instance and one normalized product record from a separate trusted 1С:Бухгалтерия source instance refer to an explicitly selected SIMA canonical product. This is a reviewed relationship; it does not merge, overwrite, or replace either source record. No match is inferred from SKU, code, name, barcode, revision, or equal payload values.
+A manual link may state that one normalized product record from a trusted 1C:УТ source instance and one normalized product record from a separate trusted 1С:Бухгалтерия source instance refer to an explicitly selected SIM canonical product. This is a reviewed relationship; it does not merge, overwrite, or replace either source record. No match is inferred from SKU, code, name, barcode, revision, or equal payload values.
 
 The pure model is in apps/api/src/sima/source_mappings.py. It has no I/O, database, API, authorization, or 1C dependency. The caller supplies trusted SourceProductRef values, canonical product ID, actor reference, event timestamp, and a mapping from each source instance/legal-entity pair to a shared canonical legal-entity scope. That context is required; it is not authenticated by this module. Missing or unequal legal-entity scopes fail closed.
 
@@ -217,7 +219,7 @@ apps/api/tests/test_manual_source_mappings.py checks explicit links, preservatio
 
 ### M1-4 GitHub Actions evidence
 
-On source head `71e3b0b92ff4b82dc25779908b2823d449feda2c`, API [run 42360183989: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183989): dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, and **166/166 synthetic unit/API/SQL tests**. Web [run 42360183983: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360183983): TypeScript, Playwright **4/4**, and Next.js production build. The API test log confirms 166 tests and OK. These are GitHub-hosted synthetic checks; no local run or 1C integration occurred. Draft PR #19 remains unmerged; Full G0 remains NOT PASSED.
+On source head `71e3b0b92ff4b82dc25779908b2823d449feda2c`, API [run 42360183989: PASS](https://github.com/Simplkz/SIM/actions/runs/42360183989): dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, and **166/166 synthetic unit/API/SQL tests**. Web [run 42360183983: PASS](https://github.com/Simplkz/SIM/actions/runs/42360183983): TypeScript, Playwright **4/4**, and Next.js production build. The API test log confirms 166 tests and OK. These are GitHub-hosted synthetic checks; no local run or 1C integration occurred. Draft PR #19 remains unmerged; Full G0 remains NOT PASSED.
 
 
 ## 12. M1-5 — conflicting and repeated manual-link decisions
@@ -226,12 +228,12 @@ The prior create operation rejected a second link when that link was evaluated a
 
 Synthetic tests cover conflict on the left and right source, two competing decisions built against the same empty snapshot, and two competing corrections built against the same revoked history. Each candidate remains independently valid; their combined ordered event history is rejected. Revocation tests assert the prior link event and its source revision snapshots remain unchanged while the revoke event is appended. This demonstrates the pure contract behavior only. It cannot serialize simultaneous writes or guarantee uniqueness under concurrent persistence; any future DB implementation must add an atomic uniqueness/transaction design and tests. No DB/API/auth/adapter, schema, permissions or 1C connection was added. Full G0 remains NOT PASSED.
 
-M1-4 Web CI check for exact source SHA 02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f: [run 42360391238](https://github.com/Simplkz/SIMA/actions/runs/42360391238) status was checked and its final result is recorded in the follow-up implementation status.
+M1-4 Web CI check for exact source SHA 02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f: [run 42360391238](https://github.com/Simplkz/SIM/actions/runs/42360391238) status was checked and its final result is recorded in the follow-up implementation status.
 
 
 ### M1-5 GitHub Actions evidence
 
-On source head `93722abdf34dcb3a22bea3d40e69b6186797010b`, API [run 42360864986: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360864986) completed dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, and **169/169 synthetic unit/API/SQL tests**. Web [run 42360865016: PASS](https://github.com/Simplkz/SIMA/actions/runs/42360865016) passed TypeScript, Playwright **4/4**, and Next.js production build. M1-4 Web CI for requested SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f` also completed successfully: [run 42360391238](https://github.com/Simplkz/SIMA/actions/runs/42360391238). GitHub-hosted tests only; no local or live 1C validation. Draft PR #20 remains unmerged; Full G0 remains NOT PASSED.
+On source head `93722abdf34dcb3a22bea3d40e69b6186797010b`, API [run 42360864986: PASS](https://github.com/Simplkz/SIM/actions/runs/42360864986) completed dependency lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, and **169/169 synthetic unit/API/SQL tests**. Web [run 42360865016: PASS](https://github.com/Simplkz/SIM/actions/runs/42360865016) passed TypeScript, Playwright **4/4**, and Next.js production build. M1-4 Web CI for requested SHA `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f` also completed successfully: [run 42360391238](https://github.com/Simplkz/SIM/actions/runs/42360391238). GitHub-hosted tests only; no local or live 1C validation. Draft PR #20 remains unmerged; Full G0 remains NOT PASSED.
 
 
 ## 13. M1-6 — manual mapping confirmation and audit design (proposal only)
@@ -240,7 +242,7 @@ This section specifies a future human workflow for a pure mapping decision. It d
 
 ### Proposed create flow
 
-1. The operator explicitly selects one already normalized source product from each of two distinct source instances and an existing canonical SIMA product. No auto-match or preselected target is allowed. The two source records stay separate.
+1. The operator explicitly selects one already normalized source product from each of two distinct source instances and an existing canonical SIM product. No auto-match or preselected target is allowed. The two source records stay separate.
 2. Before confirmation, show a review summary with tenant, mapped canonical legal-entity scope, source type/instance, source record IDs, source revision tokens, and selected canonical product ID. Require both source scopes to resolve through approved explicit aliases to exactly the same non-empty entity scope. A missing mapping, changed source revision, archived/unknown target, or active-source conflict blocks the action.
 3. The operator performs one explicit confirmation action against that exact summary. A preview fingerprint plus expected mapping-history version is bound to the command. At commit time a future server must recompute/recheck the preview; if any identity, revision, scope, target, or active mapping state changed, reject as stale and require a fresh review.
 4. The future server derives actor identity from its authenticated session, records a server UTC timestamp, and appends a link event. It never accepts actor identity or event time as trusted client fields. Record a stable command ID: retrying the same ID with the same request returns the same decision; reusing it with different content fails closed.
@@ -280,4 +282,4 @@ CI result will be recorded when GitHub Actions complete for the new feature head
 
 ### M1-7 GitHub Actions evidence
 
-On source head `9503ed445891f456c299a5717a1dc898ded494cb`, API [run 42373811476: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811476) completed pinned lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, and **177/177 synthetic unit/API/SQL tests**. Web [run 42373811459: PASS](https://github.com/Simplkz/SIMA/actions/runs/42373811459) passed TypeScript, Playwright **4/4**, and Next.js production build. Initial API run [42373658250](https://github.com/Simplkz/SIMA/actions/runs/42373658250) failed because a test helper contained a literal backslash-n sequence and raised SyntaxError; corrected in the next commit. No local/live 1C or persistence validation. Full G0 remains NOT PASSED.
+On source head `9503ed445891f456c299a5717a1dc898ded494cb`, API [run 42373811476: PASS](https://github.com/Simplkz/SIM/actions/runs/42373811476) completed pinned lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, and **177/177 synthetic unit/API/SQL tests**. Web [run 42373811459: PASS](https://github.com/Simplkz/SIM/actions/runs/42373811459) passed TypeScript, Playwright **4/4**, and Next.js production build. Initial API run [42373658250](https://github.com/Simplkz/SIM/actions/runs/42373658250) failed because a test helper contained a literal backslash-n sequence and raised SyntaxError; corrected in the next commit. No local/live 1C or persistence validation. Full G0 remains NOT PASSED.

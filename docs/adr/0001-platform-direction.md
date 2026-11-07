@@ -1,5 +1,7 @@
 # ADR-0001: направление платформы CostPilot/SIMA
 
+> **Brand context (2026-11-07):** this ADR predates the SIMA → SIM rename. Its historical alternatives and source references are retained; the current product name is SIM.
+
 **Статус:** направление модульного монолита подтверждено владельцем продукта 2026-11-05; окончательный технический выбор и инфраструктура не приняты.  
 **Дата:** 2026-11-05.  
 **Зависимости:** CP-001, CP-002, CP-003 и контроль G0.

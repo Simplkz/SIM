@@ -1,4 +1,4 @@
-name: SIMA Web · CP-009
+name: SIM Web · CP-009
 
 on:
   pull_request:
@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - "codex/sima-**"
+      - "codex/sim-**"
     paths:
       - "apps/web/**"
       - ".github/workflows/sima-web.yml"

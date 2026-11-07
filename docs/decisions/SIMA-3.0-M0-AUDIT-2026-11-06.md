@@ -1,5 +1,7 @@
 # SIMA 3.0 — запись baseline и первичный аудит M0
 
+> **Brand context (2026-11-07):** this audit records the SIMA-named baseline as inspected on 2026-11-06. The current product name is SIM; historical product wording, paths, branches and compatibility identifiers below are intentionally preserved.
+
 **Дата решения:** 2026-11-06  
 **Основание:** владелец принял `SIMA_3_0_Master_TZ.docx`, версия 1.0 от 2026-11-06, как новый продуктовый baseline SIMA 3.0.  
 **Статус M0:** начат; первичная инвентаризация GitHub-снимка выполнена, полный M0 review и exit criteria ещё не закрыты.  
@@ -26,12 +28,12 @@ M0–M4 — заявленный приоритет для будущего пи
 
 ## 2. Зафиксированный снимок и состояние GitHub
 
-Аудит выполнен по GitHub tree SHA `0efa9b6a9dd5d086d3f147535bc1a64d4ec256b1` (95 файлов) — head ветки `codex/sima-cp012-xlsx-parser-20261106`, PR [#14](https://github.com/Simplkz/SIMA/pull/14). PR #14 открыт как draft и основан на ветке `codex/sima-cp012-csv-parser-20261106`; слияния не выполнялись. Ветки CP-009…CP-012 образуют незавершённую последовательность изменений. Ветка `main` на момент аудита содержит только короткий README, поэтому текущий проверяемый каркас живёт в feature-PR, а не в main.
+Аудит выполнен по GitHub tree SHA `0efa9b6a9dd5d086d3f147535bc1a64d4ec256b1` (95 файлов) — head ветки `codex/sima-cp012-xlsx-parser-20261106`, PR [#14](https://github.com/Simplkz/SIM/pull/14). PR #14 открыт как draft и основан на ветке `codex/sima-cp012-csv-parser-20261106`; слияния не выполнялись. Ветки CP-009…CP-012 образуют незавершённую последовательность изменений. Ветка `main` на момент аудита содержит только короткий README, поэтому текущий проверяемый каркас живёт в feature-PR, а не в main.
 
 На head #14 GitHub Actions завершились успешно:
 
-- API run [42262769562](https://github.com/Simplkz/SIMA/actions/runs/42262769562) — lock/export, миграционный цикл, readiness и 117/117 синтетических тестов.
-- Web run [42262769615](https://github.com/Simplkz/SIMA/actions/runs/42262769615) — TypeScript, Playwright 4/4 и production build.
+- API run [42262769562](https://github.com/Simplkz/SIM/actions/runs/42262769562) — lock/export, миграционный цикл, readiness и 117/117 синтетических тестов.
+- Web run [42262769615](https://github.com/Simplkz/SIM/actions/runs/42262769615) — TypeScript, Playwright 4/4 и production build.
 
 Это CI доказательства синтетического scope; они не означают независимый аудит, hosted Preview, G0 sign-off или production readiness. M0 ветка создаётся от этого immutable snapshot, без перемещения или удаления исходных веток.
 
@@ -206,9 +208,9 @@ Legacy ветка — Next.js 15/React 19/TypeScript 5.8 app с Supabase JS/SSR;
 ### GitHub Actions и состояние безопасности
 
 - CostPilot branch exact commit 22174943367aca3104a0e0ede43b4b475792382c: [run 42005121843](https://github.com/Simplkz/CostPilot/actions/runs/42005121843) **FAIL**. Environment setup/local Supabase/migrations, env-template check, TypeScript, unit/import tests и SQL tests прошли; E2E завершился **8 passed / 11 failed**, поэтому production build был skipped. В подтверждённом failure trace workspace-switcher.spec.ts:161 тест ищет label Поставщик, тогда как поле имеет accessible name Название поставщика для поставки; это UI test/selector drift. Это не успешный полный legacy CI и не основание считать SIMA features проверенными.
-- SIMA parent code snapshot PR #14 0efa9b6a9dd5d086d3f147535bc1a64d4ec256b1: API [42262769562: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262769562), 117/117 synthetic tests + lock/export + migration cycle; Web [42262769615: PASS](https://github.com/Simplkz/SIMA/actions/runs/42262769615), TypeScript, Playwright 4/4, production build.
-- Исходный M0 docs head PR #15 8045099d222f13dc251f5a4ec48c1b720ddc27e4: Web [42273295862: PASS](https://github.com/Simplkz/SIMA/actions/runs/42273295862), TypeScript, Playwright 4/4, production build.
-- После расширенного inventory commit PR #15 67b8d81d996d590f8a9194ee176b824230f93f94: Web [42279833489: PASS](https://github.com/Simplkz/SIMA/actions/runs/42279833489), TypeScript, Playwright 4/4, production build. API workflow на обоих docs-only commits не запускался; API evidence остаётся привязанным к неизменённому parent #14, не к M0 docs commit.
+- SIMA parent code snapshot PR #14 0efa9b6a9dd5d086d3f147535bc1a64d4ec256b1: API [42262769562: PASS](https://github.com/Simplkz/SIM/actions/runs/42262769562), 117/117 synthetic tests + lock/export + migration cycle; Web [42262769615: PASS](https://github.com/Simplkz/SIM/actions/runs/42262769615), TypeScript, Playwright 4/4, production build.
+- Исходный M0 docs head PR #15 8045099d222f13dc251f5a4ec48c1b720ddc27e4: Web [42273295862: PASS](https://github.com/Simplkz/SIM/actions/runs/42273295862), TypeScript, Playwright 4/4, production build.
+- После расширенного inventory commit PR #15 67b8d81d996d590f8a9194ee176b824230f93f94: Web [42279833489: PASS](https://github.com/Simplkz/SIM/actions/runs/42279833489), TypeScript, Playwright 4/4, production build. API workflow на обоих docs-only commits не запускался; API evidence остаётся привязанным к неизменённому parent #14, не к M0 docs commit.
 - M0 PR #15 остаётся open/draft поверх PR #14; mergeability не равна review, независимый reviewer не назначен; no merge/main/deployment.
 
 

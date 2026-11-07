@@ -191,6 +191,6 @@ test("RU/KZ dictionary changes workspace labels with no active session", async (
   await mockNoSession(page);
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Язык интерфейса" }).click();
-  await expect(page.getByRole("heading", { name: "SIMA жұмыс ортасы" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "SIM жұмыс ортасы" })).toBeVisible();
   await expect(page.getByLabel("Ұйым")).toBeVisible();
 });

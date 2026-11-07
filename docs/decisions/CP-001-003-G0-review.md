@@ -1,5 +1,7 @@
 # CP-001–003 / G0 — пакет решений для согласования
 
+> **Brand context (2026-11-07):** this review was prepared before the SIMA → SIM rename. `SIMA` here refers to the product as named in the reviewed baseline and source documents; the current product name is SIM.
+
 **Статус:** владелец подтвердил сегмент и границы R1 CP-001, а также направление модульного монолита CP-003 2026-11-05. Открыты CP-001: источник истины, 2–3 метрики пользы и проверенные ожидаемые результаты контрольных кейсов; CP-002: проверяющие не назначены; CP-003: техническое и инфраструктурное подтверждение. G0 — BLOCKED.  
 **Основание:** `SIMA-00-START.md`, `SIMA-01-ARCHITECTURE.md`, `SIMA-02-CODEX-PLAN.md`, `SIMA-03-KZ-LAUNCH.md`, `SIMA-04-CODEX-INSTRUCTIONS.md`.  
 **Граница:** этот документ не разрешает создавать доменную схему, API каталога, переносить данные или развёртывать staging/production.

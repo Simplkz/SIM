@@ -108,16 +108,16 @@ const dictionary = {
     workspace: "Рабочее пространство", orgLabel: "Организация", chooseOrg: "Выберите организацию",
     overview: "Обзор", catalog: "Каталог", suppliers: "Поставщики", demo: "ТОЛЬКО ПРОСМОТР",
     noAuth: "Авторизованная сессия не найдена",
-    noSession: "Вход через OIDC пока не подключён. SIMA не показывает рабочие данные без серверной сессии.",
+    noSession: "Вход через OIDC пока не подключён. SIM не показывает рабочие данные без серверной сессии.",
     apiNotConfigured: "Серверная авторизация или API пока не настроены. Рабочие данные не загружены.",
-    apiUnavailable: "Не удалось связаться с SIMA API. Проверьте серверное подключение; данные не показаны.",
+    apiUnavailable: "Не удалось связаться с SIM API. Проверьте серверное подключение; данные не показаны.",
     sessionLoading: "Проверяем сессию…", authenticated: "Сессия проверена сервером",
     tenantLoading: "Проверяем доступ к организации…", tenantUnavailable: "Организация недоступна для этой сессии.",
     permissionDenied: "Недостаточно разрешений для чтения этих данных.",
     requestFailed: "Не удалось загрузить данные. Повторите попытку.",
     noticeButton: "Уведомления", noticeText: "Сервис уведомлений ещё не подключён.",
     logout: "Выйти", logoutError: "Не удалось завершить сессию. Повторите попытку.",
-    overviewTitle: "Рабочая среда SIMA",
+    overviewTitle: "Рабочая среда SIM",
     overviewIntro: "Каталог и предложения доступны только после проверки сессии, организации и прав на юридическое лицо.",
     overviewNoTenant: "Выберите организацию из списка, который вернул сервер.",
     overviewNoSession: "После подключения OIDC-входа здесь появится выбор доступных организаций.",
@@ -159,16 +159,16 @@ const dictionary = {
     workspace: "Жұмыс кеңістігі", orgLabel: "Ұйым", chooseOrg: "Ұйымды таңдаңыз",
     overview: "Шолу", catalog: "Каталог", suppliers: "Жеткізушілер", demo: "ТЕК ОҚУ",
     noAuth: "Авторизацияланған сеанс табылмады",
-    noSession: "OIDC арқылы кіру әлі қосылмаған. Серверлік сеанссыз SIMA жұмыс деректерін көрсетпейді.",
+    noSession: "OIDC арқылы кіру әлі қосылмаған. Серверлік сеанссыз SIM жұмыс деректерін көрсетпейді.",
     apiNotConfigured: "Серверлік авторизация немесе API әлі бапталмаған. Жұмыс деректері жүктелмеді.",
-    apiUnavailable: "SIMA API-мен байланысу мүмкін болмады. Сервер байланысын тексеріңіз; деректер көрсетілмеді.",
+    apiUnavailable: "SIM API-мен байланысу мүмкін болмады. Сервер байланысын тексеріңіз; деректер көрсетілмеді.",
     sessionLoading: "Сеанс тексерілуде…", authenticated: "Сеанс серверде тексерілді",
     tenantLoading: "Ұйымға қолжетімділік тексерілуде…", tenantUnavailable: "Бұл сеанс үшін ұйым қолжетімсіз.",
     permissionDenied: "Бұл деректерді оқуға рұқсат жеткіліксіз.",
     requestFailed: "Деректер жүктелмеді. Қайталап көріңіз.",
     noticeButton: "Хабарландырулар", noticeText: "Хабарландыру қызметі әлі қосылмаған.",
     logout: "Шығу", logoutError: "Сеансты аяқтау мүмкін болмады. Қайталап көріңіз.",
-    overviewTitle: "SIMA жұмыс ортасы",
+    overviewTitle: "SIM жұмыс ортасы",
     overviewIntro: "Каталог пен ұсыныстар сеанс, ұйым және заңды тұлға құқықтары тексерілгеннен кейін ғана қолжетімді.",
     overviewNoTenant: "Сервер қайтарған тізімнен ұйымды таңдаңыз.",
     overviewNoSession: "OIDC арқылы кіру қосылғаннан кейін қолжетімді ұйымдар осында көрсетіледі.",
@@ -605,8 +605,8 @@ export function WorkspaceShell() {
       </button>
       {menuOpen && <button className="nav-scrim" aria-label={t.scrimClose} onClick={() => setMenuOpen(false)} />}
       <aside className={"sidebar " + (menuOpen ? "sidebar-open" : "")} id="primary-navigation">
-        <Link href="/workspace" className="brand-lockup sidebar-brand" aria-label="SIMA">
-          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M18 2.8 31.2 10.4v15.2L18 33.2 4.8 25.6V10.4L18 2.8Z" /><path d="m23.8 10.2-8.3 1.1-5.2 5.2 8.3-1.1 5.2-5.2Zm-11.6 8.1 8.3-1.1 5.2 5.2-8.3 1.1-5.2-5.2Z" /></svg></span><span>SIMA</span>
+        <Link href="/workspace" className="brand-lockup sidebar-brand" aria-label="SIM">
+          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M18 2.8 31.2 10.4v15.2L18 33.2 4.8 25.6V10.4L18 2.8Z" /><path d="m23.8 10.2-8.3 1.1-5.2 5.2 8.3-1.1 5.2-5.2Zm-11.6 8.1 8.3-1.1 5.2 5.2-8.3 1.1-5.2-5.2Z" /></svg></span><span>SIM</span>
         </Link>
         <div className="sidebar-caption">{t.sectionLabel}</div>
         <nav className="primary-nav" aria-label={t.sectionLabel}>
@@ -617,7 +617,7 @@ export function WorkspaceShell() {
         <div className="sidebar-bottom">
           <div className="sidebar-status"><span className="status-dot" /><span>{sessionState === "authenticated" ? t.authenticated : t.noAuth}</span></div>
           {sessionState === "authenticated" ? <button type="button" className="logout-link logout-button" onClick={() => void logout()}><Icon name="exit" /><span>{t.logout}</span></button> : <Link href="/" className="logout-link"><Icon name="exit" /><span>{t.demoUnavailable}</span></Link>}
-          <p className="sidebar-version">SIMA · CP-011</p>
+          <p className="sidebar-version">SIM · CP-011</p>
         </div>
       </aside>
 

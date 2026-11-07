@@ -65,7 +65,7 @@ For writes, use explicit schemas, server-side validation, idempotency keys for i
 - A duplicate external SKU is permitted across different suppliers but duplicate offer identity for the same supplier is rejected according to the confirmed key.
 - Unknown import rows remain unresolved until a person confirms a mapping; retrying a batch with the same idempotency key creates no duplicate.
 - Catalog rename/archive does not alter historic invoice or shipment snapshots.
-- Every permitted write records a tenant-scoped audit event; direct audit mutation is rejected if immutable audit is adopted for SIMA.
+- Every permitted write records a tenant-scoped audit event; direct audit mutation is rejected if immutable audit is adopted for SIM.
 - Tests verify fixture cleanup in success and failure paths.
 
 ## Decisions to confirm before migrations/API

@@ -1,12 +1,14 @@
 # G1 technical recheck — 2026-11-05
 
+> **Brand context (2026-11-07):** this recheck is dated 2026-11-05, before the SIMA → SIM rename. Repository and design-reference names below are preserved as historical snapshot details.
+
 **Repository:** `Simplkz/SIMA`  
 **Branch:** `codex/sima-cp008-audit-outbox-20261105`  
 **Scope:** CP-006/007 identity/session contracts and CP-008 append-only audit, outbox dispatcher/handler contract. Synthetic test data only.
 
 ## Result
 
-**Technical security-baseline recheck: PASS within the tested synthetic scope.** GitHub Actions [run 42066982373](https://github.com/Simplkz/SIMA/actions/runs/42066982373) passed on code commit `9c3ad75916e6f57b14c5fc6874c4fd137e1ab165`: dependency lock/export check, loopback-only Compose, ephemeral PostgreSQL, Alembic upgrade/downgrade/re-upgrade, readiness, and **47/47 tests**.
+**Technical security-baseline recheck: PASS within the tested synthetic scope.** GitHub Actions [run 42066982373](https://github.com/Simplkz/SIM/actions/runs/42066982373) passed on code commit `9c3ad75916e6f57b14c5fc6874c4fd137e1ab165`: dependency lock/export check, loopback-only Compose, ephemeral PostgreSQL, Alembic upgrade/downgrade/re-upgrade, readiness, and **47/47 tests**.
 
 The CP-008 integration tests verify:
 - synthetic domain insert and audit/outbox append in one tenant-bound transaction;

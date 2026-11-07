@@ -238,3 +238,13 @@ In-memory synthetic tests only; no sync behavior, persistence, schema, permissio
 
 
 Verification for code/test SHA `1f15450387de6ebda52622f366a08ede65420b97`: API [run 42402500327: PASS](https://github.com/Simplkz/SIM/actions/runs/42402500327), **203/203 Python tests**, lock/export, loopback-only Compose/PostgreSQL, Alembic cycle; Web [run 42402500459: PASS](https://github.com/Simplkz/SIM/actions/runs/42402500459), TypeScript, Playwright **4/4**, production build. Synthetic CI only; no live 1C verification. Full G0 remains NOT PASSED.
+
+
+## M2 delta retry diagnostic consistency — synthetic-only
+
+- [x] Internally review PR #26–#28; identify retry-count mismatch between full and delta failure handlers.
+- [x] Report delta retry count as retries rather than total attempts.
+- [x] Add synthetic failure-after-staging coverage for exhausted later-page retries, checkpoint/data/last-success preservation, and content-free diagnostic history.
+- [ ] Record GitHub Actions result for the final branch SHA.
+
+No runtime adapter, new persistence, schema, role, permission, or CP-007 change. No real 1C. Full G0 remains NOT PASSED.

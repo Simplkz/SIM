@@ -179,3 +179,15 @@ These checks run against the PR head (Actions checks out its merge candidate); t
 ### Перед M2 — 1С адаптером
 
 Нужны конкретный release/build и настройки 1С:УТ Казахстан; технический владелец и документация/синтетическая тестовая база; проверенные соответствия объектов и статусов, register/scope семантика остатков, идентификаторы и mappings источников; документированные revision/cursor/tombstone semantics и правило replay; согласованные freshness thresholds/clock skew; решения CP-002 по legal basis, регионам, хранению и доступу; CP-003 выбор инфраструктуры, backup/restore и RPO/RTO. До закрытия этих пунктов контракт не позволяет строить adapter и тем более читать реальные данные.
+
+
+## 10. M1-3 — source-instance identity isolation (synthetic contract)
+
+A focused runtime contract test was added in apps/api/tests/test_erp_read_contract_proposal.py. It normalizes the same synthetic product payload twice under distinct trusted contexts representing 1C:УТ and 1С:Бухгалтерия instances. Tenant, source record ID, source code, and opaque revision are held constant; source-instance ID and explicit legal-entity mapping differ. The test requires the resulting canonical legal-entity scope and idempotency key to remain distinct. This prevents a future implementation from treating matching external IDs/codes/revisions as proof that two source records are one identity.
+
+This is a pure-function test only. It does not establish actual 1C product semantics, source authorization, adapter behavior, persistence constraints, or safe cross-source reconciliation. No mappings are inferred by code, name, or SKU; a shared canonical product may only be introduced later through a separately reviewed explicit mapping contract. No schema, API, permissions, migrations, formulas, or runtime integrations changed. Synthetic fixture only; Full G0 remains **NOT PASSED**.
+
+
+### M1-3 CI evidence
+
+On PR source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508`, GitHub Actions passed: API [run 42358201959](https://github.com/Simplkz/SIMA/actions/runs/42358201959) completed lock/sync/export checks, loopback-only Compose, ephemeral PostgreSQL migration cycle and **152/152 synthetic unit/API/SQL tests**; Web [run 42358201870](https://github.com/Simplkz/SIMA/actions/runs/42358201870) passed TypeScript, Playwright **4/4**, and Next.js production build. The API suite includes 35 M1 contract tests (34 previous M1-2 tests plus this M1-3 source-instance case). This evidence is GitHub-hosted CI for the PR head, not a real 1C connection or runtime integration. Draft PR [#18](https://github.com/Simplkz/SIMA/pull/18) remains unmerged; Full G0 remains NOT PASSED.

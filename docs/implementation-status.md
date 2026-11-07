@@ -196,3 +196,20 @@ Selected technical baseline for a future synthetic read test: standard 1C platfo
 Accounting KZ is added to scope as a separate source, not as an automatic native UT↔Accounting data bridge. Vendor documentation shows sync/exchange for specific configuration pairs; compatibility for proposed UT 3.4.5.21 + Accounting 3.0.75.1 remains unverified. Recommended source ownership: UT for operational products/warehouses/balances/sales/returns; Accounting only for separately specified accounting facts after CP-002 review. No record merging by names/SKU/codes and no automatic bidirectional exchange.
 
 No runtime adapter, actual 1C access, API, credentials, writeback, file, or synchronization exists. M2 remains NOT STARTED pending pair compatibility, a real isolated synthetic test environment, exact object mappings, grants/write-denial, CP-002/003 and G0. Full G0 remains NOT PASSED.
+
+
+## M1-3 — source identity contract test
+
+A focused synthetic test now exercises the M1-2 runtime normalizer with the same source product ID, code, and opaque revision under two separately trusted source-instance contexts and different explicit legal-entity mappings. It asserts that source instance, canonical legal-entity scope, and idempotency key remain distinct. This guards against accidental cross-source merging based on equal identifiers; it does not prove actual 1C behavior or integration.
+
+No adapter, persistence, schema/API, permission, migration, formula, or 1C connection was added. Synthetic fixtures only; Full G0 remains **NOT PASSED**. Record exact API/Web Actions results for the final commit SHA below after completion.
+
+
+## M1-3 source identity — verified CI
+
+Draft PR [#18](https://github.com/Simplkz/SIMA/pull/18) is stacked on `codex/sima-3.0-m2-1c-readiness-20261107`, not merged. Source head tested: `462f22eb9c78d2425fc6fce1aeca05f41cee6508`.
+
+- API [run 42358201959: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201959): lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, **152/152 synthetic tests**, including 35 M1 contract tests.
+- Web [run 42358201870: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201870): TypeScript, Playwright **4/4**, Next.js production build.
+
+The new test keeps equal external ID/code/revision distinct across two trusted source-instance contexts and explicit legal-entity mappings. It does not test an adapter, actual 1C semantics, source authentication, persistence, or reconciliation. Only synthetic fixtures were used. No schema, API, permissions, migrations, financial formulas, or remote environments changed. Full G0 remains **NOT PASSED**.

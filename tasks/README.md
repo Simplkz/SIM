@@ -130,3 +130,18 @@ No 1C adapter or exchange was run. M2 runtime stays blocked; no real data, crede
 
 
 Documentation update validation: Web GitHub Actions [run 42356063273: PASS](https://github.com/Simplkz/SIMA/actions/runs/42356063273), on exact head `7dd04648ffa7de68645c30074395282e6039b562`; TypeScript, browser acceptance and production build passed. After the final checklist gate wording update, CI was triggered again; report its final result separately. API workflow is not expected for documentation-only changes.
+
+
+## M1-3 — проверка изоляции идентичности источников
+
+Добавлен синтетический тест для одинакового внешнего ID, кода и opaque revision при двух доверенных source-instance contexts. Разные source-instance и явные legal-entity mappings должны давать разные scope и idempotency keys. Это защита от ошибочного слияния записей из УТ и Бухгалтерии по совпавшим значениям, а не проверка или реализация адаптера.
+
+- [x] Контракт-тест добавлен в существующий runtime test module; отдельные фикстуры остаются синтетическими.
+- [ ] Проверить API и Web GitHub Actions на итоговом SHA и записать точные результаты.
+- [ ] Открыть draft PR поверх M2 readiness branch; не сливать.
+- [ ] Не менять main, permissions, schema, formulas, staging, production или Preview.
+
+Full G0 остаётся **NOT PASSED**. Реальная 1С, подключение, авторизация, persistence и межсистемное сопоставление не проверялись.
+
+
+M1-3 GitHub verification completed for source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508` on draft PR [#18](https://github.com/Simplkz/SIMA/pull/18): API [run 42358201959: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201959), **152/152** synthetic tests including 35 M1 contract tests; Web [run 42358201870: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201870), TypeScript, Playwright **4/4**, production build. The test-only stage is complete. PR remains unmerged; no real 1C, Preview, staging, production, or main changes. Full G0 remains NOT PASSED.

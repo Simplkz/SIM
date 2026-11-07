@@ -174,3 +174,15 @@ The recommended scope adds Accounting KZ as a **separate read-only source**. UT 
 For a first synthetic external read test, the selected baseline is platform REST/OData with separate least-privilege read-only principals and explicit published-object allowlists. OData is capable of writes, so verify write denial; the interface name alone is not a security boundary ([1C REST/OData overview](https://v8.1c.ru/platforma/rest-interfeys/), [ITS warning](https://its.1c.kz/db/content/edtdoc/src/topics/t000419.html)).
 
 Accountable technical owner for this integration track: **Simplkz**, designated by the project owner on 2026-11-07. This does not attest 1C certification or server-administration skills. Test target: two isolated empty synthetic infobases (UT 3.4.5.21 and Accounting 3.0.75.1) on platform builds confirmed compatible by the vendor. The official UT demo is a possible reference sandbox ([demo](https://demo.1c.kz/trade/)); no paired test environment, license, access or exact platform build has been verified. M2 runtime work remains blocked; no adapter or synchronization is implemented. Full G0 remains **NOT PASSED**.
+
+
+## SIMA 3.0 M1-3 — изоляция идентичности источников (synthetic-only)
+
+Добавлен отдельный runtime contract-тест на ветке codex/sima-3.0-m1-3-source-identity-20261107: один синтетический payload нормализуется в двух доверенных контекстах источников — условных УТ и Бухгалтерии. Внешний ID, код и непрозрачная ревизия одинаковы; source-instance и явный legal-entity mapping различаются. Проверяется, что исходная запись и tenant сохраняют свои значения, а source instance, legal-entity scope и idempotency key не сливаются.
+
+Тест защищает контракт от автоматического объединения по совпадающим идентификаторам. Он не проверяет реальные правила 1С, подключение, авторизацию, адаптер, сохранение или reconciliation. Общий товар между источниками потребует отдельного явного mapping и ревью; совпадение кода, имени или SKU таким mapping не является. Изменений схемы, API, прав, миграций, формул или интеграций нет. Используются только synthetic fixtures; Full G0 остаётся **NOT PASSED**. Результаты CI будут записаны только после завершения Actions для итогового commit SHA.
+
+
+## M1-3 source identity test — CI result
+
+Draft [PR #18](https://github.com/Simplkz/SIMA/pull/18), branch `codex/sima-3.0-m1-3-source-identity-20261107`, is stacked on the M2 readiness branch and remains unmerged. On source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508`, GitHub Actions passed: API [run 42358201959](https://github.com/Simplkz/SIMA/actions/runs/42358201959) completed dependency lock/sync/export, loopback-only Compose, PostgreSQL migration cycle, and **152/152 synthetic tests**, including **35 M1 contract tests**; Web [run 42358201870](https://github.com/Simplkz/SIMA/actions/runs/42358201870) passed TypeScript, Playwright **4/4**, and production build. No local run or actual 1C integration was performed. No schema/API/permission/formula change, main update, Preview, staging, or production deployment. Full G0 remains **NOT PASSED**.

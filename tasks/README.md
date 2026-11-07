@@ -112,3 +112,18 @@ Branch codex/sima-cp012-xlsx-parser-20261106 is a separate draft stacked on code
 | M7 Controlled Writeback | Ограниченная запись в 1С с отдельным gate | Отложен; отдельный ADR и интеграционный аудит обязательны |
 
 **Guardrails:** не удалять legacy/CP модули до доказанной замены и rollback; не менять формулы без согласованных эталонов и экспертной проверки; не сливать PR #1–#14 автоматически; никаких реальных данных, hosted 1С, Preview, staging, production или клиентских файлов до закрытия соответствующих gates.
+
+
+## M2 readiness follow-up — version/source baseline
+
+- [x] Research public 1C Kazakhstan release evidence and record edition checkpoints (not an exhaustive patch/build archive).
+- [x] Select proposed test releases: UT KZ 3.4.5.21 and Accounting KZ 3.0.75.1; installed platform builds remain unknown.
+- [x] Add Accounting KZ as an independent candidate read-only source; preserve separate source instance and legal-entity mapping.
+- [x] Select REST/OData as the first synthetic read-interface baseline, with explicit read-only grants, object allowlist and negative write tests.
+- [x] Designate Simplkz as accountable integration technical owner per project-owner instruction; this is not proof of 1C certification.
+- [ ] Obtain vendor confirmation that the proposed UT/Accounting/platform release pair and exchange rules are compatible.
+- [ ] Create/access two isolated empty synthetic infobases, verify exact configuration/platform builds, region, license, refresh/cleanup process and read-only principals.
+- [ ] Verify OData object exposure and prove write operations are denied on both test instances.
+- [ ] Complete per-field authority/mapping for Accounting source and CP-002/CP-003 review before any runtime data transfer.
+
+No 1C adapter or exchange was run. M2 runtime stays blocked; no real data, credentials, Preview, staging or production. Full G0 remains NOT PASSED.

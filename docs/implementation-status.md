@@ -353,3 +353,13 @@ Two registry-resolved engines execute mixed full/delta sequences concurrently be
 Test expectation corrections: API [run 42412625622](https://github.com/Simplkz/SIM/actions/runs/42412625622) failed because the test compared a successful replay's checkpoint timestamp to the original baseline; [run 42412840336](https://github.com/Simplkz/SIM/actions/runs/42412840336) failed because it expected last-success not to update after a successful full. No implementation defect was indicated. Corrected code/test SHA `bce39d975d8d127284cfce56fb809eaccf7d03a2`: API [run 42413123347: PASS](https://github.com/Simplkz/SIM/actions/runs/42413123347), **212/212 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle. Final documentation-head CI is linked from draft PR #34.
 
 Synthetic-only; CP-007 remains read-only; real 1C remains unconnected; Full G0 remains **NOT PASSED**.
+
+
+## M2 follow-up — tenant-local diagnostic IDs (synthetic-only)
+
+- [x] Зафиксировать контракт до теста: run ID уникален только внутри одного in-memory engine; совпадение между tenant допустимо и не должно смешивать диагностики.
+- [x] Детерминированно запустить два tenant с одинаковым числом запусков и проверить идентичные локальные run ID, но раздельные mode/status/last-success entries в каждой истории.
+- [x] Проверить API GitHub Actions для code/test SHA `988053c8d55a7c72771865383786534c951e482a`: [run 42416832481 PASS](https://github.com/Simplkz/SIM/actions/runs/42416832481).
+- [x] Подтвердить review: дефект реализации не найден; только тест и документация.
+
+Это in-memory synthetic contract; он не подтверждает уникальность ключей в БД и не является проверкой RLS. CP-007 read-only, схема, роли и permissions не менялись; реальной 1С и реальных данных нет. PR #35 — открытый draft поверх #34. Full G0 remains **NOT PASSED**.

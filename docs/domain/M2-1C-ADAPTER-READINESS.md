@@ -23,6 +23,20 @@ This is an evidence/intake worksheet. Blank cells mean **unknown**, never a defa
 
 A green software test cannot close legal, infrastructure, data-owner, or G0 gates.
 
+### Owner-provided facts versus environment evidence (checked 2026-11-07)
+
+| Topic | Actually provided by the owner | What it establishes | What remains unverified |
+|---|---|---|---|
+| 1C environment responsibility | “1С-среда: владелец/администратор”; the project owner also designated Simplkz as accountable integration coordinator | Responsibility is assigned to the project owner/coordinator | No named installed infobase, server, license, access evidence, or proof of 1C administrator/implementer qualification was supplied |
+| Configuration releases | No installed UT KZ or Accounting KZ release was reported | Publicly researched examples may be used as proposed synthetic targets only | UT KZ 3.4.5.21 and Accounting KZ 3.0.75.1 are not confirmed installed versions; pair compatibility is unverified |
+| Platform/runtime builds | No exact platform version/build was supplied | Nothing about installed runtime compatibility | Platform/build for both target bases remains **Unknown** |
+| REST/OData surface | REST/OData was selected as a candidate synthetic-test baseline from public platform documentation | It is a proposed interface to investigate | No exact endpoint, release-specific support evidence, published-object list, object methods, or configured exposure was supplied |
+| Read-only rights | No test principal, role/grant export, or negative write-test result was supplied | No actual grant or access control has been demonstrated | Least-privilege setup and denial of create/update/delete operations remain **unverified** |
+| Isolated test bases | The owner identified their responsibility as owner/administrator | A responsible coordinator is identified | Provisioning, access, isolation, region, refresh/reset process, and synthetic fixture cleanup are not confirmed |
+
+Treat the owner’s role statement as an assignment of responsibility, not proof that a test environment exists or is accessible. Do not convert the proposed release examples or REST/OData baseline into an installed-system fact. M2 runtime remains **NOT STARTED**.
+
+
 ## 2. Source-system facts and public release evidence
 
 | Fact | Current value / evidence |
@@ -146,6 +160,20 @@ For a future M2 proposal, collect only safe references and synthetic artifacts:
 4. A traceable mapping register with owner, reviewer, source version, decision date and unresolved items.
 5. A least-privilege access review and test-instance isolation/cleanup procedure; credentials stay in an approved secret manager, never in repository or chat.
 6. CP-002 and CP-003 evidence register references; do not copy legal conclusions into code as assumptions.
+
+
+
+### Exact owner evidence still required before M2 runtime work
+
+Provide sanitized metadata or safe vendor references only; do not upload credentials, customer/business exports, production screenshots, or unredacted confidential configuration:
+
+1. **Installed configuration and platform, separately for each base:** exact UT KZ and Accounting KZ release/build; exact 1C platform/runtime build; localization; enabled modules; extensions/customizations; dated source of each value. If not installed, state **not provisioned**.
+2. **Compatibility:** vendor-supported platform/configuration pair evidence for the exact proposed or actually installed versions; clarify whether any native UT↔Accounting exchange is relevant. Do not infer compatibility from edition numbers alone.
+3. **Test environment:** confirmation that two separate empty synthetic infobases exist or a target date/owner to provision them; region/deployment model, license/access status, isolation boundary, refresh/reset and cleanup procedure. Keep endpoint credentials and other secrets in an approved secret manager, never in GitHub or chat.
+4. **REST/OData surface per exact release:** official support/lifecycle reference; sanitized metadata/object list for the five M1 contract types; which methods are exposed; paging, revisions, timestamps, units and status fields. No source data payload is needed.
+5. **Read-only enforcement per base:** sanitized role/grant matrix and published-object permissions for the dedicated principal; synthetic test outcomes showing allowed reads and denied create/update/delete operations. Do not provide passwords, tokens, or cookie material.
+6. **Five source mappings:** object/register names and version references for nomenclature, warehouses, balances, sales, and returns; explicit tenant/source-instance/legal-entity/product/warehouse/sale links; status/unit/revision/cursor/tombstone and snapshot-completeness semantics. Mark unsupported fields **Unknown**.
+7. **Open operational gates:** CP-002 legal/privacy/retention review and CP-003 hosting/region/security/restore evidence, plus the named 1C implementer or safe evidence of relevant capability. Keep these open until supported by dated evidence.
 
 ## 7. M2 entry criteria and acceptance plan
 

@@ -92,7 +92,7 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaisesRegex(ConfigurationError, "true or false"):
             Settings.from_environment({"SIMA_ENABLE_SYNTHETIC_M2": "yes"})
 
-    def test_session_lifetime_and_cookie_names_are_bounded(self) -> None
+    def test_session_lifetime_and_cookie_names_are_bounded(self) -> None:
         with self.assertRaisesRegex(ConfigurationError, "between 900 and 86400"):
             Settings.from_environment({"SIMA_SESSION_TTL_SECONDS": "30"})
         with self.assertRaisesRegex(ConfigurationError, "cookie name"):

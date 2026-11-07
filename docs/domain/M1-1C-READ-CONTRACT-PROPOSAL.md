@@ -119,13 +119,13 @@ After owner approval, add synthetic-only tests for:
 13. Out-of-order older revision cannot replace a newer one; missing source version does not invent an ordering.
 14. Invalid numeric text, timestamps and timezone values fail closed without returning the original payload in errors.
 
-The baseline was approved by the owner on 2026-11-07. Synthetic vectors now live in `apps/api/tests/test_erp_read_contract_proposal.py`. This test-only reference oracle does not import or exercise SIMA runtime code and is not evidence of a working 1C integration or authorization path. It does not authorize a database/API implementation or change the current read-only matrix.
+The baseline was approved by the owner on 2026-11-07. Initial M1-1 synthetic vectors used a test-only reference oracle. In M1-2, `apps/api/tests/test_erp_read_contract_proposal.py` was changed to exercise the pure runtime normalizers in `apps/api/src/sima/erp_contracts.py`; this is still not evidence of a working 1C integration, authorization path, API or RLS enforcement. It does not change the current read-only matrix.
 
 ## 6. Migration and rollback plan
 
 **This proposal does not change the database.** Migrations 0001–0007 stay immutable; no grants, roles, RLS policies or endpoints change.
 
-If approved, the next narrow implementation should be pure normalization/validation code plus synthetic tests against in-memory objects. Do not add a connector, upload, persistent sync tables or raw payload storage in that increment. That commit can be reverted with git revert; it has no database side effects.
+M1-2 implements the proposed pure normalization/validation code with synthetic tests against the versioned JSON fixture. It adds no connector, upload, persistent sync tables or raw payload storage. Revert the code commit to roll it back; it has no database side effects. M2 remains gated on the version-specific source mappings, test instance and CP-002/003/G0 evidence in §9.
 
 Any future persistence requires a separate decision and additive Alembic revision after the existing head, with composite tenant/entity foreign keys and tests under existing app/migrator roles. Do not rewrite old migration files. Before real records are allowed, define retention, deletion, backup/restore, conflict resolution and a tested rollback; a Git revert is not a database restore. Full G0 and CP-002/CP-003 remain NOT PASSED.
 

@@ -142,3 +142,6 @@ Documentation update validation: Web GitHub Actions [run 42356063273: PASS](http
 - [ ] Не менять main, permissions, schema, formulas, staging, production или Preview.
 
 Full G0 остаётся **NOT PASSED**. Реальная 1С, подключение, авторизация, persistence и межсистемное сопоставление не проверялись.
+
+
+M1-3 GitHub verification completed for source head `462f22eb9c78d2425fc6fce1aeca05f41cee6508` on draft PR [#18](https://github.com/Simplkz/SIMA/pull/18): API [run 42358201959: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201959), **152/152** synthetic tests including 35 M1 contract tests; Web [run 42358201870: PASS](https://github.com/Simplkz/SIMA/actions/runs/42358201870), TypeScript, Playwright **4/4**, production build. The test-only stage is complete. PR remains unmerged; no real 1C, Preview, staging, production, or main changes. Full G0 remains NOT PASSED.

@@ -16,6 +16,12 @@ Coverage includes trusted tenant/source context, prohibited payload scope fields
 The module assumes its caller has already authenticated and constructed a tenant-scoped trusted context; it does not enforce membership/RLS. No database/API/auth/persistence/sync/outbox, adapter, dependency, schema, role/permission, finance field or formula changed. No local execution, real 1C, customer data, hosted service or deployment was used. Full G0 remains **NOT PASSED**.
 
 
+## M2 — adapter readiness preparation only
+
+A new intake worksheet, [M2-1C-ADAPTER-READINESS.md](domain/M2-1C-ADAPTER-READINESS.md), lists evidence required for a future read-only 1C:УТ Kazakhstan adapter. It records exact release/build, technical owner, supported interface, per-domain source/register mappings, tenant/legal-entity/product/warehouse/sale scopes, status/unit mappings, revision/cursor/tombstone rules, snapshot completeness, freshness, CP-002 and CP-003 gates. Unknown values remain explicitly **Unknown**; the worksheet introduces no defaults.
+
+M2 adapter status remains **NOT STARTED**. No 1C environment, connection, credentials, files, routes/API, persistence, synchronization or real data was added. This documentation does not grant M2 implementation or G0 approval. Full G0 remains **NOT PASSED**.
+
 ## M1 Contract Foundation — synthetic baseline approved; contract vectors pass
 
 Owner confirmed the recommended synthetic baseline on 2026-11-07. Branch codex/sima-3.0-m1-erp-read-contract-20261107, based on M0 PR #15 head b72c45062748c3c695271205040a8ab087cb3857, contains the logical read-only contract and a test-only synthetic reference oracle plus versioned fixture apps/api/tests/fixtures/erp_read_contract.v1.json. It does not exercise application runtime or connect to 1C. API [run 42291210220: PASS](https://github.com/Simplkz/SIMA/actions/runs/42291210220) on test commit `7c0407d0270ea3fe2e70a27de0b11269228628a8`: lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, and 145/145 synthetic tests (28 M1 reference-vector tests). Web [run 42289799401: PASS](https://github.com/Simplkz/SIMA/actions/runs/42289799401) on documentation commit `e80896ad27776c214ddd4b8e20d83bf3ee48bb23`: TypeScript, Playwright 4/4, production build. No API, schema, migration, formula, grants or permissions changed. Remaining 1C version/technical owner, exact entity/snapshot mappings, revision ordering, freshness thresholds and CP-002 retention questions remain open. G0 NOT PASSED.

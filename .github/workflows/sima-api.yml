@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "codex/sima-**"
+      - "codex/sim-**"
       - "sima"
     paths:
       - "apps/api/**"

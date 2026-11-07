@@ -319,3 +319,12 @@ Added two barrier-coordinated tests with four concurrent calls against the same 
 ### M2 concurrent sync call verification (2026-11-08)
 
 Code/test SHA `f81154ad555ad9fa5f703c8274c528c362b04f31`: API [run 42405429015: PASS](https://github.com/Simplkz/SIM/actions/runs/42405429015), **206/206 Python tests**, dependency lock/export checks, loopback-only Compose/PostgreSQL, Alembic cycle; Web [run 42405429117: PASS](https://github.com/Simplkz/SIM/actions/runs/42405429117), TypeScript, Playwright **4/4**, production build. Barrier-coordinated parallel full/delta replay tests passed without duplicate logical records or checkpoint corruption and retained per-call diagnostics. No implementation change or confirmed defect. Synthetic-only; CP-007 read-only; no real 1C. Full G0 remains **NOT PASSED**. Final documentation-head workflow status is linked from draft PR #30.
+
+
+### M2 mixed full/delta sync concurrency
+
+The approved synthetic-only expectations are documented in [M2 mixed sync concurrency contract](domain/M2-MIXED-SYNC-CONCURRENCY-CONTRACT.md). Per-engine executions are linearized by the existing lock; tests force both full→delta and delta→full orders. A full replay with the same committed snapshot ID preserves a delta cursor already advanced from that snapshot; cursor strings remain opaque, and ordering across distinct snapshot IDs is unresolved.
+
+On test SHA `8a2b1bbd3f6f7bd56f86a527dfe282082c3072f5`, API [run 42407620058](https://github.com/Simplkz/SIM/actions/runs/42407620058) ran 207 tests and failed one expected regression assertion in delta→full order: the same-snapshot replay rewound the cursor and counted a second checkpoint advance. The confirmed defect was fixed without changing ordering semantics for distinct snapshots. On fixed code/test SHA `b6214efa09306d95b8ba44b9e76aa038c193bd47`, API [run 42407779096: PASS](https://github.com/Simplkz/SIM/actions/runs/42407779096), **207/207 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle. Both forced orders passed and retained diagnostics. Final documentation-head CI is linked from draft PR #31.
+
+Synthetic only; no 1C runtime, persistence, schema, permissions, or CP-007 writes. Full G0 remains **NOT PASSED**.

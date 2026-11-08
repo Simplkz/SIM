@@ -520,3 +520,11 @@ The exact branch `codex/sim-cp009-nav-focus-20261108` retains `git.deploymentEna
 - Code/test SHA `a42dcf1156bd998aa452eecfc4856087c478e52f`: push Web run [42504541016 PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016) and PR Web run [42504808416 PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416); both passed TypeScript, **29/29 Playwright tests**, and production build.
 - Branch `codex/sim-cp009-nav-all-sections-20261108` has `git.deploymentEnabled: false` in `apps/web/vercel.json`; GitHub Actions passed with that exclusion in effect. No Preview was started.
 - Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) is stacked on draft PR #56. No merge, API, CP-007, schema, roles, permissions, OIDC, 1C, or real-data changes. Full G0 remains **NOT PASSED**.
+
+
+## Локальный Keycloak OIDC
+
+В отдельной feature-ветке готовится synthetic-only интеграция Keycloak: серверный Authorization Code + PKCE S256, opaque HttpOnly session cookie, ручное membership/RLS разрешение и отдельный loopback Compose profile. Вход не создаёт организацию и не переносит Keycloak roles в SIM permissions. Инструкция запуска, синтетический пользователь, безопасный seed/cleanup и открытые ограничения находятся в [infra/keycloak/README.md](infra/keycloak/README.md).
+
+Этот профиль не подключает настоящие 1С, клиентские данные или hosted identity provider. Durable auth audit retention ждёт CP-002, инфраструктурная проверка — CP-003; back-channel logout и refresh tokens пока не реализованы. Full G0 остаётся **NOT PASSED**, M2 Runtime — **BLOCKED**, никаких Preview/staging/production не развёртывается.
+

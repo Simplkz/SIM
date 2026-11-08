@@ -56,12 +56,25 @@ class OIDCClient:
             raise JwksUnavailable("identity provider response is malformed")
         return parsed
 
+    @staticmethod
+    def _origin(value: str) -> tuple[str, str, int]:
+        try:
+            parsed = urlsplit(value)
+            port = parsed.port
+        except ValueError:
+            raise JwksUnavailable("identity provider endpoint is invalid") from None
+        if not parsed.scheme or not parsed.hostname:
+            raise JwksUnavailable("identity provider endpoint is invalid")
+        default_port = 443 if parsed.scheme == "https" else 80
+        return parsed.scheme.lower(), parsed.hostname.lower(), port or default_port
+
     def metadata(self) -> dict[str, str]:
         now = time.monotonic()
         with self._lock:
             if self._metadata_cache is not None and now < self._metadata_cached_until:
                 return dict(self._metadata_cache)
             issuer = (self._settings.oidc_issuer or "").rstrip("/")
+            issuer_origin = self._origin(issuer)
             discovery_url = self._settings.oidc_discovery_url or issuer + "/.well-known/openid-configuration"
             document = self._read_json(discovery_url)
             metadata_issuer = document.get("issuer")
@@ -74,7 +87,15 @@ class OIDCClient:
                 if not isinstance(value, str) or len(value) > 2048:
                     raise JwksUnavailable("identity provider metadata is incomplete")
                 parsed = urlsplit(value)
-                if parsed.scheme not in {"https", "http"} or not parsed.netloc or parsed.username or parsed.password or parsed.fragment:
+                if (
+                    parsed.scheme not in {"https", "http"}
+                    or not parsed.netloc
+                    or parsed.username
+                    or parsed.password
+                    or parsed.query
+                    or parsed.fragment
+                    or self._origin(value) != issuer_origin
+                ):
                     raise JwksUnavailable("identity provider endpoint is invalid")
                 values[name] = value
             self._metadata_cache = values

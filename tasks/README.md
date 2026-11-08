@@ -546,3 +546,13 @@ PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 �
 - [x] Preserve exact-branch Vercel exclusion for `codex/sim-cp009-nav-focus-20261108`; no Preview/deployment work.
 - [x] Draft [PR #56](https://github.com/Simplkz/SIM/pull/56) stacked on draft [PR #55](https://github.com/Simplkz/SIM/pull/55). PR #49–#55 remain open/unmerged.
 - [x] No API, CP-007, schema, roles, permissions, OIDC, 1C, or real-data changes. Full G0 remains **NOT PASSED**.
+
+
+
+## CP-009 — проверка фокуса всех разделов на телефоне и планшете
+
+- [x] Добавлены синтетические Playwright-сценарии для клавиатурного выбора «Обзора», «Каталога» и «Поставщиков» на ширинах 390 и 768 px.
+- [x] Для каждого раздела проверены первый выбор и повторный выбор активного пункта, закрытие навигации, видимость выбранного заголовка и индикатор фокуса. Все шесть сочетаний прошли; нового дефекта не обнаружено, runtime-код не менялся.
+- [x] SHA проверки `a42dcf1156bd998aa452eecfc4856087c478e52f`: push Web run [42504541016 — PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016), PR Web run [42504808416 — PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416): TypeScript, 29/29 Playwright, production build.
+- [x] Для ветки `codex/sim-cp009-nav-all-sections-20261108` сохранено `git.deploymentEnabled: false`; Preview не запускался.
+- [x] Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) создан поверх draft PR #56. Full G0 остаётся **NOT PASSED**.

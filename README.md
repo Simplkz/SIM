@@ -512,3 +512,11 @@ Playwright checks cover phone (390px) and tablet (768px) selection after keyboar
 The exact branch `codex/sim-cp009-nav-focus-20261108` retains `git.deploymentEnabled: false` in `apps/web/vercel.json`. GitHub showed Actions checks and no Vercel check/status; the deployment inventory is unavailable through the GitHub connector.
 
 [Draft PR #56](https://github.com/Simplkz/SIM/pull/56) is stacked on [draft PR #55](https://github.com/Simplkz/SIM/pull/55). PR #49–#55 remain open and unmerged; PR #53 is ready for review. No Preview, staging, or production deployment; no OIDC, 1C, real data, API, CP-007, schema, roles, or permissions changes. Full G0 remains **NOT PASSED**.
+
+## CP-009 — all-section phone/tablet keyboard focus (2026-11-08)
+
+- Synthetic Playwright coverage checks keyboard selection and re-selection of the active section for Overview, Catalog, and Suppliers on phone (390px) and tablet (768px), including visible focus on the selected section heading.
+- The six viewport/section scenarios passed; no additional focus defect was found, so runtime behavior was not changed.
+- Code/test SHA `a42dcf1156bd998aa452eecfc4856087c478e52f`: push Web run [42504541016 PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016) and PR Web run [42504808416 PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416); both passed TypeScript, **29/29 Playwright tests**, and production build.
+- Branch `codex/sim-cp009-nav-all-sections-20261108` has `git.deploymentEnabled: false` in `apps/web/vercel.json`; GitHub Actions passed with that exclusion in effect. No Preview was started.
+- Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) is stacked on draft PR #56. No merge, API, CP-007, schema, roles, permissions, OIDC, 1C, or real-data changes. Full G0 remains **NOT PASSED**.

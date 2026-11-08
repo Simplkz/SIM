@@ -33,7 +33,7 @@ def _trusted_url(value: str, *, name: str, allow_loopback_http: bool) -> str:
         except ValueError:
             loopback = host.lower() == "localhost"
 
-    local_keycloak = host == "keycloak" and parsed.port == 8080
+    local_keycloak = host is not None and host.lower() == "keycloak" and parsed.port == 8080
     valid_scheme = parsed.scheme == "https" or (
         allow_loopback_http and parsed.scheme == "http" and (loopback or local_keycloak)
     )
@@ -124,12 +124,15 @@ class Settings:
         if client_id and legacy_audience and client_id != legacy_audience:
             raise ConfigurationError("OIDC_CLIENT_ID must match SIMA_OIDC_AUDIENCE")
         audience = client_id or legacy_audience
-        jwks_url = source.get("SIMA_OIDC_JWKS_URL", "").strip() or None
+        jwks_url = (source.get("OIDC_JWKS_URL", "").strip()
+                    or source.get("SIMA_OIDC_JWKS_URL", "").strip() or None)
         client_secret = source.get("OIDC_CLIENT_SECRET", "").strip() or None
         redirect_uri = source.get("OIDC_REDIRECT_URI", "").strip() or None
         post_logout_uri = source.get("OIDC_POST_LOGOUT_REDIRECT_URI", "").strip() or None
-        discovery_url = source.get("SIMA_OIDC_DISCOVERY_URL", "").strip() or None
-        token_endpoint = source.get("SIMA_OIDC_TOKEN_ENDPOINT", "").strip() or None
+        discovery_url = (source.get("OIDC_DISCOVERY_URL", "").strip()
+                         or source.get("SIMA_OIDC_DISCOVERY_URL", "").strip() or None)
+        token_endpoint = (source.get("OIDC_TOKEN_ENDPOINT", "").strip()
+                          or source.get("SIMA_OIDC_TOKEN_ENDPOINT", "").strip() or None)
         session_secret = (source.get("SESSION_SECRET", "").strip()
                           or source.get("SIMA_SESSION_SECRET", "").strip() or None)
         oidc_values = (issuer, audience, jwks_url)

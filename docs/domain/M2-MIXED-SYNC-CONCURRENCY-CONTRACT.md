@@ -153,6 +153,20 @@ The contract was first exercised against the pre-fix API in a test-only commit (
 
 The runtime fix at `98a22efdd6179aebff049c28c499c7a27392a62e` completes session transaction exit before registry access. API Actions run [42459992649](https://github.com/Simplkz/SIM/actions/runs/42459992649) passed all **218 tests** (21.030 s). The new regression test confirms generic HTTP 500 with no exception detail, zero engine access and an empty registry engine map for both dashboard and sync.
 
+## SessionStore failure-phase contract
+
+Before adding the phase-specific regression test, define the expected behavior using only current exception types and route mappings. The sync request uses a valid command, so its response tests the session boundary rather than input validation. For all failures below, `registry.engine_for` must not be called and the registry must contain no tenant engine; no records, checkpoint, last-success timestamp, or run diagnostics may change.
+
+| Failure point | Existing synthetic failure | Expected HTTP response | Engine/registry result |
+|---|---|---|---|
+| `tenant_transaction` entry, before yield | `SessionNotFound` | 401 `authentication_required` | No engine access or creation |
+| `tenant_transaction` entry, before yield | `TenantNotFound` | 404 `tenant_not_available` | No engine access or creation |
+| `tenant_transaction` entry, before yield | `psycopg.OperationalError` | Generic HTTP 500 `Internal Server Error`; exception text is hidden | No engine access or creation |
+| Context body, after yield while the route consumes `context.tenant_id` | `psycopg.OperationalError` | Generic HTTP 500 `Internal Server Error`; exception text is hidden | No engine access or creation |
+| Context exit, after successful yield/body | `psycopg.OperationalError` | Generic HTTP 500 `Internal Server Error`; exception text is hidden | No engine access or creation |
+
+Entry mappings are already exercised by session/auth-failure contract tests; context-exit behavior is covered by the prior transaction-exit regression. The new synthetic case targets the gap at body consumption: a fake yielded context raises the existing `psycopg.OperationalError` when its tenant ID is read. This is a deterministic failure injection, not a claim that production `TenantContext` does so. No new error class or response mapping is introduced.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

@@ -556,3 +556,29 @@ for (const viewport of responsiveA11yViewports.filter((item) => item.width <= 82
     await expectVisibleKeyboardFocus(menu);
   });
 }
+
+
+for (const viewport of [
+  { name: "phone", width: 390, height: 844 },
+  { name: "tablet", width: 768, height: 1024 },
+]) {
+  test(`keyboard section selection moves focus to content on ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockNoSession(page);
+    await page.goto("/workspace");
+
+    const menu = page.locator(".mobile-menu-toggle");
+    await focusByKeyboard(page, menu);
+    await page.keyboard.press("Enter");
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+
+    const catalog = page.getByRole("button", { name: "Каталог", exact: true });
+    await focusByKeyboard(page, catalog);
+    await page.keyboard.press("Enter");
+
+    const heading = page.getByRole("heading", { name: "Каталог товаров", level: 1 });
+    await expect(heading).toBeVisible();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(heading).toBeFocused();
+  });
+}

@@ -728,7 +728,7 @@ export function WorkspaceShell() {
           <div className={"prototype-banner " + (activeTenant ? "banner-connected" : "")}>
             <div className="prototype-banner-status" role="status" aria-live="polite" aria-busy={retryingSession}>
               <span className="banner-mark" aria-hidden="true">i</span>
-              <div className="prototype-banner-copy"><strong>{bannerTitle}</strong><p>{bannerText}</p></div>
+              <div className="prototype-banner-copy"><strong>{bannerTitle}</strong><p>{bannerText}{sessionState === "authenticated" && sessionUserId ? ` · ${t.userLabel}: ${sessionUserId.slice(0, 8)}` : ""}</p></div>
             </div>
             {(canRetrySession || retryingSession) && <button type="button" className="button button-secondary session-retry" onClick={retrySessionCheck} disabled={retryingSession} aria-label={retryingSession ? t.checkingSession : t.retrySession}>{retryingSession ? t.checkingSession : t.retrySession}</button>}
           </div>

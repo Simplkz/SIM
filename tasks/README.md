@@ -365,3 +365,14 @@ CP-007 read-only; no 1C or real data; Full G0 remains **NOT PASSED**.
 - [x] Документационный SHA `f94c5ae50fc7ea63c6c6983ac502e061c542baab`: API [run 42456293384: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293384), 215/215; Web [run 42456293378: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293378), TypeScript, Playwright 4/4 и production build. Повторные проверки итогового head после этой записи прикреплены к draft PR #38.
 
 Это только synthetic FastAPI/session boundary и in-memory registry, не доказательство DB/RLS или production auth. CP-007 остаётся read-only; реальные 1С/данные, схема, роли, permissions, main, merge и deployment не менялись. Full G0 остаётся **NOT PASSED**.
+
+## M2 — synthetic route gating and SessionStore absence
+
+- [x] Записан контракт до тестов: flag off → обе ручки отсутствуют (404) во всех окружениях; staging/production остаются закрыты даже при прямом некорректном Settings с flag on.
+- [x] Проверены dashboard и sync в development/test при включённом flag, но отсутствующем SessionStore: ожидается 503 `authentication_not_configured`.
+- [x] Подменён `registry.engine_for`; запросы с отсутствующим SessionStore не обращаются к engine, карта движков остаётся пустой; для запрещённых конфигураций registry не создаётся.
+- [x] Проверки Settings подтверждают запрет включения M2 flag и в staging, и в production.
+- [x] API code/test SHA `a82488864e9065757916c6e556606a3a5d592b12`: [run 42457047026: PASS](https://github.com/Simplkz/SIM/actions/runs/42457047026), **216/216 тестов**, lock/export, loopback Compose/PostgreSQL, Alembic cycle.
+- [x] Web workflow не запускался для API/config/test-only SHA; проверки итогового документационного SHA будут указаны в draft PR #39.
+
+Runtime-код не менялся, дефект не подтверждён. Synthetic configuration/API tests не подтверждают production auth или deployment settings. CP-007 read-only, Full G0 — **NOT PASSED**; нет 1С, реальных данных, ролей, схемы, permissions, main, merge или deployment.

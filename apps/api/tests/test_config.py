@@ -84,11 +84,13 @@ class SettingsTests(unittest.TestCase):
             "SIMA_ENV": "test",
             "SIMA_ENABLE_SYNTHETIC_M2": "true",
         }).synthetic_m2_enabled)
-        with self.assertRaisesRegex(ConfigurationError, "development/test"):
-            Settings.from_environment({
-                "SIMA_ENV": "production",
-                "SIMA_ENABLE_SYNTHETIC_M2": "true",
-            })
+        for environment in ("staging", "production"):
+            with self.subTest(environment=environment):
+                with self.assertRaisesRegex(ConfigurationError, "development/test"):
+                    Settings.from_environment({
+                        "SIMA_ENV": environment,
+                        "SIMA_ENABLE_SYNTHETIC_M2": "true",
+                    })
         with self.assertRaisesRegex(ConfigurationError, "true or false"):
             Settings.from_environment({"SIMA_ENABLE_SYNTHETIC_M2": "yes"})
 

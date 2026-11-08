@@ -394,3 +394,14 @@ No implementation change; no defect confirmed. Synthetic API/session and in-memo
 - [x] Documentation head `f94c5ae50fc7ea63c6c6983ac502e061c542baab`: API [run 42456293384: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293384), 215/215; Web [run 42456293378: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293378), TypeScript, Playwright 4/4, production build. Final-head rerun for this note-only update is linked in draft PR #38.
 
 Synthetic FastAPI/session and in-memory-registry coverage only; it is not DB/RLS or production-auth evidence. CP-007 remains read-only; no real 1C, user data, schema, role, permission, main, merge or deployment change. Full G0 remains **NOT PASSED**. PR #38 remains open/draft on PR #37.
+
+## M2 follow-up — synthetic route and SessionStore gates
+
+- [x] Record route-gating outcomes before tests: disabled feature flag → both routes absent/404 in all environments; forbidden staging/production environments remain absent even if Settings is constructed directly with the flag on.
+- [x] Verify enabled development/test routes without a SessionStore return 503 `authentication_not_configured` for dashboard and sync.
+- [x] Instrument `registry.engine_for`; assert it is never called for missing SessionStore and the engine map remains empty. Assert no registry is installed for disabled or forbidden configurations.
+- [x] Extend settings tests so enabling synthetic M2 is rejected in both staging and production.
+- [x] API code/test SHA `a82488864e9065757916c6e556606a3a5d592b12`: [run 42457047026: PASS](https://github.com/Simplkz/SIM/actions/runs/42457047026), **216/216 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle.
+- [x] Web workflow was not triggered on the API/config/test-only SHA; final documentation-head Actions will be linked from draft PR #39.
+
+No runtime defect confirmed and no runtime code changed. These synthetic configuration/API tests do not verify deployed configuration or production authentication. CP-007 remains read-only; no real 1C, real data, roles, schema, permissions, main, merge or deployment change. Full G0 remains **NOT PASSED**.

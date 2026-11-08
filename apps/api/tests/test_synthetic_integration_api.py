@@ -533,26 +533,90 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         self.assertEqual(_body(delta)["run"]["error_code"], "full_sync_required")
         self.assertEqual(_body(dashboard)["monitoring"]["record_versions"], 0)
 
-    def test_routes_are_absent_when_feature_flag_is_off(self) -> None:
-        app = create_app(Settings(environment="test", log_level="INFO", database_url=None))
-        response = asyncio.run(
-            _request(app, "/v1/synthetic/integration/dashboard")
+    def test_routes_are_absent_when_flag_is_off_in_every_environment(self) -> None:
+        endpoints = (
+            ("/v1/synthetic/integration/dashboard", "GET", b""),
+            ("/v1/synthetic/integration/sync", "POST", b'{"mode":"full"}'),
         )
-        self.assertEqual(_status(response), 404)
+        for environment in ("development", "test", "staging", "production"):
+            with self.subTest(environment=environment):
+                app = create_app(
+                    Settings(
+                        environment=environment,
+                        log_level="INFO",
+                        database_url=None,
+                        synthetic_m2_enabled=False,
+                    )
+                )
+                for path, method, body in endpoints:
+                    response = asyncio.run(
+                        _request(app, path, method=method, body=body)
+                    )
+                    self.assertEqual(_status(response), 404)
+                self.assertFalse(hasattr(app.state, "synthetic_integration_registry"))
 
-    def test_enabled_routes_fail_closed_without_session_store(self) -> None:
-        settings = Settings(
-            environment="test",
-            log_level="INFO",
-            database_url=None,
-            synthetic_m2_enabled=True,
+    def test_forbidden_environments_keep_routes_absent_even_if_settings_bypass_validation(self) -> None:
+        endpoints = (
+            ("/v1/synthetic/integration/dashboard", "GET", b""),
+            ("/v1/synthetic/integration/sync", "POST", b'{"mode":"full"}'),
         )
-        app = create_app(settings)
-        response = asyncio.run(
-            _request(app, "/v1/synthetic/integration/dashboard")
+        for environment in ("staging", "production"):
+            with self.subTest(environment=environment):
+                # Direct Settings construction intentionally bypasses
+                # from_environment validation to test the installer guard too.
+                app = create_app(
+                    Settings(
+                        environment=environment,
+                        log_level="INFO",
+                        database_url=None,
+                        synthetic_m2_enabled=True,
+                    )
+                )
+                for path, method, body in endpoints:
+                    response = asyncio.run(
+                        _request(app, path, method=method, body=body)
+                    )
+                    self.assertEqual(_status(response), 404)
+                self.assertFalse(hasattr(app.state, "synthetic_integration_registry"))
+
+    def test_enabled_routes_without_session_store_fail_before_engine_access(self) -> None:
+        endpoints = (
+            ("/v1/synthetic/integration/dashboard", "GET", b""),
+            ("/v1/synthetic/integration/sync", "POST", b'{"mode":"delta"}'),
         )
-        self.assertEqual(_status(response), 503)
-        self.assertEqual(_body(response), {"detail": "authentication_not_configured"})
+        for environment in ("development", "test"):
+            with self.subTest(environment=environment):
+                settings = Settings(
+                    environment=environment,
+                    log_level="INFO",
+                    database_url=None,
+                    synthetic_m2_enabled=True,
+                )
+                app = create_app(settings)
+                registry = app.state.synthetic_integration_registry
+                original_engine_for = registry.engine_for
+                engine_accesses: list[str] = []
+
+                def track_engine_access(tenant_id: str) -> Any:
+                    engine_accesses.append(tenant_id)
+                    return original_engine_for(tenant_id)
+
+                registry.engine_for = track_engine_access
+                try:
+                    for path, method, body in endpoints:
+                        response = asyncio.run(
+                            _request(app, path, method=method, body=body)
+                        )
+                        self.assertEqual(_status(response), 503)
+                        self.assertEqual(
+                            _body(response),
+                            {"detail": "authentication_not_configured"},
+                        )
+                finally:
+                    registry.engine_for = original_engine_for
+
+                self.assertEqual(engine_accesses, [])
+                self.assertEqual(registry._engines, {})
 
 
 if __name__ == "__main__":

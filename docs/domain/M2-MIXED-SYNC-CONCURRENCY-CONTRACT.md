@@ -111,6 +111,18 @@ Seed both registry engines before negative requests with distinct histories, the
 
 This is a synthetic FastAPI/session and in-memory registry contract only. It does not establish database/RLS isolation, a production identity provider, or real 1C authorization.
 
+## Feature and session-store route gating
+
+The synthetic endpoints are available only when the synthetic M2 feature flag is enabled in the allowed `development` or `test` environment.
+
+Expected fail-closed behavior:
+
+- With the feature flag disabled, both dashboard and sync are absent (HTTP 404) in every recognized environment. Route installation must not create the synthetic registry.
+- Enabling the flag in `staging` or `production` is rejected by validated settings. As a defense-in-depth contract, directly constructed settings for either forbidden environment must still leave both routes absent (HTTP 404) and must not create a registry.
+- In `development` or `test`, with the feature enabled but no `SessionStore`, both routes return HTTP 503 with `authentication_not_configured`. The opt-in route installation may allocate an empty in-memory registry, but the request must not call `registry.engine_for`, create an engine, or alter registry contents.
+
+Tests exercise both dashboard and sync; sync requests use a valid command so the check isolates route gating and session-store availability. These checks cover configuration and in-memory API assembly only, not deployment configuration or production authentication.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

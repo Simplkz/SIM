@@ -52,7 +52,7 @@ Use only synthetic accounts and test organizations. Hosted ZITADEL testing remai
 
 ## Verification status
 
-Automated tests use synthetic metadata, a fake OAuth server/client, and an in-memory session-store contract. They do not prove the owner's ZITADEL tenant, configured client, MFA policy, hosted availability, legal basis, or browser flow against ZITADEL Cloud. Check the branch's exact-SHA GitHub Actions before relying on CI results; see [implementation status](../implementation-status.md).
+Automated tests are authored against synthetic metadata, a fake OAuth client, and an in-memory session-store contract. They do not prove the owner's ZITADEL tenant, configured client, MFA policy, hosted availability, legal basis, or browser flow against ZITADEL Cloud. For implementation SHA `5d1a89b77e7235205be6acbdd104b37e00f82947`, API run [42522000218](https://github.com/Simplkz/SIM/actions/runs/42522000218) and Web run [42522000391](https://github.com/Simplkz/SIM/actions/runs/42522000391) both failed before job steps; the tests/typecheck/build were not executed. See [implementation status](../implementation-status.md).
 
 ## Owner work still required
 

@@ -8,7 +8,7 @@ Feature branch `codex/sim-zitadel-oidc-20261109` starts from clean CP-009 head `
 
 This does **not** mean a ZITADEL Cloud instance/application exists. No owner issuer/client ID/secret or test account was provided. No actual ZITADEL browser E2E, MFA enforcement, regional/legal approval, deployment or production edge logging was verified. ZITADEL Cloud Free's published regions are EU, US, Switzerland and Australia, not Kazakhstan; CP-002 review remains required before hosted real-identity use. Existing memberships/RLS remain authoritative; no schema, role, permission, CP-007 write, tenant policy, or 1C integration changed.
 
-CI has not yet been verified for the final branch head; results will be recorded only after exact-SHA GitHub Actions complete. Local tests were not run. Branch is not deployed; Full G0 remains **NOT PASSED**, M2 Runtime **BLOCKED**.
+On implementation SHA `5d1a89b77e7235205be6acbdd104b37e00f82947`, API Actions [42522000218](https://github.com/Simplkz/SIM/actions/runs/42522000218) and Web Actions [42522000391](https://github.com/Simplkz/SIM/actions/runs/42522000391) both concluded `failure` before job steps. The API connector returned empty step lists and no retrievable logs; therefore no test, typecheck, or production build ran and none is claimed as passed. The exact runner/account-level cause is not exposed by the connector. Local tests were not run. Branch is not deployed; Full G0 remains **NOT PASSED**, M2 Runtime **BLOCKED**.
 
 ## M1-2 — clean ERP contract core (implemented; GitHub CI passed)
 

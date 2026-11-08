@@ -552,3 +552,13 @@ Synthetic Playwright on 390px and 768px checks keyboard activation, drawer close
 The exact branch `codex/sim-cp009-nav-focus-20261108` has Vercel automatic deployments disabled; GitHub showed Actions checks but no Vercel check/status. Deployment inventory is unavailable through the GitHub connector.
 
 Draft [PR #56](https://github.com/Simplkz/SIM/pull/56) is stacked on draft [PR #55](https://github.com/Simplkz/SIM/pull/55). PR #49–#55 remain open/unmerged; PR #53 is ready for review. No deployment, API, CP-007, schema, roles, permissions, OIDC, 1C, or real-data change. Full G0 remains **NOT PASSED**.
+
+
+
+## CP-009 — all-section phone/tablet keyboard focus
+
+- [x] Extend synthetic Playwright coverage to Overview, Catalog, and Suppliers at phone (390px) and tablet (768px), checking initial selection and re-selection of the active item.
+- [x] Confirm focus lands on the selected visible section heading with the existing focus indicator. All six scenarios passed; no new runtime defect was found and no runtime code changed.
+- [x] Code/test SHA `a42dcf1156bd998aa452eecfc4856087c478e52f`: push run [42504541016 PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016) and PR run [42504808416 PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416); TypeScript, 29/29 Playwright, production build.
+- [x] Preserve exact-branch Vercel exclusion `codex/sim-cp009-nav-all-sections-20261108`; no Preview deployment.
+- [x] Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) stacks on draft PR #56. Full G0 remains **NOT PASSED**.

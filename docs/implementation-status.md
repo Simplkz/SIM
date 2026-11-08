@@ -490,3 +490,10 @@ Implementation head `752ac14b462b1c226373e5a1ed40b4f5ca46d347`: Web [run 4248805
 Observed in the PR #50 Preview: `/v1/auth/session` rendered a Next.js 404 while the workspace title incorrectly stated that no authorized session existed. The UI now reports a missing SIM API route for this specific session endpoint response, keeps organization selection disabled, and shows no tenant/business records. The 404 regression test uses synthetic HTML; the 401 unauthenticated and 503 not-configured states remain distinct.
 
 Code SHA `285d60e2a0bc8ceb64189d209c95191e5dd124f1`: Web [run 42489721668](https://github.com/Simplkz/SIM/actions/runs/42489721668) passed TypeScript, 7 Playwright tests (18.8 s), and production build. This is a UI state improvement only; Preview API connectivity, OIDC, DB/RLS, and tenant authorization were not verified. PR #51 remains draft on #50. Full G0 remains **NOT PASSED**.
+
+
+### Final correction — missing API route status — 2026-11-08
+
+The first browser follow-up found that the header/status chip still labelled the unavailable Preview as “session not found” even though the banner reported the missing API route. The final code maps the workspace label and status chip consistently; the 401 label is retained only for the unauthenticated state. The regression test checks that the stale label is absent and that no organization/business data is shown.
+
+Intermediate runs: [42490359242](https://github.com/Simplkz/SIM/actions/runs/42490359242) failed on an ambiguous test locator after the API title appeared in both header and banner; [42490579840](https://github.com/Simplkz/SIM/actions/runs/42490579840) caught the stale status-chip label. Both were addressed without API/runtime changes. Final code SHA `f47a5475a76c051874f7771974095c54e7c2b2e4` passed Web [run 42490818678](https://github.com/Simplkz/SIM/actions/runs/42490818678): TypeScript, 7 Playwright tests (16.2 s), production build. PR #51 remains draft; Full G0 remains **NOT PASSED**.

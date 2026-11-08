@@ -479,3 +479,13 @@ PR #50 открыт в draft поверх PR #49. Изменений API/runtime
 - [x] На SHA `285d60e2a0bc8ceb64189d209c95191e5dd124f1` Web run 42489721668: PASS — TypeScript, 7 Playwright tests (18.8 s), production build.
 
 API/runtime, OIDC, 1С, БД/RLS, CP-007, schema, roles и permissions не менялись. PR #51 — draft поверх PR #50; Full G0 — **NOT PASSED**.
+
+
+### Follow-up — all workspace status labels
+
+- [x] Confirm in Preview that the header/status chip, as well as the main banner, no longer describes an unavailable API route as an absent session.
+- [x] Keep “session not found” specific to the actual unauthenticated 401 state; use API status for missing/unavailable/configuration errors.
+- [x] Record intermediate failures: run 42490359242 caught an ambiguous locator; run 42490579840 caught the stale status-chip text. No API/runtime behavior changed.
+- [x] Final code SHA `f47a5475a76c051874f7771974095c54e7c2b2e4`: Web run 42490818678 passed TypeScript, 7 Playwright tests (16.2 s), production build.
+
+PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 — **NOT PASSED**.

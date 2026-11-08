@@ -6,7 +6,9 @@
       "codex/sim-cp009-localized-skip-link-20261108": false,
       "codex/sim-cp009-keyboard-nav-a11y-20261108": false,
       "codex/sim-cp009-nav-focus-20261108": false,
-      "codex/sim-cp009-nav-all-sections-20261108": false
+      "codex/sim-cp009-nav-all-sections-20261108": false,
+      "codex/sim-keycloak-oidc-20261108": false,
+      "codex/sim-zitadel-oidc-20261109": false
     }
   }
 }

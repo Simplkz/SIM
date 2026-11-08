@@ -426,8 +426,10 @@ API code/test SHA `46540c161797520210b4e26f595e2677b8fe4c90`: [run 42463671441: 
 
 Synthetic only; no 1C, real data, persistence or idempotency-key API. CP-007 remains read-only; PR #26–#44 remain open draft. Full G0 remains **NOT PASSED**.
 
-## M2 sync request idempotency — owner decision recorded (2026-11-08)
+## M2 sync request idempotency — owner decision and remaining contract proposals (2026-11-08)
 
-Владелец подтвердил требование request-level idempotency key **до клиентских автоматических повторов**, когда повтор должен вернуть исходный результат, а также scope **проверенный tenant + доверенный source instance + family операции + key**. Для будущего хранения утверждён минимальный baseline: scope, digest ключа, fingerprint команды, статус, ссылка/ID результата и timestamps; исходный payload не хранить. Точный TTL отложен до CP-002/CP-003.
+Владелец подтвердил: ключ требуется до клиентских автоматических повторов, если они должны вернуть исходный результат; scope — проверенный tenant + доверенный source instance + family операции + key; baseline хранения — scope, digest ключа, fingerprint, статус, ссылка/ID результата и timestamps, без исходного payload. Точный retention отложен до CP-002/CP-003.
 
-Это решение фиксирует только design baseline. Поведение конкурентных повторов, changed-content conflict, формат replay, retention и атомарное восстановление остаются открытыми. API, схема, persistence и runtime не менялись; CP-007 read-only, Full G0 **NOT PASSED**.
+Предложены для отдельного согласования: одинаковый ключ с изменённым fingerprint → content-free conflict без обращения к engine; параллельный одинаковый запрос → одно исполнение и ожидание/присоединение, с ограниченным in-progress ответом; завершённый повтор → прежний статус/result reference без нового запуска или диагностики. Коды и ответы не существуют в текущем API.
+
+Ни API, schema, persistence, ни runtime не менялись. TTL, конфликтный response mapping, ожидание конкурентного запроса, replay representation, атомарность и recovery остаются открытыми. CP-007 read-only; Full G0 **NOT PASSED**.

@@ -595,3 +595,7 @@ Full G0 остаётся **NOT PASSED**; M2 Runtime — **BLOCKED**. Не под
 ### Дополнение по документационному head 2c0dd6b490c8b6c8b71545aa1a1f9f4f749d831a
 
 GitHub повторно создал Web, Keycloak и API PR checks для этого SHA: [Web 42513070382](https://github.com/Simplkz/SIM/actions/runs/42513070382), [Keycloak 42513070238](https://github.com/Simplkz/SIM/actions/runs/42513070238), [API 42513070243](https://github.com/Simplkz/SIM/actions/runs/42513070243). Все завершились как failure до запуска job по причине account payments/spending limit; в каждом — ноль выполненных steps. Это инфраструктурная блокировка запуска, а не результат тестов. Последний подтверждённый исходный code head остаётся c706c42171eeb35d009bd948d465ba138293e981; для него ранее зафиксирован тот же billing blocker.
+
+### Последняя проверка exact head 7be3d11e6b3390f61cb428adb2e6d8409082ea41
+
+PR checks [Web 42513266287](https://github.com/Simplkz/SIM/actions/runs/42513266287), [Keycloak 42513266235](https://github.com/Simplkz/SIM/actions/runs/42513266235) и [API 42513266051](https://github.com/Simplkz/SIM/actions/runs/42513266051) завершились до выполнения job с сообщением GitHub о неуспешном недавнем платеже аккаунта или превышенном spending limit. Проверены аннотации всех трёх check runs; ни один test/build step не выполнялся. Это не кодовые тестовые ошибки и не pass. Изменения после исходного implementation SHA c706c42171eeb35d009bd948d465ba138293e981 — только документация.

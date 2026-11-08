@@ -425,3 +425,9 @@ Draft [PR #44](https://github.com/Simplkz/SIM/pull/44) defines caller uncertaint
 API code/test SHA `46540c161797520210b4e26f595e2677b8fe4c90`: [run 42463671441: PASS](https://github.com/Simplkz/SIM/actions/runs/42463671441), **224/224 tests** in 26.038 s; push run [42463666661: PASS](https://github.com/Simplkz/SIM/actions/runs/42463666661). No runtime defect found; no runtime code changed. Web was not triggered for the API/test/contract-only commit; final documentation-head Actions are recorded in draft PR #44.
 
 Synthetic only; no 1C, real data, persistence or idempotency-key API. CP-007 remains read-only; PR #26–#44 remain open draft. Full G0 remains **NOT PASSED**.
+
+## M2 sync request idempotency — proposal for owner
+
+The current synthetic sync API has no request idempotency key. Existing record/checkpoint protections do not mean exactly-once request execution: a repeated delta is a new operation at the current checkpoint and creates another diagnostic. The proposal recommends no key/persistence in synthetic M2, but a tenant-scoped key before customer-facing automatic retries if clients must replay the same outcome. See the [decision note](https://github.com/Simplkz/SIM/blob/codex/sim-idempotency-decision-20261108/docs/domain/M2-SYNC-IDEMPOTENCY-KEY-DECISION.md), including fingerprint, same-key conflict, concurrency, storage and CP-002/CP-003 retention questions.
+
+This is a proposal, not owner approval. No API, schema, persistence, roles, permissions or runtime changes; CP-007 remains read-only. Full G0 remains **NOT PASSED**.

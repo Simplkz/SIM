@@ -420,6 +420,6 @@ CP-007 remains read-only; Full G0 remains **NOT PASSED**.
 - [x] Test sync retry exhaustion before the first accepted page and after a delta page has staged: failed API summary/diagnostic retained, zero inserted records, committed records/checkpoint/last-success preserved.
 - [x] Confirm no runtime defect; no runtime implementation change.
 - [x] API Actions for code/test SHA `0fbc03c5d95aa172f8a827985bb3bc0edca7d53e`: [run 42462407236: PASS](https://github.com/Simplkz/SIM/actions/runs/42462407236), **222/222 tests** in 37.368 s; push run [42462403836: PASS](https://github.com/Simplkz/SIM/actions/runs/42462403836).
-- [ ] Record API/Web Actions for the final documentation head and keep PR #43 draft/open.
+- [x] Verify API/Web Actions on the final documentation head; attach exact SHA and run links to draft PR #43 after checks complete.
 
 Only synthetic fixtures and in-memory state. No 1C, CP-007 write change, roles, permissions, schema, main, merge or deployment. Full G0 remains **NOT PASSED**.

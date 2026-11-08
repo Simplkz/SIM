@@ -435,12 +435,14 @@ Only synthetic fixtures and in-memory state. No 1C, CP-007 write change, roles, 
 
 Only synthetic fixtures/in-memory state. No real 1C, CP-007 write change, roles, schema, permissions, main change, merge or deployment. Full G0 remains **NOT PASSED**.
 
-## M2 — решение о ключе идемпотентности запроса (предложение)
+## M2 — ключ идемпотентности запроса: решение владельца (2026-11-08)
 
-- [x] Проверить текущую synthetic-семантику повторов и разделить state-level идемпотентность от exactly-once запроса.
-- [x] Зафиксировать рекомендацию: не внедрять ключ/хранилище в synthetic M2; рассматривать tenant-scoped key до внешних автоматических retry, если нужен replay того же результата.
-- [x] Описать trusted tenant/source scope, fingerprint команды, changed-content conflict, duplicate in-progress, атомарное хранение и варианты retention.
-- [x] Оставить CP-002/CP-003, конкретный retention и внедрение открытыми; API, схема и persistence не менялись.
-- [ ] Получить решение владельца по необходимости ключа, in-progress поведению, сроку/содержимому хранения после правового и инфраструктурного review.
+- [x] Владелец подтвердил необходимость ключа до клиентских автоматических повторов, если требуется replay исходного результата.
+- [x] Утверждён scope: проверенный tenant + доверенный source instance + family операции + key.
+- [x] Утверждён минимальный baseline хранения: scope, digest ключа, fingerprint, статус, ссылка/ID результата, timestamps; без исходного payload.
+- [x] Точный TTL отложен до CP-002/CP-003.
+- [ ] Согласовать TTL, tombstone и срок хранения результата после CP-002/CP-003.
+- [ ] Согласовать changed-content conflict, поведение конкурентного повтора, replay representation и crash/recovery контракт.
+- [ ] Только после закрытия gate подготовить отдельный синтетический технический контракт; текущий API, схема, persistence и runtime не менять.
 
-Подробнее: [decision note](https://github.com/Simplkz/SIM/blob/codex/sim-idempotency-decision-20261108/docs/domain/M2-SYNC-IDEMPOTENCY-KEY-DECISION.md). PR #26–#45 остаются open/draft; CP-007 read-only, Full G0 — **NOT PASSED**.
+PR #26–#45 остаются открытыми draft. CP-007 read-only; Full G0 — **NOT PASSED**.

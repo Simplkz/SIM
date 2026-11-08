@@ -117,6 +117,25 @@ test("no session never fabricates organizations or catalog records", async ({ pa
   await expect(page.getByRole("link", { name: "Демонстрационный вход отсутствует" })).toBeVisible();
 });
 
+test("missing session API route is reported without pretending a session exists", async ({ page }) => {
+  await page.route(
+    (url: URL) => new URL(url).pathname === "/v1/auth/session",
+    (route: any) => route.fulfill({
+      status: 404,
+      contentType: "text/html",
+      body: "<!doctype html><title>404</title><h1>This page could not be found.</h1>",
+    }),
+  );
+  await page.goto("/workspace");
+
+  await expect(page.locator("#main-content").getByText("Подключение API", { exact: true })).toBeVisible();
+  await expect(page.getByText("Авторизованная сессия не найдена", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Маршрут SIM API недоступен в этом окружении/)).toBeVisible();
+  await expect(page.getByLabel("Организация")).toBeDisabled();
+  await expect(page.getByText("Synthetic Tenant Alpha")).toHaveCount(0);
+  await expect(page.getByText("Synthetic Alpha product")).toHaveCount(0);
+});
+
 test("tenant and legal-entity selections load scoped catalog, supplier offers, and clear stale data", async ({ page }) => {
   const observedTenantHeaders: string[] = [];
   const observedOfferContexts: string[] = [];

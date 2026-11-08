@@ -374,3 +374,12 @@ Verification note: API run [42417009481: PASS](https://github.com/Simplkz/SIM/ac
 - [x] API GitHub Actions для code/test SHA `e4cf08bb824f62f8053fbabc880aa7726f7b9f5e`: [run 42417783448 PASS](https://github.com/Simplkz/SIM/actions/runs/42417783448), **213/213 tests**, lock/export, loopback Compose/PostgreSQL, migration cycle.
 
 Review не подтвердил defect реализации, runtime-поведение не менялось. Web workflow не запускался для backend/test/docs-only diff. Сценарий проверяет синтетический in-memory API/session boundary и не заменяет тест RLS/БД. CP-007 read-only; no real 1C or data. PR #36 open/draft. Full G0 remains **NOT PASSED**.
+
+## M2 follow-up — session/tenant mismatch denial
+
+- [x] Зафиксировать контракт до теста: разные session tenant и requested tenant должны быть отклонены до registry/engine access.
+- [x] Проверить dashboard и sync с несовпадающей парой в обоих направлениях; ожидать `404 tenant_not_available`.
+- [x] Сравнить полные состояния обоих tenant до и после: records, checkpoint, last-success, run diagnostics.
+- [x] API [run 42454647170: PASS](https://github.com/Simplkz/SIM/actions/runs/42454647170), **214/214**, для code/test SHA `24ebe9c3c3a7e3f30d87c8d4bef74fe35b455c42`; lock/export, loopback Compose/PostgreSQL, migration cycle.
+
+No implementation change; no defect confirmed. Synthetic API/session and in-memory test only, not database/RLS evidence. CP-007 remains read-only; no real 1C/data, schema, roles, permissions, main or deployment changes. PR #37 remains draft. Full G0 remains **NOT PASSED**.

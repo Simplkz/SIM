@@ -411,3 +411,9 @@ Draft [PR #42](https://github.com/Simplkz/SIM/pull/42) is stacked on #41. The co
 At test SHA `cc5d2800cc3007137e2fc6830e3924613e597c96`, API Actions [42461106394: PASS](https://github.com/Simplkz/SIM/actions/runs/42461106394) completed **219/219 tests** in 27.185 s, including lock/export and loopback Compose/migration checks. The body failure produces generic HTTP 500 without exception text; both dashboard and valid full-sync avoid `registry.engine_for`, and the registry remains without engines. No runtime changes were required.
 
 Synthetic/in-memory only. No real 1C, customer data, CP-007 write access, schema, roles, permissions or deployment. PR #26–#42 remain open draft and unmerged; Full G0 remains **NOT PASSED**.
+
+## M2 post-session engine failure atomicity (2026-11-08)
+
+Draft [PR #43](https://github.com/Simplkz/SIM/pull/43), stacked on #42, records the expected behavior before tests and adds API-level synthetic checks for engine acquisition, dashboard reads, and sync failures before the first accepted page and after page staging. Existing IntegrationError/SimulatorTransientError handling returns generic HTTP 500 for uncaught acquisition/read failures and a content-safe failed sync summary for handled retries, retaining diagnostics without committing partial records/checkpoints. API code/test SHA `0fbc03c5d95aa172f8a827985bb3bc0edca7d53e`: [run 42462407236: PASS](https://github.com/Simplkz/SIM/actions/runs/42462407236), **222/222 tests** in 37.368 s; same-SHA push run [42462403836: PASS](https://github.com/Simplkz/SIM/actions/runs/42462403836). No runtime defect was found and no runtime code changed. Web was not triggered for the API/test/contract-only commit; final documentation-head Actions are reported in PR #43.
+
+No real 1C/data, CP-007 write access, roles, schema, permissions, main, merge or deployment. PR #26–#43 remain open draft; Full G0 remains **NOT PASSED**.

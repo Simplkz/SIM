@@ -411,3 +411,15 @@ CP-007 remains read-only. No roles, permissions, schema, migrations, external in
 - [ ] Keep PR #26–#42 open/draft and unmerged pending separate review/owner decision.
 
 CP-007 remains read-only; Full G0 remains **NOT PASSED**.
+
+## M2 — post-session engine failure atomicity (synthetic-only)
+
+- [x] Record the expected HTTP/state contract before adding tests: acquisition/read failures use existing generic 500 behavior; handled sync failures retain a safe diagnostic and preserve committed state.
+- [x] Test engine factory failure after a successfully exited session transaction: generic 500, no leaked detail, no engine cached.
+- [x] Test dashboard read failure after existing runs: no fabricated run, prior diagnostics/records/checkpoint/last-success remain unchanged.
+- [x] Test sync retry exhaustion before the first accepted page and after a delta page has staged: failed API summary/diagnostic retained, zero inserted records, committed records/checkpoint/last-success preserved.
+- [x] Confirm no runtime defect; no runtime implementation change.
+- [x] API Actions for code/test SHA `0fbc03c5d95aa172f8a827985bb3bc0edca7d53e`: [run 42462407236: PASS](https://github.com/Simplkz/SIM/actions/runs/42462407236), **222/222 tests** in 37.368 s; push run [42462403836: PASS](https://github.com/Simplkz/SIM/actions/runs/42462403836).
+- [x] Verify API/Web Actions on the final documentation head; attach exact SHA and run links to draft PR #43 after checks complete.
+
+Only synthetic fixtures and in-memory state. No 1C, CP-007 write change, roles, permissions, schema, main, merge or deployment. Full G0 remains **NOT PASSED**.

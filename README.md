@@ -476,4 +476,4 @@ To prevent this feature branch from creating Vercel deployments while keeping Gi
 
 Implementation SHA `77b6fb651b4b987e9960e773d3de2c8c8d347bab`: Web Actions [run 42494579641 — PASS](https://github.com/Simplkz/SIM/actions/runs/42494579641), TypeScript, **14/14 Playwright tests** (35.4 s), production build. This was a CI build, not a deployment.
 
-No OIDC, 1C, real data, API, CP-007, schema, roles or permissions changed. PR #49–#52 remain open/draft; no PR #53 was created. Full G0 remains **NOT PASSED**.
+No OIDC, 1C, real data, API, CP-007, schema, roles or permissions changed. Draft [PR #53](https://github.com/Simplkz/SIM/pull/53) is stacked on PR #52; PR #49–#52 remain open/draft. No merge or deployment occurred. Full G0 remains **NOT PASSED**.

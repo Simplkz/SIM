@@ -5,7 +5,7 @@ import Link from "next/link";
 
 type Locale = "ru" | "kk";
 type Section = "overview" | "catalog" | "suppliers";
-type SessionState = "loading" | "authenticated" | "unauthenticated" | "notConfigured" | "unavailable";
+type SessionState = "loading" | "authenticated" | "unauthenticated" | "notConfigured" | "unavailable" | "apiRouteMissing";
 type LoadState = "idle" | "loading" | "ready" | "error";
 type ErrorCode = "notConfigured" | "unavailable" | "authenticationRequired" | "tenantUnavailable" | "permissionDenied" | "requestFailed";
 
@@ -108,6 +108,8 @@ const dictionary = {
     workspace: "Рабочее пространство", orgLabel: "Организация", chooseOrg: "Выберите организацию",
     overview: "Обзор", catalog: "Каталог", suppliers: "Поставщики", demo: "ТОЛЬКО ПРОСМОТР",
     noAuth: "Авторизованная сессия не найдена",
+    apiStatusTitle: "Подключение API",
+    apiRouteMissing: "Маршрут SIM API недоступен в этом окружении. Рабочие данные не загружены.",
     noSession: "Вход через OIDC пока не подключён. SIM не показывает рабочие данные без серверной сессии.",
     apiNotConfigured: "Серверная авторизация или API пока не настроены. Рабочие данные не загружены.",
     apiUnavailable: "Не удалось связаться с SIM API. Проверьте серверное подключение; данные не показаны.",
@@ -159,6 +161,8 @@ const dictionary = {
     workspace: "Жұмыс кеңістігі", orgLabel: "Ұйым", chooseOrg: "Ұйымды таңдаңыз",
     overview: "Шолу", catalog: "Каталог", suppliers: "Жеткізушілер", demo: "ТЕК ОҚУ",
     noAuth: "Авторизацияланған сеанс табылмады",
+    apiStatusTitle: "API қосылымы",
+    apiRouteMissing: "Бұл ортада SIM API бағыты қолжетімсіз. Жұмыс деректері жүктелмеді.",
     noSession: "OIDC арқылы кіру әлі қосылмаған. Серверлік сеанссыз SIM жұмыс деректерін көрсетпейді.",
     apiNotConfigured: "Серверлік авторизация немесе API әлі бапталмаған. Жұмыс деректері жүктелмеді.",
     apiUnavailable: "SIM API-мен байланысу мүмкін болмады. Сервер байланысын тексеріңіз; деректер көрсетілмеді.",
@@ -282,6 +286,9 @@ export function WorkspaceShell() {
       if (error instanceof ApiRequestError && error.status === 401) {
         setTenants([]);
         setSessionState("unauthenticated");
+      } else if (error instanceof ApiRequestError && error.status === 404) {
+        setTenants([]);
+        setSessionState("apiRouteMissing");
       } else if (error instanceof ApiRequestError && error.status === 503) {
         setTenants([]);
         setSessionState("notConfigured");
@@ -573,10 +580,12 @@ export function WorkspaceShell() {
   const bannerText = sessionState === "loading" ? t.sessionLoading
     : sessionState === "authenticated" ? (tenantState === "loading" ? t.tenantLoading : t.authenticated)
     : sessionState === "notConfigured" ? t.apiNotConfigured
+    : sessionState === "apiRouteMissing" ? t.apiRouteMissing
     : sessionState === "unavailable" ? t.apiUnavailable : t.noSession;
   const bannerTitle = sessionState === "authenticated"
     ? (tenantState === "loading" ? t.tenantLoading : t.authenticated)
-    : t.noAuth;
+    : sessionState === "unauthenticated" ? t.noAuth
+    : sessionState === "loading" ? t.sessionLoading : t.apiStatusTitle;
 
   function renderLoadError(code: ErrorCode | null, retry: () => void) {
     if (!code) return null;

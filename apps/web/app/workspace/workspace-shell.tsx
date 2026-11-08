@@ -151,7 +151,7 @@ const dictionary = {
     showMore: "Показать ещё", archivedLabel: "Архив", activeLabel: "Активен",
     noTenants: "У этой сессии нет доступных организаций.", notSelected: "Не выбрано",
     loadedSet: "Записи в текущей выдаче (лимит API — 100)", scopedEntities: "Доступные юридические лица",
-    menuOpen: "Открыть навигацию", menuClose: "Закрыть навигацию", scrimClose: "Закрыть боковое меню",
+    menuOpen: "Открыть навигацию", menuClose: "Закрыть навигацию", scrimClose: "Закрыть боковое меню", skipContent: "Перейти к основному содержимому",
     sectionLabel: "Разделы", systemStatus: "Read-only API", localeChanged: "Язык интерфейса изменён.",
     tenantChanged: "Контекст организации очищен. Проверяем выбранную организацию на сервере.",
     footer: "CP-009 / CP-011 · чтение через tenant-scoped API",
@@ -205,7 +205,7 @@ const dictionary = {
     showMore: "Тағы көрсету", archivedLabel: "Мұрағатта", activeLabel: "Белсенді",
     noTenants: "Бұл сеанс үшін қолжетімді ұйым жоқ.", notSelected: "Таңдалмаған",
     loadedSet: "Ағымдағы тізімдегі жазбалар (API шегі — 100)", scopedEntities: "Қолжетімді заңды тұлғалар",
-    menuOpen: "Навигацияны ашу", menuClose: "Навигацияны жабу", scrimClose: "Бүйірлік мәзірді жабу",
+    menuOpen: "Навигацияны ашу", menuClose: "Навигацияны жабу", scrimClose: "Бүйірлік мәзірді жабу", skipContent: "Негізгі мазмұнға өту",
     sectionLabel: "Бөлімдер", systemStatus: "Тек оқу API", localeChanged: "Интерфейс тілі өзгертілді.",
     tenantChanged: "Ұйым контексті тазартылды. Таңдалған ұйым серверде тексерілуде.",
     footer: "CP-009 / CP-011 · tenant-scoped API арқылы оқу",
@@ -649,7 +649,7 @@ export function WorkspaceShell() {
 
   return (
     <div className="workspace-frame">
-      <a className="skip-link" href="#main-content">Перейти к основному содержимому</a>
+      <a className="skip-link" href="#main-content">{t.skipContent}</a>
       <button className="mobile-menu-toggle" type="button" aria-label={menuOpen ? t.menuClose : t.menuOpen} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen((open) => !open)}>
         <Icon name="menu" />
       </button>

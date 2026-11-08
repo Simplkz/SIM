@@ -27,6 +27,17 @@ After saving the Production branch sentinel and disabling automatic Production-d
 - Preview URL: https://project-a974o-d5d7zux4x-simplkz.vercel.app/
 - GitHub Web workflow for this commit: run [42470112497 — success](https://github.com/Simplkz/SIM/actions/runs/42470112497).
 
+## Visual acceptance
+
+Checked in the Vercel-authenticated browser on 2026-11-08:
+
+- The current deployment `3oPHEDJy9Z8nMjt38BR6HwwxRMED` was Preview / Ready for commit `e6319dcbdf5e40d96951c959817a902a1b8c99fb`.
+- The root page rendered the SIM brand and Russian CP-009 shell. The SSO button is disabled and states that OIDC/browser sign-in is not configured; the page explicitly labels workspace access as interface-only.
+- `/workspace` rendered the navigation for Overview, Catalog and Suppliers. It showed “Авторизованная сессия не найдена”; the organization selector was disabled, with no demo login.
+- Catalog and Suppliers navigation changed the visible page and showed read-only states. No business records were displayed. Catalog showed “Не удалось связаться с SIM API”; therefore API connectivity is **not verified**.
+- The current browser could open the deployment while signed in to Vercel. Settings show Vercel Authentication / Standard Protection with “Require Log In” enabled. Anonymous access was not tested.
+- This was visual inspection at the available browser viewport only. It does not establish mobile/responsive or full keyboard acceptance.
+
 The Preview requires Vercel Authentication. A docs-only update creates a new commit and therefore a new Preview deployment; verify environment, status, and commit for the current branch head before sharing a replacement URL.
 
 ## Scope

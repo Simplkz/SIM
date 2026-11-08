@@ -562,3 +562,40 @@ Draft [PR #56](https://github.com/Simplkz/SIM/pull/56) is stacked on draft [PR #
 - [x] Code/test SHA `a42dcf1156bd998aa452eecfc4856087c478e52f`: push run [42504541016 PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016) and PR run [42504808416 PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416); TypeScript, 29/29 Playwright, production build.
 - [x] Preserve exact-branch Vercel exclusion `codex/sim-cp009-nav-all-sections-20261108`; no Preview deployment.
 - [x] Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) stacks on draft PR #56. Full G0 remains **NOT PASSED**.
+
+
+## CP-006 follow-up — Keycloak browser OIDC (synthetic-only)
+
+Текущая feature-ветка codex/sim-keycloak-oidc-20261108 добавляет браузерный Authorization Code Flow с PKCE S256 поверх существующих FastAPI session, issuer+sub identity mapping и tenant/membership/RLS границ. Вход направляет пользователя в Keycloak, callback обменивает code только сервером, проверяет подписанный ID token и создаёт opaque HttpOnly cookie. К существующей схеме и старым challenge/session routes сохраняется совместимость.
+
+- Keycloak закреплён на 26.8.2, realm sim-dev и client sim-web; local Compose профиль и отдельная Keycloak PostgreSQL база публикуются только на loopback.
+- Синтетический fixture создаёт одну тестовую identity, tenant, legal entity и membership; login не создаёт membership и не выдаёт permissions. Доступные tenant возвращает только API по существующему серверному session/RLS пути.
+- PKCE verifier/state cookies короткоживущие, HttpOnly; приложение не использует localStorage для токенов. Logout отзывает SIM server session и выполняет RP-Initiated Logout с фиксированным callback.
+- Unit/contract и API database tests покрывают issuer/audience/azp/expiry/nonce, PKCE, replay state, одноразовое состояние, безопасные cookies, logout/revoke и content-free logs. Отдельный GitHub Actions workflow запускает настоящий локальный Keycloak container с синтетической БД/identity и browser E2E; результаты будут записаны только по фактическому итоговому SHA.
+- На этом этапе неизвестно, когда будут закрыты CP-002/CP-003; durable auth audit retention, Keycloak back-channel logout и refresh-token flow остаются открытыми. SSO login сам по себе не подтверждает юридическую или инфраструктурную готовность.
+
+Full G0 остаётся **NOT PASSED**; M2 Runtime — **BLOCKED**. Не подключаются реальные данные/1С и не выполняются Preview, staging или production deployment.
+
+## CP-006 — Keycloak OIDC: результат и блокеры (2026-11-09)
+
+**Состояние:** код и synthetic CI harness добавлены в draft PR #58; работающий browser login пока **не подтверждён**.
+
+- Ветка: `codex/sim-keycloak-oidc-20261108`; база: `codex/sim-cp009-nav-all-sections-20261108`; исходный implementation head: `c706c42171eeb35d009bd948d465ba138293e981`.
+- Локальная конфигурация предназначена только для synthetic Keycloak `sim-dev`, client `sim-web`; loopback Compose использует отдельную Keycloak Postgres. Секреты не коммитились.
+- Сохранены прежние issuer+sub identity, server session, tenant membership и RLS; login сам не создаёт пользователя/member/tenant и не выдаёт SIM permissions.
+- API на SHA `543ec4959887d2b8d27cc7a95008428561be3368`: [run 42511627748 PASS](https://github.com/Simplkz/SIM/actions/runs/42511627748), 237/237 тестов и lock/export/loopback migration checks.
+- Web на том же SHA: [run 42511627655 PASS](https://github.com/Simplkz/SIM/actions/runs/42511627655), TypeScript, 30/30 Playwright, production build.
+- Keycloak E2E на SHA `2ff99a92e6ab2784139451c3edfbeb32ef5e5b27`: [run 42511630626 FAIL](https://github.com/Simplkz/SIM/actions/runs/42511630626). Keycloak, отдельная БД и API стартовали; login не дошёл до callback SIM, Playwright истёк при ожидании ответа `/v1/auth/callback`; очистка изолированных CI volumes прошла. На `c706c42171eeb35d009bd948d465ba138293e981` добавлен safe diagnostic output для следующего запуска, но этот запуск заблокирован.
+- Точные PR проверки на исходном head `c706c42171eeb35d009bd948d465ba138293e981`: Web [42512210568](https://github.com/Simplkz/SIM/actions/runs/42512210568), Keycloak [42512210600](https://github.com/Simplkz/SIM/actions/runs/42512210600), API [42512210616](https://github.com/Simplkz/SIM/actions/runs/42512210616) не стартовали из-за GitHub billing/spending-limit сообщения. Они не являются результатами выполнения тестов.
+- Самая свежая полностью прошедшая пара API/Web относится к предыдущему SHA `543ec4959887d2b8d27cc7a95008428561be3368`; её нельзя переносить на текущий head как подтверждение.
+- Exact-branch Vercel exclusion сохранено; deployment не запускался.
+
+**Дальше:** восстановить возможность запускать GitHub Actions, выполнить три workflow на новом точном head и расследовать очищенную диагностику Keycloak login/callback. До успешного browser E2E не заявлять интеграцию как работающий вход. CP-002/CP-003, эксплуатационная retention-политика и back-channel logout остаются открытыми. CP-007 остаётся read-only; Full G0 = **NOT PASSED**; M2 Runtime = **BLOCKED**.
+
+### Дополнение по документационному head 2c0dd6b490c8b6c8b71545aa1a1f9f4f749d831a
+
+GitHub повторно создал Web, Keycloak и API PR checks для этого SHA: [Web 42513070382](https://github.com/Simplkz/SIM/actions/runs/42513070382), [Keycloak 42513070238](https://github.com/Simplkz/SIM/actions/runs/42513070238), [API 42513070243](https://github.com/Simplkz/SIM/actions/runs/42513070243). Все завершились как failure до запуска job по причине account payments/spending limit; в каждом — ноль выполненных steps. Это инфраструктурная блокировка запуска, а не результат тестов. Последний подтверждённый исходный code head остаётся c706c42171eeb35d009bd948d465ba138293e981; для него ранее зафиксирован тот же billing blocker.
+
+### Последняя проверка exact head 7be3d11e6b3390f61cb428adb2e6d8409082ea41
+
+PR checks [Web 42513266287](https://github.com/Simplkz/SIM/actions/runs/42513266287), [Keycloak 42513266235](https://github.com/Simplkz/SIM/actions/runs/42513266235) и [API 42513266051](https://github.com/Simplkz/SIM/actions/runs/42513266051) завершились до выполнения job с сообщением GitHub о неуспешном недавнем платеже аккаунта или превышенном spending limit. Проверены аннотации всех трёх check runs; ни один test/build step не выполнялся. Это не кодовые тестовые ошибки и не pass. Изменения после исходного implementation SHA c706c42171eeb35d009bd948d465ba138293e981 — только документация.

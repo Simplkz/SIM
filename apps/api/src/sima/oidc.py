@@ -131,6 +131,16 @@ class OIDCVerifier:
                 options={"require": ["iss", "sub", "aud", "iat", "exp", "nonce"]},
                 leeway=30,
             )
+            audience = claims.get("aud")
+            authorized_party = claims.get("azp")
+            if (
+                isinstance(audience, list)
+                and len(audience) > 1
+                and authorized_party != self._audience
+            ):
+                raise InvalidIdentityToken("invalid authorized party")
+            if authorized_party is not None and authorized_party != self._audience:
+                raise InvalidIdentityToken("invalid authorized party")
             subject = claims.get("sub")
             if not isinstance(subject, str) or not subject.strip() or len(subject) > 512:
                 raise InvalidIdentityToken("invalid subject")

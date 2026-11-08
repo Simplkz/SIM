@@ -7,6 +7,7 @@ from sima.config import Settings
 from sima.database_probe import database_tcp_reachable
 from sima.middleware import SecurityHeadersMiddleware
 from sima.oidc import OIDCVerifier
+from sima.oidc_client import OIDCClient
 from sima.sessions import SessionStore
 from sima.supplier_api import install_supplier_routes
 from sima.synthetic_integration_api import install_synthetic_integration_routes
@@ -17,6 +18,7 @@ def create_app(
     *,
     oidc_verifier: OIDCVerifier | None = None,
     session_store: SessionStore | None = None,
+    oidc_client: OIDCClient | None = None,
 ) -> FastAPI:
     active_settings = settings or Settings.from_environment()
     app = FastAPI(
@@ -37,19 +39,20 @@ def create_app(
     sessions = session_store or (
         SessionStore(active_settings) if active_settings.database_url is not None else None
     )
-    install_auth_routes(app, active_settings, verifier, sessions)
+    client = oidc_client
+    if client is None and active_settings.oidc_client_id:
+        client = OIDCClient(active_settings)
+    install_auth_routes(app, active_settings, verifier, sessions, client)
     install_catalog_routes(app, active_settings, sessions)
     install_supplier_routes(app, active_settings, sessions)
     install_synthetic_integration_routes(app, active_settings, sessions)
 
     @app.get("/health/live", include_in_schema=False)
     async def liveness() -> dict[str, str]:
-        """Process liveness only; this does not assert database or tenant readiness."""
         return {"status": "ok"}
 
     @app.get("/health/ready", include_in_schema=False)
     async def readiness() -> JSONResponse:
-        """Check database endpoint reachability without exposing connection details."""
         database_url = active_settings.database_url
         if database_url is None:
             return JSONResponse(

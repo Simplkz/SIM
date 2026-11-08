@@ -191,6 +191,27 @@ After either handled sync failure, dashboard read must retain the failed run dia
 
 API Actions on code/test SHA `0fbc03c5d95aa172f8a827985bb3bc0edca7d53e`: [run 42462407236: PASS](https://github.com/Simplkz/SIM/actions/runs/42462407236), **222/222 Python tests** in 37.368 s. The push-triggered run for the same SHA [42462403836](https://github.com/Simplkz/SIM/actions/runs/42462403836) also passed. The suite verifies engine-factory failure after successful session exit (generic 500, no engine cached), dashboard-read failure (existing sync diagnostics and state preserved), sync retry exhaustion before the first accepted page, and failure after one delta page was staged. Both handled sync failures return a safe failed summary, retain one diagnostic, insert zero records, and preserve committed records/checkpoint/last-success. No runtime defect was found, so runtime code was unchanged. Web workflow was not triggered for this API/test/contract-only commit; final documentation-head checks are recorded in PR #43.
 
+
+## Post-commit response delivery failure and client retry contract
+
+Scope: after the synthetic sync engine commits records/checkpoint and appends its successful run diagnostic, the HTTP response body fails during ASGI delivery. The sync route currently accepts only a mode command and has no client idempotency key. A transport failure cannot tell the server whether the client received the response; do not claim exactly-once request semantics.
+
+The expected results below were fixed before tests were added:
+
+| Case | Expected engine state | Expected run diagnostics | Retry behavior |
+|---|---|---|---|
+| Full sync commits, response body delivery fails | The committed snapshot records and checkpoint remain committed; delivery failure does not roll them back | One successful run for the first accepted engine operation; no synthetic failed-run entry is added for transport delivery | Repeating full is a new operation. Replaying the same synthetic snapshot is record-idempotent under the existing contract, preserves the already advanced delta cursor, and adds its own successful run diagnostic with a new local run ID |
+| Delta sync commits cursor 001 → 002 and one record, response body delivery fails | The inserted delta revision and cursor 002 remain committed | The original successful delta run remains in history; no transport-failure sync diagnostic is fabricated | Repeating delta is a new operation from the committed cursor 002, not a replay of the old request. The current fixture's terminal cursor page is empty, so retry adds zero records, leaves the cursor at 002, and records a separate successful run with a new local ID |
+
+For both modes, tests inject a send failure only after the route has returned and a successful response start has been emitted; the final response body is not delivered by the synthetic ASGI harness. The first request therefore has an unknown outcome from the caller's point of view while engine state and its success diagnostic are authoritative. Compare exact records, snapshot/cursor identities, last-success, run order and run IDs before and after the retry.
+
+This is not exactly-once delivery and does not add request deduplication. A future idempotency key would require a separately approved contract for tenant scope, key/content binding, persistence and retention; this synthetic stage does not add any of those. No arbitrary failure after engine commit, 1C behavior, persistence, API contract change, or client-side retry policy is inferred.
+
+
+### Observed synthetic API result
+
+At code/test SHA `46540c161797520210b4e26f595e2677b8fe4c90`, API Actions [run 42463671441: PASS](https://github.com/Simplkz/SIM/actions/runs/42463671441) passed **224/224 tests** in 26.038 s; the push-triggered run [42463666661](https://github.com/Simplkz/SIM/actions/runs/42463666661) also passed. Two API tests inject a `ConnectionError` in the ASGI send callable after the route returns HTTP 200 but before a response body is accepted. The engine's successful run diagnostic and committed state remain visible after the simulated response loss. Retrying full for the same fixture leaves all six records and advanced delta cursor 002 unchanged, then appends a new success run. Retrying delta begins at cursor 002, inserts zero records on the fixture's empty terminal page, keeps cursor 002, and appends a separate success run. No runtime change was needed. Web was not triggered for this API/test/contract-only commit; final documentation-head runs are linked from draft PR #44.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

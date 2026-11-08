@@ -47,6 +47,7 @@ async def _request(
     cookie: str | None = "sima_session=synthetic-session-a",
     body: bytes = b"",
     capture_server_error: bool = False,
+    fail_response_body: bool = False,
 ) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = []
     sent_request = False
@@ -63,6 +64,8 @@ async def _request(
         return {"type": "http.disconnect"}
 
     async def send(message: dict[str, Any]) -> None:
+        if fail_response_body and message["type"] == "http.response.body":
+            raise ConnectionError("synthetic response body delivery failed")
         messages.append(message)
 
     request_path, _, query = path.partition("?")
@@ -1064,6 +1067,167 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
 
                 self.assertEqual(engine_accesses, [])
                 self.assertEqual(registry._engines, {})
+
+    def test_full_retry_after_response_loss_preserves_committed_delta_cursor_and_records(self) -> None:
+        app = create_app(
+            Settings(
+                environment="test",
+                log_level="INFO",
+                database_url=None,
+                synthetic_m2_enabled=True,
+            ),
+            session_store=_Sessions(),
+        )
+        registry = app.state.synthetic_integration_registry
+
+        def sync(mode: str, *, lose_response: bool = False) -> list[dict[str, Any]]:
+            return asyncio.run(
+                _request(
+                    app,
+                    "/v1/synthetic/integration/sync",
+                    method="POST",
+                    body=json.dumps({"mode": mode}).encode("utf-8"),
+                    capture_server_error=lose_response,
+                    fail_response_body=lose_response,
+                )
+            )
+
+        self.assertEqual(_status(sync("full")), 200)
+        self.assertEqual(_body(sync("delta"))["run"]["status"], "success")
+        engine = registry.engine_for(TENANT_A)
+        before = engine.dashboard()
+        checkpoint_before = engine.checkpoint
+        self.assertEqual(checkpoint_before.full_snapshot_id, "synthetic-snapshot-001")
+        self.assertEqual(checkpoint_before.delta_cursor, "synthetic-delta-cursor-002")
+        self.assertEqual(before["monitoring"]["record_versions"], 6)
+
+        lost = sync("full", lose_response=True)
+        self.assertEqual(_status(lost), 200)
+        self.assertFalse(any(item["type"] == "http.response.body" for item in lost))
+        self.assertEqual(
+            [item["class"] for item in lost if item["type"] == "test.server_error"],
+            ["ConnectionError"],
+        )
+        after_lost = engine.dashboard()
+        self.assertEqual(after_lost["records"], before["records"])
+        self.assertEqual(engine.checkpoint.full_snapshot_id, checkpoint_before.full_snapshot_id)
+        self.assertEqual(engine.checkpoint.delta_cursor, checkpoint_before.delta_cursor)
+        history_after_lost = after_lost["monitoring"]["runs"]
+        self.assertEqual([run["status"] for run in history_after_lost], ["success", "success", "success"])
+        self.assertEqual([run["mode"] for run in history_after_lost], ["full", "delta", "full"])
+        self.assertEqual(history_after_lost[-1]["inserted_records"], 0)
+        self.assertFalse(history_after_lost[-1]["checkpoint_advanced"])
+        self.assertEqual(
+            history_after_lost[-1]["last_success_at"],
+            after_lost["monitoring"]["last_success_at"],
+        )
+        self.assertEqual(len({run["run_id"] for run in history_after_lost}), 3)
+
+        retry = sync("full")
+        self.assertEqual(_status(retry), 200)
+        retry_run = _body(retry)["run"]
+        self.assertEqual((retry_run["status"], retry_run["inserted_records"]), ("success", 0))
+        self.assertFalse(retry_run["checkpoint_advanced"])
+        after_retry = engine.dashboard()
+        self.assertEqual(after_retry["records"], before["records"])
+        self.assertEqual(engine.checkpoint.full_snapshot_id, checkpoint_before.full_snapshot_id)
+        self.assertEqual(engine.checkpoint.delta_cursor, checkpoint_before.delta_cursor)
+        history = after_retry["monitoring"]["runs"]
+        self.assertEqual([run["status"] for run in history], ["success"] * 4)
+        self.assertEqual(len({run["run_id"] for run in history}), 4)
+        self.assertEqual([run["mode"] for run in history], ["full", "delta", "full", "full"])
+        self.assertEqual(history[-1]["run_id"], retry_run["run_id"])
+        self.assertEqual(history[-1]["inserted_records"], 0)
+        self.assertFalse(history[-1]["checkpoint_advanced"])
+        self.assertEqual(history[-1]["last_success_at"], after_retry["monitoring"]["last_success_at"])
+
+    def test_delta_retry_after_response_loss_resumes_at_committed_cursor_without_duplicate_record(self) -> None:
+        app = create_app(
+            Settings(
+                environment="test",
+                log_level="INFO",
+                database_url=None,
+                synthetic_m2_enabled=True,
+            ),
+            session_store=_Sessions(),
+        )
+        registry = app.state.synthetic_integration_registry
+        baseline = asyncio.run(
+            _request(
+                app,
+                "/v1/synthetic/integration/sync",
+                method="POST",
+                body=b'{"mode":"full"}',
+            )
+        )
+        self.assertEqual(_status(baseline), 200)
+        engine = registry.engine_for(TENANT_A)
+        before_delta = engine.dashboard()
+        checkpoint_before = engine.checkpoint
+        self.assertEqual(checkpoint_before.delta_cursor, "synthetic-delta-cursor-001")
+
+        lost = asyncio.run(
+            _request(
+                app,
+                "/v1/synthetic/integration/sync",
+                method="POST",
+                body=b'{"mode":"delta"}',
+                capture_server_error=True,
+                fail_response_body=True,
+            )
+        )
+        self.assertEqual(_status(lost), 200)
+        self.assertFalse(any(item["type"] == "http.response.body" for item in lost))
+        self.assertEqual(
+            [item["class"] for item in lost if item["type"] == "test.server_error"],
+            ["ConnectionError"],
+        )
+        after_lost = engine.dashboard()
+        self.assertEqual(after_lost["monitoring"]["record_versions"], 6)
+        self.assertEqual(len(after_lost["records"]), len(before_delta["records"]) + 1)
+        self.assertEqual(engine.checkpoint.full_snapshot_id, checkpoint_before.full_snapshot_id)
+        self.assertEqual(engine.checkpoint.delta_cursor, "synthetic-delta-cursor-002")
+        delta_versions = [
+            row for row in after_lost["records"] if row["object_type"] == "inventory_balance"
+        ]
+        self.assertEqual({row["source_revision"] for row in delta_versions},
+                         {"synthetic-balance-rev-1", "synthetic-balance-rev-2"})
+        history_after_lost = after_lost["monitoring"]["runs"]
+        self.assertEqual([run["status"] for run in history_after_lost], ["success", "success"])
+        self.assertEqual([run["mode"] for run in history_after_lost], ["full", "delta"])
+        self.assertEqual(history_after_lost[-1]["inserted_records"], 1)
+        self.assertTrue(history_after_lost[-1]["checkpoint_advanced"])
+        self.assertEqual(
+            history_after_lost[-1]["last_success_at"],
+            after_lost["monitoring"]["last_success_at"],
+        )
+
+        retry = asyncio.run(
+            _request(
+                app,
+                "/v1/synthetic/integration/sync",
+                method="POST",
+                body=b'{"mode":"delta"}',
+            )
+        )
+        self.assertEqual(_status(retry), 200)
+        retry_run = _body(retry)["run"]
+        self.assertEqual((retry_run["status"], retry_run["inserted_records"]), ("success", 0))
+        self.assertFalse(retry_run["checkpoint_advanced"])
+        after_retry = engine.dashboard()
+        self.assertEqual(after_retry["records"], after_lost["records"])
+        self.assertEqual(engine.checkpoint.full_snapshot_id, checkpoint_before.full_snapshot_id)
+        self.assertEqual(engine.checkpoint.delta_cursor, "synthetic-delta-cursor-002")
+        history = after_retry["monitoring"]["runs"]
+        self.assertEqual([run["status"] for run in history], ["success"] * 3)
+        self.assertEqual(len({run["run_id"] for run in history}), 3)
+        self.assertEqual([run["mode"] for run in history], ["full", "delta", "delta"])
+        self.assertEqual(history[-1]["fetched_records"], 0)
+        self.assertEqual(history[-1]["inserted_records"], 0)
+        self.assertFalse(history[-1]["checkpoint_advanced"])
+        self.assertEqual(history[-1]["run_id"], retry_run["run_id"])
+        self.assertEqual(after_retry["monitoring"]["last_success_at"], retry_run["observed_at"])
+
 
 
 if __name__ == "__main__":

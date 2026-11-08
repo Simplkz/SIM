@@ -423,3 +423,14 @@ CP-007 remains read-only; Full G0 remains **NOT PASSED**.
 - [x] Verify API/Web Actions on the final documentation head; attach exact SHA and run links to draft PR #43 after checks complete.
 
 Only synthetic fixtures and in-memory state. No 1C, CP-007 write change, roles, permissions, schema, main, merge or deployment. Full G0 remains **NOT PASSED**.
+
+## M2 — post-commit response loss and retry (synthetic-only)
+
+- [x] Record the retry/diagnostic/checkpoint contract before adding tests; do not claim exactly-once because the API has no request idempotency key.
+- [x] Inject ASGI body-send failure after successful full sync and retry the same snapshot; assert committed records and cursor are preserved and each engine invocation has its own success diagnostic.
+- [x] Inject body-send failure after delta commit and retry; assert retry starts from committed cursor 002, adds no fixture record, preserves cursor, and appends a distinct successful diagnostic.
+- [x] Confirm no runtime defect; no runtime implementation change.
+- [x] API Actions for test SHA `46540c161797520210b4e26f595e2677b8fe4c90`: [run 42463671441: PASS](https://github.com/Simplkz/SIM/actions/runs/42463671441), **224/224 tests** in 26.038 s; push run [42463666661: PASS](https://github.com/Simplkz/SIM/actions/runs/42463666661).
+- [x] Verify API/Web Actions for the final documentation SHA; attach exact SHA and run links to draft PR #44.
+
+Only synthetic fixtures/in-memory state. No real 1C, CP-007 write change, roles, schema, permissions, main change, merge or deployment. Full G0 remains **NOT PASSED**.

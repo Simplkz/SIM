@@ -391,6 +391,6 @@ No implementation change; no defect confirmed. Synthetic API/session and in-memo
 - [x] Seed two distinct tenant histories; verify invalid requests make zero `registry.engine_for` calls and preserve registry keys, engine identities, complete dashboards, records, checkpoint, last-success, and diagnostics.
 - [x] Confirm review found no implementation defect; API/runtime behavior is unchanged.
 - [x] API code/test SHA `4aa69e8b7f2bc19446beb95ea8483673bfdbde37`: [run 42456058399: PASS](https://github.com/Simplkz/SIM/actions/runs/42456058399), **215/215 Python tests**, lock/export checks, loopback-only Compose/PostgreSQL, Alembic cycle.
-- [ ] Check GitHub Actions on the final documentation SHA and record links in draft PR #38.
+- [x] Documentation head `f94c5ae50fc7ea63c6c6983ac502e061c542baab`: API [run 42456293384: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293384), 215/215; Web [run 42456293378: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293378), TypeScript, Playwright 4/4, production build. Final-head rerun for this note-only update is linked in draft PR #38.
 
 Synthetic FastAPI/session and in-memory-registry coverage only; it is not DB/RLS or production-auth evidence. CP-007 remains read-only; no real 1C, user data, schema, role, permission, main, merge or deployment change. Full G0 remains **NOT PASSED**. PR #38 remains open/draft on PR #37.

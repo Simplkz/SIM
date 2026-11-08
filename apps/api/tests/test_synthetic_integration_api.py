@@ -265,6 +265,91 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         self.assertEqual(history_b[1]["last_success_at"], dashboard_b["monitoring"]["last_success_at"])
         self.assertEqual(history_a[-1]["last_success_at"], dashboard_a["monitoring"]["last_success_at"])
 
+    def test_session_tenant_mismatch_denies_dashboard_and_sync_without_mutation(self) -> None:
+        session_a = "sima_session=synthetic-session-a"
+        session_b = "sima_session=synthetic-session-b"
+
+        def sync(tenant: str, cookie: str, mode: str) -> dict[str, Any]:
+            response = asyncio.run(
+                _request(
+                    self.app,
+                    "/v1/synthetic/integration/sync",
+                    method="POST",
+                    tenant=tenant,
+                    cookie=cookie,
+                    body=json.dumps({"mode": mode}).encode("utf-8"),
+                )
+            )
+            self.assertEqual(_status(response), 200)
+            return _body(response)["run"]
+
+        def dashboard(tenant: str, cookie: str) -> dict[str, Any]:
+            response = asyncio.run(
+                _request(
+                    self.app,
+                    "/v1/synthetic/integration/dashboard",
+                    tenant=tenant,
+                    cookie=cookie,
+                )
+            )
+            self.assertEqual(_status(response), 200)
+            return _body(response)
+
+        # Seed distinct in-memory histories while both tenants reuse fixture
+        # source IDs and engine-local run IDs.
+        self.assertEqual(sync(TENANT_A, session_a, "full")["status"], "success")
+        self.assertEqual(sync(TENANT_A, session_a, "delta")["status"], "success")
+        failed_b = sync(TENANT_B, session_b, "delta")
+        self.assertEqual((failed_b["status"], failed_b["error_code"]), ("failed", "full_sync_required"))
+        self.assertEqual(sync(TENANT_B, session_b, "full")["status"], "success")
+
+        before_a = dashboard(TENANT_A, session_a)
+        before_b = dashboard(TENANT_B, session_b)
+        self.assertEqual(before_a["monitoring"]["record_versions"], 6)
+        self.assertEqual(before_b["monitoring"]["record_versions"], 5)
+        self.assertEqual(
+            [row["run_id"] for row in before_a["monitoring"]["runs"]],
+            ["synthetic-run-000001", "synthetic-run-000002"],
+        )
+        self.assertEqual(
+            [row["run_id"] for row in before_b["monitoring"]["runs"]],
+            ["synthetic-run-000001", "synthetic-run-000002"],
+        )
+
+        mismatches = (
+            (session_a, TENANT_B, "delta"),
+            (session_b, TENANT_A, "full"),
+        )
+        for cookie, foreign_tenant, sync_mode in mismatches:
+            foreign_dashboard = asyncio.run(
+                _request(
+                    self.app,
+                    "/v1/synthetic/integration/dashboard",
+                    tenant=foreign_tenant,
+                    cookie=cookie,
+                )
+            )
+            self.assertEqual(_status(foreign_dashboard), 404)
+            self.assertEqual(_body(foreign_dashboard), {"detail": "tenant_not_available"})
+
+            foreign_sync = asyncio.run(
+                _request(
+                    self.app,
+                    "/v1/synthetic/integration/sync",
+                    method="POST",
+                    tenant=foreign_tenant,
+                    cookie=cookie,
+                    body=json.dumps({"mode": sync_mode}).encode("utf-8"),
+                )
+            )
+            self.assertEqual(_status(foreign_sync), 404)
+            self.assertEqual(_body(foreign_sync), {"detail": "tenant_not_available"})
+
+        after_a = dashboard(TENANT_A, session_a)
+        after_b = dashboard(TENANT_B, session_b)
+        self.assertEqual(after_a, before_a)
+        self.assertEqual(after_b, before_b)
+
     def test_sync_rejects_payload_tenant_and_unknown_command_fields_without_echo(self) -> None:
         marker = b"private-synthetic-marker"
         response = asyncio.run(

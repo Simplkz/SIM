@@ -15,6 +15,7 @@ test("real local Keycloak login, tenant session, read-only catalog, and logout",
 
   await page.waitForURL("http://127.0.0.1:4173/workspace");
   await expect(page.getByText("Сессия проверена сервером", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Пользователь: 11111111/)).toBeVisible();
   await expect(page.getByLabel("Организация")).toBeEnabled();
   await page.getByLabel("Организация").selectOption({ label: "SIM synthetic local tenant" });
   await expect(page.getByText("SIM synthetic local tenant", { exact: true }).first()).toBeVisible();

@@ -131,6 +131,7 @@ test("missing session API route is reported without pretending a session exists"
   await expect(page.locator("#main-content").getByText("Подключение API", { exact: true })).toBeVisible();
   await expect(page.getByText("Авторизованная сессия не найдена", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Маршрут SIM API недоступен в этом окружении/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Проверить подключение", exact: true })).toBeVisible();
   await expect(page.getByLabel("Организация")).toBeDisabled();
   await expect(page.getByText("Synthetic Tenant Alpha")).toHaveCount(0);
   await expect(page.getByText("Synthetic Alpha product")).toHaveCount(0);
@@ -212,4 +213,80 @@ test("RU/KZ dictionary changes workspace labels with no active session", async (
   await page.getByRole("button", { name: "Язык интерфейса" }).click();
   await expect(page.getByRole("heading", { name: "SIM жұмыс ортасы" })).toBeVisible();
   await expect(page.getByLabel("Ұйым")).toBeVisible();
+});
+
+
+test("session retry recovers from an unavailable API, clears stale tenant data, and prevents duplicate checks", async ({ page }) => {
+  let sessionCalls = 0;
+  let releaseRetry: () => void = () => {};
+  const retryGate = new Promise<void>((resolve) => { releaseRetry = resolve; });
+  const apiPaths: string[] = [];
+  page.on("request", (request) => {
+    const pathname = new URL(request.url()).pathname;
+    if (pathname.startsWith("/v1/")) apiPaths.push(pathname);
+  });
+
+  await page.route((url: URL) => new URL(url).pathname === "/v1/auth/session", async (route: any) => {
+    sessionCalls += 1;
+    if (sessionCalls === 1) {
+      await fulfillJson(route, 200, { tenants: [{ id: TENANT_A, name: "Synthetic Tenant Alpha" }, { id: TENANT_B, name: "Synthetic Tenant Beta" }] });
+    } else if (sessionCalls === 2) {
+      await route.abort("failed");
+    } else if (sessionCalls === 3) {
+      await retryGate;
+      await fulfillJson(route, 200, { tenants: [{ id: TENANT_A, name: "Synthetic Tenant Alpha" }, { id: TENANT_B, name: "Synthetic Tenant Beta" }] });
+    } else {
+      await fulfillJson(route, 500, { detail: "unexpected_duplicate_session_check" });
+    }
+  });
+  await page.route((url: URL) => new URL(url).pathname === "/v1/tenant-context", (route: any) =>
+    fulfillJson(route, 200, { tenant_id: TENANT_A, name: "Synthetic Tenant Alpha" }));
+  await page.route((url: URL) => new URL(url).pathname === "/v1/legal-entities", (route: any) =>
+    fulfillJson(route, 200, { tenant_id: TENANT_A, legal_entities: [{ id: ENTITY_A, name: "Synthetic Alpha legal entity" }] }));
+  await page.route((url: URL) => new URL(url).pathname === "/v1/catalog/products", (route: any) =>
+    fulfillJson(route, 200, { tenant_id: TENANT_A, products: [productA] }));
+  await page.route((url: URL) => new URL(url).pathname === "/v1/suppliers", (route: any) =>
+    fulfillJson(route, 200, { tenant_id: TENANT_A, suppliers: [supplierA] }));
+
+  await page.goto("/workspace");
+  const organization = page.getByLabel("Организация");
+  await expect(organization).toBeEnabled();
+  await organization.selectOption(TENANT_A);
+  await page.getByRole("button", { name: "Каталог", exact: true }).click();
+  await expect(page.locator(".desktop-records").getByText("Synthetic Alpha product", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Поставщики", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Synthetic Alpha supplier/ })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText(/Не удалось связаться с SIM API/)).toBeVisible();
+  await expect(organization).toBeDisabled();
+  await expect(page.getByText("Synthetic Tenant Alpha", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Каталог", exact: true }).click();
+  await expect(page.getByText("Synthetic Alpha product", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Поставщики", exact: true }).click();
+  await expect(page.getByText("Synthetic Alpha supplier", { exact: true })).toHaveCount(0);
+
+  const retry = page.getByRole("button", { name: "Проверить подключение", exact: true });
+  await expect(retry).toBeVisible();
+  const beforeRetry = apiPaths.length;
+  await retry.focus();
+  await expect(retry).toBeFocused();
+  await page.keyboard.press("Enter");
+  const checking = page.getByRole("button", { name: "Проверяем подключение…", exact: true });
+  await expect(checking).toBeVisible();
+  await expect(checking).toBeDisabled();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  await expect.poll(() => sessionCalls).toBe(3);
+  expect(apiPaths.slice(beforeRetry)).toEqual(["/v1/auth/session"]);
+  await expect(organization).toBeDisabled();
+  await expect(page.getByText("Synthetic Alpha product", { exact: true })).toHaveCount(0);
+
+  releaseRetry();
+  await expect(organization).toBeEnabled();
+  await expect(organization).toHaveValue("");
+  await expect(page.getByRole("option", { name: "Synthetic Tenant Alpha" })).toHaveCount(1);
+  await expect(page.getByText("Synthetic Alpha product", { exact: true })).toHaveCount(0);
+  expect(sessionCalls).toBe(3);
+  expect(apiPaths.slice(beforeRetry)).toEqual(["/v1/auth/session"]);
 });

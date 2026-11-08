@@ -113,6 +113,7 @@ const dictionary = {
     noSession: "Вход через OIDC пока не подключён. SIM не показывает рабочие данные без серверной сессии.",
     apiNotConfigured: "Серверная авторизация или API пока не настроены. Рабочие данные не загружены.",
     apiUnavailable: "Не удалось связаться с SIM API. Проверьте серверное подключение; данные не показаны.",
+    retrySession: "Проверить подключение", checkingSession: "Проверяем подключение…",
     sessionLoading: "Проверяем сессию…", authenticated: "Сессия проверена сервером",
     tenantLoading: "Проверяем доступ к организации…", tenantUnavailable: "Организация недоступна для этой сессии.",
     permissionDenied: "Недостаточно разрешений для чтения этих данных.",
@@ -166,6 +167,7 @@ const dictionary = {
     noSession: "OIDC арқылы кіру әлі қосылмаған. Серверлік сеанссыз SIM жұмыс деректерін көрсетпейді.",
     apiNotConfigured: "Серверлік авторизация немесе API әлі бапталмаған. Жұмыс деректері жүктелмеді.",
     apiUnavailable: "SIM API-мен байланысу мүмкін болмады. Сервер байланысын тексеріңіз; деректер көрсетілмеді.",
+    retrySession: "Қосылымды тексеру", checkingSession: "Қосылым тексерілуде…",
     sessionLoading: "Сеанс тексерілуде…", authenticated: "Сеанс серверде тексерілді",
     tenantLoading: "Ұйымға қолжетімділік тексерілуде…", tenantUnavailable: "Бұл сеанс үшін ұйым қолжетімсіз.",
     permissionDenied: "Бұл деректерді оқуға рұқсат жеткіліксіз.",
@@ -234,6 +236,8 @@ export function WorkspaceShell() {
   const [locale, setLocale] = useState<Locale>("ru");
   const [section, setSection] = useState<Section>("overview");
   const [sessionState, setSessionState] = useState<SessionState>("loading");
+  const [sessionRetry, setSessionRetry] = useState(0);
+  const sessionCheckInFlightRef = useRef(false);
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [selectedTenantId, setSelectedTenantId] = useState("");
   const [tenantName, setTenantName] = useState("");
@@ -273,6 +277,7 @@ export function WorkspaceShell() {
 
   useEffect(() => {
     let active = true;
+    sessionCheckInFlightRef.current = true;
     setSessionState("loading");
     void readJson<SessionPayload>("/v1/auth/session").then((payload) => {
       if (!Array.isArray(payload.tenants) || payload.tenants.some((tenant) => !tenant.id || !tenant.name)) {
@@ -283,22 +288,21 @@ export function WorkspaceShell() {
       setSessionState("authenticated");
     }).catch((error: unknown) => {
       if (!active) return;
+      setTenants([]);
       if (error instanceof ApiRequestError && error.status === 401) {
-        setTenants([]);
         setSessionState("unauthenticated");
       } else if (error instanceof ApiRequestError && error.status === 404) {
-        setTenants([]);
         setSessionState("apiRouteMissing");
       } else if (error instanceof ApiRequestError && error.status === 503) {
-        setTenants([]);
         setSessionState("notConfigured");
       } else {
-        setTenants([]);
         setSessionState("unavailable");
       }
+    }).finally(() => {
+      if (active) sessionCheckInFlightRef.current = false;
     });
     return () => { active = false; };
-  }, []);
+  }, [sessionRetry]);
 
   useEffect(() => {
     if (!selectedTenantId || sessionState !== "authenticated") {
@@ -530,6 +534,37 @@ export function WorkspaceShell() {
     setAnnouncement(t.noSession);
   }
 
+  function retrySessionCheck() {
+    if (sessionCheckInFlightRef.current) return;
+    sessionCheckInFlightRef.current = true;
+    offerContextRef.current = "";
+    setSessionState("loading");
+    setTenants([]);
+    setSelectedTenantId("");
+    setTenantName("");
+    setTenantState("idle");
+    setTenantError(null);
+    setLegalEntities([]);
+    setSelectedLegalEntityId("");
+    setProducts([]);
+    setProductState("idle");
+    setProductError(null);
+    setProductQuery("");
+    setSuppliers([]);
+    setSupplierState("idle");
+    setSupplierError(null);
+    setSupplierQuery("");
+    setSelectedSupplierId("");
+    setOffers([]);
+    setOfferState("idle");
+    setOfferError(null);
+    setOfferHasMore(false);
+    setOfferCursor(null);
+    setOfferLoadingMore(false);
+    setAnnouncement(t.checkingSession);
+    setSessionRetry((value) => value + 1);
+  }
+
   async function logout() {
     setLogoutError(false);
     try {
@@ -581,6 +616,8 @@ export function WorkspaceShell() {
     : sessionState === "loading" ? t.sessionLoading
     : sessionState === "authenticated" ? t.chooseOrg
     : sessionState === "unauthenticated" ? t.noAuth : t.apiStatusTitle;
+  const retryingSession = sessionState === "loading" && sessionRetry > 0;
+  const canRetrySession = sessionState === "unavailable" || sessionState === "notConfigured" || sessionState === "apiRouteMissing";
   const bannerText = sessionState === "loading" ? t.sessionLoading
     : sessionState === "authenticated" ? (tenantState === "loading" ? t.tenantLoading : t.authenticated)
     : sessionState === "notConfigured" ? t.apiNotConfigured
@@ -658,9 +695,10 @@ export function WorkspaceShell() {
         </header>
 
         <main className="content-area" id="main-content">
-          <div className={"prototype-banner " + (activeTenant ? "banner-connected" : "")} role="status" aria-live="polite">
+          <div className={"prototype-banner " + (activeTenant ? "banner-connected" : "")} role="status" aria-live="polite" aria-busy={retryingSession}>
             <span className="banner-mark" aria-hidden="true">i</span>
-            <div><strong>{bannerTitle}</strong><p>{bannerText}</p></div>
+            <div className="prototype-banner-copy"><strong>{bannerTitle}</strong><p>{bannerText}</p></div>
+            {(canRetrySession || retryingSession) && <button type="button" className="button button-secondary session-retry" onClick={retrySessionCheck} disabled={retryingSession} aria-label={retryingSession ? t.checkingSession : t.retrySession}>{retryingSession ? t.checkingSession : t.retrySession}</button>}
           </div>
           {logoutError && <p className="api-error-inline" role="alert">{t.logoutError}</p>}
           {tenantError && <p className="api-error-inline" role="alert">{messageFor(tenantError, t)}</p>}

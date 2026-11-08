@@ -489,3 +489,15 @@ API/runtime, OIDC, 1С, БД/RLS, CP-007, schema, roles и permissions не ме
 - [x] Final code SHA `f47a5475a76c051874f7771974095c54e7c2b2e4`: Web run 42490818678 passed TypeScript, 7 Playwright tests (16.2 s), production build.
 
 PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 — **NOT PASSED**.
+
+
+## CP-009 — повторная проверка session API
+
+- [x] Добавить RU/KZ доступную с клавиатуры кнопку повторной проверки в состояниях network unavailable, API not configured и missing route.
+- [x] Повторять только `GET /v1/auth/session`; до ответа очистить выбор tenant/legal entity, товары, поставщиков, предложения и поиск.
+- [x] Не выбирать tenant автоматически и не открывать рабочие данные до подтверждённой сервером сессии.
+- [x] Playwright: восстановление после network failure, отсутствие старых tenant/catalog/supplier данных, фокус и Enter, disabled/loading состояние и отсутствие дублирующего вызова во время запроса.
+- [x] Implementation SHA `e25b23e46f72af83281315836f1200b93113bb2d`: Web run [42492600596 PASS](https://github.com/Simplkz/SIM/actions/runs/42492600596), TypeScript, 8/8 Playwright (22.0 s), production build.
+- [x] Только UI/CSS и synthetic tests; API contracts, CP-007, schema, roles, permissions, OIDC, 1C и удалённые окружения не менялись.
+- [ ] PR #52 оставить draft поверх PR #51; слияние — только по отдельному решению владельца.
+- [ ] Full G0 остаётся **NOT PASSED**.

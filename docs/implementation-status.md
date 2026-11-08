@@ -497,3 +497,12 @@ Code SHA `285d60e2a0bc8ceb64189d209c95191e5dd124f1`: Web [run 42489721668](https
 The first browser follow-up found that the header/status chip still labelled the unavailable Preview as “session not found” even though the banner reported the missing API route. The final code maps the workspace label and status chip consistently; the 401 label is retained only for the unauthenticated state. The regression test checks that the stale label is absent and that no organization/business data is shown.
 
 Intermediate runs: [42490359242](https://github.com/Simplkz/SIM/actions/runs/42490359242) failed on an ambiguous test locator after the API title appeared in both header and banner; [42490579840](https://github.com/Simplkz/SIM/actions/runs/42490579840) caught the stale status-chip label. Both were addressed without API/runtime changes. Final code SHA `f47a5475a76c051874f7771974095c54e7c2b2e4` passed Web [run 42490818678](https://github.com/Simplkz/SIM/actions/runs/42490818678): TypeScript, 7 Playwright tests (16.2 s), production build. PR #51 remains draft; Full G0 remains **NOT PASSED**.
+
+
+## CP-009 — server-session retry
+
+Added a keyboard-accessible retry action for unavailable, unconfigured, and missing session API states. It repeats only same-origin `GET /v1/auth/session`, clears client-side tenant/catalog/supplier state, disables organization selection while checking, and shows no business data until the server confirms a session. RU/KZ labels are provided.
+
+Web Actions for implementation SHA `e25b23e46f72af83281315836f1200b93113bb2d`: [run 42492600596 — PASS](https://github.com/Simplkz/SIM/actions/runs/42492600596). TypeScript passed; Playwright **8/8** (22.0 s); production build passed. Synthetic browser coverage includes recovery after network failure, no stale tenant/business records while unavailable or rechecking, keyboard activation, and one in-flight retry.
+
+Only web UI/CSS and synthetic browser tests changed. No API, OIDC, CP-007, schema, roles, permissions, 1C, or remote environment changes. PR #52 remains draft on #51; PR #49–#51 remain open/draft. Full G0 remains **NOT PASSED**.

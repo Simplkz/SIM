@@ -454,3 +454,13 @@ Synthetic only; no 1C, real data, persistence or idempotency-key API. CP-007 rem
 A follow-up browser check of the first PR #51 Preview showed the main banner correctly described the missing API route, but the workspace label/status chip still said that no authorized session existed. Both labels now use the API connection state for unavailable/not-configured/missing-route responses; the “session not found” label remains specific to the 401 case. The Playwright regression asserts the unavailable message, disabled organization selector, no fabricated records, and absence of the misleading 401 label.
 
 Two intermediate Web runs exposed test/UX issues and were followed by fixes: [42490359242](https://github.com/Simplkz/SIM/actions/runs/42490359242) had an ambiguous selector after the same title appeared in header and banner; [42490579840](https://github.com/Simplkz/SIM/actions/runs/42490579840) confirmed the remaining stale status-chip label. Final code SHA `f47a5475a76c051874f7771974095c54e7c2b2e4` passed Web [run 42490818678](https://github.com/Simplkz/SIM/actions/runs/42490818678): TypeScript, 7 Playwright tests (16.2 s), and production build. No API/backend or authorization behavior changed. PR #51 remains draft; Full G0 remains **NOT PASSED**.
+
+
+
+## CP-009 — повторная проверка серверной сессии (2026-11-08)
+
+Добавлена доступная с клавиатуры кнопка проверки подключения для состояний недоступного, ненастроенного или отсутствующего session API route. Она повторяет только same-origin `GET /v1/auth/session`, очищает выбранную организацию и клиентские данные каталога/поставщиков до запроса и блокирует повторное действие, пока запрос выполняется. Рабочие данные и выбор организации остаются закрыты до успешного ответа сервера. Добавлены RU/KZ подписи.
+
+На code/test SHA `e25b23e46f72af83281315836f1200b93113bb2d` Web Actions [run 42492600596](https://github.com/Simplkz/SIM/actions/runs/42492600596) прошёл: TypeScript, **8/8 Playwright tests** (22.0 s) и production build. Synthetic tests покрывают восстановление после сетевого сбоя, очистку видимых данных при недоступной сессии, клавиатурную активацию и один запрос во время повторной проверки.
+
+Изменены только web UI/CSS и синтетические браузерные проверки. Не менялись API, OIDC, CP-007, схема, роли, permissions, 1С и удалённые окружения. PR #52 открыт в draft поверх PR #51; PR #49–#51 остаются открытыми draft. Full G0 — **NOT PASSED**.

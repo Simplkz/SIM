@@ -135,6 +135,18 @@ For both dashboard and sync, a valid request that encounters the synthetic store
 
 This tests failure containment at the current synthetic session boundary only. It does not define retry policy, production error mapping, database recovery behavior, or real identity/session-store availability.
 
+## Session transaction-exit failure before registry effects
+
+A session store can yield a verified tenant context and still fail while its transaction context exits (for example, the existing `psycopg.OperationalError` type). Treat the session transaction as part of request authorization: its exit must succeed before either dashboard registry access or a sync operation begins.
+
+Expected behavior for both routes when the synthetic store raises on context exit:
+
+- HTTP 500 with the current generic body `Internal Server Error`; do not invent a new error mapping or expose exception details.
+- The route must not call `registry.engine_for`; no tenant engine is created.
+- Dashboard state remains unchanged. Sync must not run or publish records/checkpoint/run diagnostics, so a failed HTTP response cannot conceal a completed in-memory operation.
+
+Test with a synthetic context manager that yields a valid tenant context and raises only during exit. This complements the existing test where the store fails before yielding. No database connection is used. The contract is limited to the current local synthetic API; it does not define production transaction recovery or retry policy.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

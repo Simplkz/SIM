@@ -511,5 +511,15 @@ PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 �
 - [x] Confirm recovery uses only two GET requests to `/v1/auth/session`; server response lists tenants but the UI does not auto-select a tenant or show business records.
 - [x] Add branch-specific Vercel exclusion at `apps/web/vercel.json` for `codex/sim-cp009-retry-a11y-20261108`. Keep GitHub push Actions enabled. Vercel documents `git.deploymentEnabled` as the branch-scoped deploy control; no Vercel check/status or new deployment bot comment was observed through GitHub for the code SHA.
 - [x] Implementation SHA `77b6fb651b4b987e9960e773d3de2c8c8d347bab`: Web run [42494579641 PASS](https://github.com/Simplkz/SIM/actions/runs/42494579641), TypeScript, 14/14 Playwright (35.4 s), production build.
-- [x] Keep PR #49–#53 open/draft; PR #53 is stacked on PR #52; no merge, staging or production deployment.
+- [x] PR #49–#52 remain open/draft; PR #53 is open/ready for review, stacked on PR #52; no merge, staging or production deployment.
 - [x] Preserve Full G0 as **NOT PASSED**.
+
+
+## CP-009 — bilingual keyboard skip link
+
+- [x] Localize the skip link using the existing Russian and Kazakh dictionary entries.
+- [x] Add synthetic Playwright coverage for both accessible names, keyboard Tab focus, Enter navigation to `#main-content`, and locale switching; synthetic 401 session only.
+- [x] Add exact-branch Vercel exclusion for `codex/sim-cp009-localized-skip-link-20261108`; GitHub Actions remain enabled.
+- [x] Code SHA `f67b7abff06a93e180ccf1eecf8ee3f76eee975c`: push Web run [42499151401 PASS](https://github.com/Simplkz/SIM/actions/runs/42499151401) and PR Web run [42499491490 PASS](https://github.com/Simplkz/SIM/actions/runs/42499491490), both with TypeScript, 15/15 Playwright, production build.
+- [x] Draft [PR #54](https://github.com/Simplkz/SIM/pull/54) is stacked on [PR #53](https://github.com/Simplkz/SIM/pull/53). PR #53 is ready/open; #49–#52 remain draft/open.
+- [x] No API, CP-007, schema, roles, permissions, OIDC, 1C, or real-data changes. No merge or deployment. Full G0 remains **NOT PASSED**.

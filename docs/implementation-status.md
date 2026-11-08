@@ -518,4 +518,15 @@ The feature branch is excluded from Vercel automatic deployments with a branch-s
 
 Implementation SHA `77b6fb651b4b987e9960e773d3de2c8c8d347bab`: [Web run 42494579641 — PASS](https://github.com/Simplkz/SIM/actions/runs/42494579641), TypeScript, Playwright **14/14** (35.4 s), production build. CI build only; no deployment was requested.
 
-No OIDC, 1C, real data, API, CP-007, schema, roles, or permissions changes. Draft [PR #53](https://github.com/Simplkz/SIM/pull/53) is stacked on PR #52; PR #49–#52 remain open/draft. No merge or deployment occurred. Full G0 remains **NOT PASSED**.
+No OIDC, 1C, real data, API, CP-007, schema, roles, or permissions changes. [PR #53](https://github.com/Simplkz/SIM/pull/53) is open and ready for review, stacked on PR #52; PR #49–#52 remain open/draft. No merge or deployment occurred. Full G0 remains **NOT PASSED**.
+
+
+## CP-009 — RU/KZ keyboard skip link (2026-11-08)
+
+The workspace skip link now reads from the locale dictionary: Russian “Перейти к основному содержимому” or Kazakh “Негізгі мазмұнға өту”. The synthetic Playwright case verifies each accessible name, keyboard focus and Enter navigation to `#main-content` after switching locale. It runs against a synthetic 401 session without tenant data.
+
+The exact feature branch `codex/sim-cp009-localized-skip-link-20261108` has `git.deploymentEnabled: false` in `apps/web/vercel.json`; this branch rule does not disable GitHub Actions. GitHub showed an Actions check and no Vercel check/status for the head. The GitHub connector did not expose the Vercel deployment inventory.
+
+Implementation SHA `f67b7abff06a93e180ccf1eecf8ee3f76eee975c`: push Web run [42499151401 — PASS](https://github.com/Simplkz/SIM/actions/runs/42499151401) and PR Web run [42499491490 — PASS](https://github.com/Simplkz/SIM/actions/runs/42499491490), both on this SHA: TypeScript, **15/15 Playwright tests** (35.2 s push; 35.9 s PR), production build.
+
+Draft [PR #54](https://github.com/Simplkz/SIM/pull/54) is stacked on [PR #53](https://github.com/Simplkz/SIM/pull/53); PR #53 remains open/ready for review, PR #49–#52 remain open/draft. No merge, OIDC, 1C, real-data, API, CP-007, schema, role, permission, Preview, staging or production work. Full G0 remains **NOT PASSED**.

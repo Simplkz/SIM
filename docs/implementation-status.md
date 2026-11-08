@@ -452,3 +452,9 @@ Draft PR [#44](https://github.com/Simplkz/SIM/pull/44) documents the contract be
 API code/test SHA `46540c161797520210b4e26f595e2677b8fe4c90`: [run 42463671441: PASS](https://github.com/Simplkz/SIM/actions/runs/42463671441), **224/224 tests** in 26.038 s; same-SHA push run [42463666661](https://github.com/Simplkz/SIM/actions/runs/42463666661) also passed. No runtime defect found and no runtime code changed. Web was not triggered for API/test/contract-only changes; final docs-head checks are linked from PR #44.
 
 No 1C, real data, persistence, idempotency-key API, CP-007 write access, roles, schema or permissions. PR #26–#44 remain open draft; Full G0 remains **NOT PASSED**.
+
+## M2 sync request idempotency — decision proposal
+
+Added a documentation-only proposal in [M2-SYNC-IDEMPOTENCY-KEY-DECISION.md](https://github.com/Simplkz/SIM/blob/codex/sim-idempotency-decision-20261108/docs/domain/M2-SYNC-IDEMPOTENCY-KEY-DECISION.md). Recommendation: defer implementation in synthetic M2; before external automatic retries, use an idempotency key if callers require replay of the same logical result, scoped at least to trusted tenant/source/operation and bound to a canonical request fingerprint. A repeated key with changed content should fail with a content-free conflict before engine access. Storage must be atomic with commit and preserve the original response/diagnostic; key and response retention remain unapproved pending CP-002/CP-003.
+
+No API, schema, persistence or runtime implementation was added. CP-007 read-only; Full G0 remains **NOT PASSED**.

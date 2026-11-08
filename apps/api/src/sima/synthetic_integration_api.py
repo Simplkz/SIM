@@ -7,8 +7,7 @@ simulator registry; no external source or database persistence is contacted.
 from __future__ import annotations
 
 import json
-from contextlib import contextmanager
-from typing import Annotated, Iterator
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
@@ -38,22 +37,28 @@ def install_synthetic_integration_routes(
             raise HTTPException(status_code=503, detail="authentication_not_configured")
         return sessions
 
-    @contextmanager
     def verified_tenant(
         request: Request,
         tenant_id: UUID,
-    ) -> Iterator[str]:
+    ) -> str:
+        """Return tenant only after the complete session transaction succeeds.
+
+        Context-manager exit can report a failed read transaction after yield.
+        Keep every registry/engine side effect outside that transaction so a
+        failed authorization read cannot return 500 after mutating memory.
+        """
         active = require_sessions()
         try:
             with active.tenant_transaction(
                 request.cookies.get(settings.session_cookie_name),
                 str(tenant_id),
             ) as (_connection, context):
-                yield context.tenant_id
+                verified_tenant_id = context.tenant_id
         except SessionNotFound:
             raise HTTPException(status_code=401, detail="authentication_required") from None
         except TenantNotFound:
             raise HTTPException(status_code=404, detail="tenant_not_available") from None
+        return verified_tenant_id
 
     def no_store(response: Response) -> None:
         response.headers["Cache-Control"] = "no-store"
@@ -65,8 +70,8 @@ def install_synthetic_integration_routes(
         x_sima_tenant_id: Annotated[UUID, Header(alias="X-SIMA-Tenant-ID")],
     ) -> dict[str, object]:
         no_store(response)
-        with verified_tenant(request, x_sima_tenant_id) as tenant_id:
-            return registry.engine_for(tenant_id).dashboard()
+        tenant_id = verified_tenant(request, x_sima_tenant_id)
+        return registry.engine_for(tenant_id).dashboard()
 
     @app.post("/v1/synthetic/integration/sync")
     async def synthetic_sync(
@@ -92,10 +97,10 @@ def install_synthetic_integration_routes(
         ):
             raise HTTPException(status_code=400, detail="sync_command_invalid")
 
-        with verified_tenant(request, x_sima_tenant_id) as tenant_id:
-            engine = registry.engine_for(tenant_id)
-            result = engine.run_full() if command["mode"] == "full" else engine.run_delta()
-            return {
-                "tenant_id": tenant_id,
-                "run": jsonable_encoder(result),
-            }
+        tenant_id = verified_tenant(request, x_sima_tenant_id)
+        engine = registry.engine_for(tenant_id)
+        result = engine.run_full() if command["mode"] == "full" else engine.run_delta()
+        return {
+            "tenant_id": tenant_id,
+            "run": jsonable_encoder(result),
+        }

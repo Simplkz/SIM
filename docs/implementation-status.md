@@ -469,3 +469,10 @@ The protected Vercel Preview was checked on PR #47 head `19a235bd4124e7051d11153
 The first verification plan is a GitHub-hosted CI-only synthetic integration using the existing API test harness, loopback-only API origin, ephemeral fixtures, and Playwright; no credentials or hosted backend. A hosted API Preview remains blocked pending CP-002/CP-003 hosting/region and secret-handling decisions plus a synthetic test-session strategy. Do not enable the M2 synthetic flag in hosted Preview: current code permits it only in development/test and still requires a verified tenant session. See [the detailed diagnosis and plan](ops/PREVIEW-API-DIAGNOSIS-2026-11-08.md).
 
 No API, schema, permissions, CP-007, OIDC, 1C or data changes. API connectivity is **not verified**. PR #47 remains open/draft; PR #48 is a documentation-only draft stacked on #47. Full G0 remains **NOT PASSED**.
+
+
+## M2 synthetic browser-to-FastAPI loopback acceptance — 2026-11-08
+
+A new CI-only Playwright test exercises the existing Next.js same-origin rewrite to a real FastAPI process bound to loopback. The API process uses a test-only in-memory session store and synthetic M2 fixture; it is not an OIDC flow or hosted integration. The check covers anonymous fail-closed responses, tenant-A reads, cross-tenant denial, independent empty tenant-B state, and no change to tenant-A data after denial. The browser cookie clears in a finally block; Playwright owns both loopback processes and tears them down at run end. No DB or persistent test fixture is used.
+
+No API runtime, schema, migrations, roles, permissions, CP-007, OIDC, 1C, or remote environment configuration changed. API and Web GitHub Actions for the implementation commit are pending. Full G0 remains **NOT PASSED**.

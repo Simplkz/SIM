@@ -528,3 +528,18 @@ The exact branch `codex/sim-cp009-nav-focus-20261108` retains `git.deploymentEna
 
 Этот профиль не подключает настоящие 1С, клиентские данные или hosted identity provider. Durable auth audit retention ждёт CP-002, инфраструктурная проверка — CP-003; back-channel logout и refresh tokens пока не реализованы. Full G0 остаётся **NOT PASSED**, M2 Runtime — **BLOCKED**, никаких Preview/staging/production не развёртывается.
 
+## CP-006 — Keycloak OIDC: фактический статус (2026-11-09)
+
+Draft [PR #58](https://github.com/Simplkz/SIM/pull/58), ветка `codex/sim-keycloak-oidc-20261108`, основан на CP-009 ветке `codex/sim-cp009-nav-all-sections-20261108`. На последней проверке оба ref совпадали с исходным code SHA `c706c42171eeb35d009bd948d465ba138293e981`; PR оставлен open/draft. Для этой feature-ветки `apps/web/vercel.json` содержит `git.deploymentEnabled: false`; GitHub Actions сохранены. Preview не запускался.
+
+В коде подготовлены серверные Authorization Code + PKCE S256, проверка state/nonce и ID token через существующий verifier, opaque HttpOnly SIM session, существующие membership/RLS проверки, logout, локальный Keycloak `sim-dev`/`sim-web`, synthetic-only PostgreSQL fixture и CI workflow с cleanup. Роли, permissions, CP-007 read-only и схема не менялись.
+
+Проверки следует трактовать по SHA, на котором они выполнялись:
+
+- API [run 42511627748](https://github.com/Simplkz/SIM/actions/runs/42511627748) на `543ec4959887d2b8d27cc7a95008428561be3368`: **PASS**, 237/237 тестов, lock/export и loopback Compose/migration checks.
+- Web [run 42511627655](https://github.com/Simplkz/SIM/actions/runs/42511627655) на том же SHA: **PASS**, TypeScript, 30/30 Playwright tests и production build.
+- Keycloak E2E [run 42511630626](https://github.com/Simplkz/SIM/actions/runs/42511630626) на `2ff99a92e6ab2784139451c3edfbeb32ef5e5b27`: **FAIL**. Изолированные PostgreSQL, Keycloak и API стартовали, но Playwright не увидел перехода на `/v1/auth/callback`; ожидание завершилось тайм-аутом. Cleanup остановил сервисы и удалил только изолированные CI volumes. Это не подтверждает успешный вход.
+- Для последнего исходного кода `c706c42171eeb35d009bd948d465ba138293e981` PR Actions [Web 42512210568](https://github.com/Simplkz/SIM/actions/runs/42512210568), [Keycloak 42512210600](https://github.com/Simplkz/SIM/actions/runs/42512210600) и [API 42512210616](https://github.com/Simplkz/SIM/actions/runs/42512210616) не начали jobs: GitHub сообщил “The job was not started because recent account payments have failed or your spending limit needs to be increased.” Следовательно, эти результаты не являются ни pass, ни кодовыми test failures.
+- В текущей ветке E2E теперь собирает ограниченную, очищенную диагностику ошибки провайдера, но после SHA `c706c42171eeb35d009bd948d465ba138293e981` она ещё не была выполнена. Также на этом SHA нет подтверждённого TypeScript/build/API результата; ранее прошедшие проверки относятся к предыдущему SHA.
+
+Остаётся blocker: выяснить причину недостижения callback и повторно выполнить API/Web/Keycloak Actions на точном актуальном SHA после восстановления возможности запуска GitHub Actions. Локальный Windows Keycloak E2E не запускался. CP-002/CP-003 и эксплуатационные вопросы не закрыты; back-channel logout и refresh-token flow отсутствуют. **Full G0 = NOT PASSED; M2 Runtime = BLOCKED.**

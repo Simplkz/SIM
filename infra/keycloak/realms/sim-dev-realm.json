@@ -1,0 +1,51 @@
+{
+  "realm": "sim-dev",
+  "enabled": true,
+  "displayName": "SIM local development",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "verifyEmail": false,
+  "clients": [
+    {
+      "clientId": "sim-web",
+      "name": "SIM local development browser",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:4173/v1/auth/callback"
+      ],
+      "webOrigins": [
+        "http://127.0.0.1:4173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:4173/"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "username": "sim.synthetic",
+      "enabled": true,
+      "email": "sim.synthetic@example.invalid",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sim_local_keycloak_only_change_me",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

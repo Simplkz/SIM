@@ -123,6 +123,18 @@ Expected fail-closed behavior:
 
 Tests exercise both dashboard and sync; sync requests use a valid command so the check isolates route gating and session-store availability. These checks cover configuration and in-memory API assembly only, not deployment configuration or production authentication.
 
+## SessionStore outage fail-closed behavior
+
+Use only existing session/store failure types and current HTTP handling:
+
+- No configured `SessionStore` in an allowed development/test environment keeps the existing `503 authentication_not_configured` response (already covered by the route-gate tests).
+- `SessionNotFound` remains `401 authentication_required`; `TenantNotFound` remains `404 tenant_not_available` (covered by existing synthetic session tests).
+- A synthetic store failure using the existing `psycopg.OperationalError` type is not remapped in this stage. Under current FastAPI handling it produces a generic HTTP 500 response with body `Internal Server Error`; the database exception text must not appear in the response. This records current framework behavior, not a new operational SLA or a decision to use 500 instead of a future service-unavailable response.
+
+For both dashboard and sync, a valid request that encounters the synthetic store failure must not call `registry.engine_for`, create an engine, or alter registry state. The synthetic registry object may already exist because route installation is opt-in at app construction; its engine map must remain empty. Tests use an in-memory fake store that raises before yielding a tenant context; no database is contacted.
+
+This tests failure containment at the current synthetic session boundary only. It does not define retry policy, production error mapping, database recovery behavior, or real identity/session-store availability.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

@@ -405,3 +405,14 @@ Synthetic FastAPI/session and in-memory-registry coverage only; it is not DB/RLS
 - [x] Web workflow was not triggered on the API/config/test-only SHA; final documentation-head Actions will be linked from draft PR #39.
 
 No runtime defect confirmed and no runtime code changed. These synthetic configuration/API tests do not verify deployed configuration or production authentication. CP-007 remains read-only; no real 1C, real data, roles, schema, permissions, main, merge or deployment change. Full G0 remains **NOT PASSED**.
+
+## M2 follow-up — SessionStore operational failure
+
+- [x] Record current behavior before testing: existing `psycopg.OperationalError` from the session boundary remains unmapped and FastAPI returns generic 500 `Internal Server Error`; do not expose exception text.
+- [x] Exercise valid synthetic dashboard and sync requests using an in-memory SessionStore fake that raises before yielding tenant context.
+- [x] Instrument `registry.engine_for`; verify zero engine access and an empty registry engine map after each store failure.
+- [x] Confirm no runtime defect requiring a behavior change; existing no-store 503 and SessionNotFound/TenantNotFound mappings remain unchanged.
+- [x] API code/test SHA `642640625d2638b4c336758bcdfda3c9dad5080f`: [run 42458688053: PASS](https://github.com/Simplkz/SIM/actions/runs/42458688053), **217/217 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle.
+- [x] On documentation SHA `daaec05039a16944e7d4be56058667c7c30e2b45`, API [run 42458851926: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851926) (**217/217**) and Web [run 42458851917: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851917) (TypeScript, Playwright **4/4**, production build). A follow-up note-only commit records these results; final-head Actions are linked from draft PR #40.
+
+Synthetic API containment only; no database outage/recovery, production policy, real 1C, CP-007 write access, roles, schema, permissions, main, merge or deployment was changed or verified. Full G0 remains **NOT PASSED**.

@@ -407,7 +407,7 @@ CP-007 remains read-only. No roles, permissions, schema, migrations, external in
 - [x] Reuse existing synthetic entry and transaction-exit tests; add body-consumption failure after yield using a fake context property that raises existing `psycopg.OperationalError`.
 - [x] Confirm dashboard and valid full-sync both return generic 500 without exception text, call `engine_for` zero times, and leave the registry engine map empty. No runtime defect found; no runtime change made.
 - [x] API Actions at test SHA `cc5d2800cc3007137e2fc6830e3924613e597c96`: [42461106394 PASS](https://github.com/Simplkz/SIM/actions/runs/42461106394), **219/219 tests** in 27.185 s; lock/export and loopback Compose/migration checks passed.
-- [ ] Check relevant Actions on the final docs-updated PR head and record the exact SHA.
+- [x] Verify API/Web Actions on docs-updated SHA `c4d79bab0d57ca5507466042cf57a33eb8bb86a7`: API [42461310939 PASS](https://github.com/Simplkz/SIM/actions/runs/42461310939), 219/219 tests in 20.616 s; Web [42461310937 PASS](https://github.com/Simplkz/SIM/actions/runs/42461310937), TypeScript, Playwright and production build.
 - [ ] Keep PR #26–#42 open/draft and unmerged pending separate review/owner decision.
 
 CP-007 remains read-only; Full G0 remains **NOT PASSED**.

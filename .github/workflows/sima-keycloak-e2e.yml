@@ -105,7 +105,7 @@ jobs:
           SESSION_SECRET: synthetic-ci-session-secret-at-least-32-bytes
         run: |
           cd apps/api
-          PYTHONPATH=src nohup uv run --locked --no-sync uvicorn sima.main:app --host 127.0.0.1 --port 8000 >/tmp/sim-api.log 2>&1 &
+          PYTHONPATH=src nohup uv run --locked --no-sync uvicorn sima.main:app --host 127.0.0.1 --port 8000 --no-access-log >/tmp/sim-api.log 2>&1 &
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8000/health/ready; then
               exit 0

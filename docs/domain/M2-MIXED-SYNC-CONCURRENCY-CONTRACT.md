@@ -173,6 +173,19 @@ The synthetic body-failure case passes at test SHA `cc5d2800cc3007137e2fc6830e39
 
 Together with the prior synthetic entry-failure and exit-failure tests, the stage outcomes remain: authentication/membership errors on entry map to their existing 401/404 responses, operational failures on entry/body/exit produce the existing generic 500, and every failure before successful verification/transaction exit has zero engine effects.
 
+## Post-session engine failure contract
+
+Scope: the request has passed `tenant_transaction` completely; only existing synthetic engine/simulator error types are injected. Use a valid tenant session and valid sync command. Record the expected HTTP and state behavior before adding API tests.
+
+| Failure point | Existing synthetic error | Expected HTTP/API result | Required state and diagnostics |
+|---|---|---|---|
+| Engine acquisition, before dashboard/sync method starts | `IntegrationError` from the synthetic registry factory | Generic HTTP 500 `Internal Server Error`; no error detail | No engine cached; all tenant state unchanged; no run diagnostic because no engine operation began |
+| Dashboard read after an engine exists | `IntegrationError` from `dashboard()` | Generic HTTP 500 `Internal Server Error`; no error detail | No records/checkpoint/last-success mutation; existing run history remains unchanged; no dashboard failure is added as a sync run |
+| Sync before first simulator page is accepted | Existing bounded `SimulatorTransientError` retries become `IntegrationError("simulator_unavailable")` inside engine | HTTP 200 with `run.status="failed"` and stable content-free `error_code` | One failed run diagnostic is appended; zero records inserted; checkpoint and last-success unchanged |
+| Sync after one or more pages have been staged but before commit | Existing bounded simulator transient failure after the first page | HTTP 200 with `run.status="failed"` and stable content-free `error_code` | Failed run diagnostic is appended; `inserted_records=0`; staged records are discarded; committed records, checkpoint and last-success remain unchanged |
+
+After either handled sync failure, dashboard read must retain the failed run diagnostic and show the unchanged committed state. For an unhandled engine acquisition or dashboard-read `IntegrationError`, the API keeps the existing generic 500 behavior; no new error mapping is introduced. Tests use only synthetic fixtures/in-memory engines and existing `IntegrationError`/`SimulatorTransientError` classes. This contract does not assert rollback of an unexpected arbitrary exception occurring after the engine commit boundary; that case requires a separately defined failure contract.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

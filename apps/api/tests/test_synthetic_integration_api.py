@@ -1114,6 +1114,13 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         self.assertEqual(engine.checkpoint.delta_cursor, checkpoint_before.delta_cursor)
         history_after_lost = after_lost["monitoring"]["runs"]
         self.assertEqual([run["status"] for run in history_after_lost], ["success", "success", "success"])
+        self.assertEqual([run["mode"] for run in history_after_lost], ["full", "delta", "full"])
+        self.assertEqual(history_after_lost[-1]["inserted_records"], 0)
+        self.assertFalse(history_after_lost[-1]["checkpoint_advanced"])
+        self.assertEqual(
+            history_after_lost[-1]["last_success_at"],
+            after_lost["monitoring"]["last_success_at"],
+        )
         self.assertEqual(len({run["run_id"] for run in history_after_lost}), 3)
 
         retry = sync("full")
@@ -1128,7 +1135,11 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         history = after_retry["monitoring"]["runs"]
         self.assertEqual([run["status"] for run in history], ["success"] * 4)
         self.assertEqual(len({run["run_id"] for run in history}), 4)
+        self.assertEqual([run["mode"] for run in history], ["full", "delta", "full", "full"])
         self.assertEqual(history[-1]["run_id"], retry_run["run_id"])
+        self.assertEqual(history[-1]["inserted_records"], 0)
+        self.assertFalse(history[-1]["checkpoint_advanced"])
+        self.assertEqual(history[-1]["last_success_at"], after_retry["monitoring"]["last_success_at"])
 
     def test_delta_retry_after_response_loss_resumes_at_committed_cursor_without_duplicate_record(self) -> None:
         app = create_app(
@@ -1181,7 +1192,15 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         ]
         self.assertEqual({row["source_revision"] for row in delta_versions},
                          {"synthetic-balance-rev-1", "synthetic-balance-rev-2"})
-        self.assertEqual([run["status"] for run in after_lost["monitoring"]["runs"]], ["success", "success"])
+        history_after_lost = after_lost["monitoring"]["runs"]
+        self.assertEqual([run["status"] for run in history_after_lost], ["success", "success"])
+        self.assertEqual([run["mode"] for run in history_after_lost], ["full", "delta"])
+        self.assertEqual(history_after_lost[-1]["inserted_records"], 1)
+        self.assertTrue(history_after_lost[-1]["checkpoint_advanced"])
+        self.assertEqual(
+            history_after_lost[-1]["last_success_at"],
+            after_lost["monitoring"]["last_success_at"],
+        )
 
         retry = asyncio.run(
             _request(
@@ -1202,6 +1221,10 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         history = after_retry["monitoring"]["runs"]
         self.assertEqual([run["status"] for run in history], ["success"] * 3)
         self.assertEqual(len({run["run_id"] for run in history}), 3)
+        self.assertEqual([run["mode"] for run in history], ["full", "delta", "delta"])
+        self.assertEqual(history[-1]["fetched_records"], 0)
+        self.assertEqual(history[-1]["inserted_records"], 0)
+        self.assertFalse(history[-1]["checkpoint_advanced"])
         self.assertEqual(history[-1]["run_id"], retry_run["run_id"])
         self.assertEqual(after_retry["monitoring"]["last_success_at"], retry_run["observed_at"])
 

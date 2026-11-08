@@ -12,14 +12,23 @@ Status checked 2026-11-08 for draft PR #47.
 - No environment variables are configured.
 - Production branch tracking is set to the non-existent sentinel `sim-preview-only-never-production`.
 - Automatic assignment of custom Production domains is disabled.
-- Ignored Build Step remains fail-closed for Production: `if [ "$VERCEL_ENV" == "preview" ]; then exit 1; else exit 0; fi`. Vercel's convention is exit 0 = skip, exit 1 = build.
+- Ignored Build Step is fail-closed for Production: `if [ "$VERCEL_ENV" == "preview" ]; then exit 1; else exit 0; fi`. Vercel convention: exit 0 = skip, exit 1 = build.
 
 ## Deployment result
 
-A manual attempt for commit `bcdfeb78648dc1047d08b6e69f5f0ce2c096bb44` was classified by Vercel as Production, then canceled before the build because the Ignored Build Step returned exit code 0. This is a safeguard working as configured; it is **not** a successful Preview deployment. Vercel showed no Production Deployment and said the Production domain was not serving traffic. No Production build or serving deployment was observed.
+The first manual attempt for commit `bcdfeb78648dc1047d08b6e69f5f0ce2c096bb44` was classified as Production and canceled before build because the Ignored Build Step returned exit code 0. No Production build or serving deployment occurred. The project overview showed no Production Deployment and that the Production domain was not serving traffic.
 
-After the Production branch sentinel and domain-assignment guard were saved, a new GitHub push to the feature branch is required to trigger the normal Git Preview path. Verify the deployment environment and exact commit before treating it as a usable Preview. If Vercel still classifies the feature branch as Production, stop; do not retry manually or weaken the guards.
+After saving the Production branch sentinel and disabling automatic Production-domain assignment, a Git push to the feature branch created a real Preview:
+
+- Vercel deployment: `8BTjQgzvdqZShS3jKyD9GX3TQfMQ`
+- Environment/status: Preview / Ready
+- Source branch: `codex/sim-idempotency-semantics-proposal-20261108`
+- Deployed commit: `6d301b6bd2755b8be28e27fbb7e8787b1c420b52`
+- Preview URL: https://project-a974o-d5d7zux4x-simplkz.vercel.app/
+- GitHub Web workflow for this commit: run [42470112497 — success](https://github.com/Simplkz/SIM/actions/runs/42470112497).
+
+The Preview requires Vercel Authentication. A docs-only update creates a new commit and therefore a new Preview deployment; verify environment, status, and commit for the current branch head before sharing a replacement URL.
 
 ## Scope
 
-This operational note records the Vercel setup only. It does not approve the unresolved idempotency response proposals in PR #47, add runtime behavior, or change CP-007. No real 1C, customer data, credentials, Preview, staging, or production application data were used. Full G0 remains **NOT PASSED**.
+This operational note does not approve unresolved idempotency response proposals in PR #47, add runtime behavior, or change CP-007. No real 1C, customer data, credentials, staging, or Production application data were used. Full G0 remains **NOT PASSED**.

@@ -476,4 +476,15 @@ To prevent this feature branch from creating Vercel deployments while keeping Gi
 
 Implementation SHA `77b6fb651b4b987e9960e773d3de2c8c8d347bab`: Web Actions [run 42494579641 — PASS](https://github.com/Simplkz/SIM/actions/runs/42494579641), TypeScript, **14/14 Playwright tests** (35.4 s), production build. This was a CI build, not a deployment.
 
-No OIDC, 1C, real data, API, CP-007, schema, roles or permissions changed. Draft [PR #53](https://github.com/Simplkz/SIM/pull/53) is stacked on PR #52; PR #49–#52 remain open/draft. No merge or deployment occurred. Full G0 remains **NOT PASSED**.
+No OIDC, 1C, real data, API, CP-007, schema, roles or permissions changed. [PR #53](https://github.com/Simplkz/SIM/pull/53) is open and ready for review, stacked on PR #52; PR #49–#52 remain open/draft. No merge or deployment occurred. Full G0 remains **NOT PASSED**.
+
+
+## CP-009 — bilingual keyboard skip link (2026-11-08)
+
+The workspace skip link now uses the existing RU/KZ locale dictionary: “Перейти к основному содержимому” in Russian and “Негізгі мазмұнға өту” in Kazakh. A synthetic Playwright test checks each accessible name, keyboard Tab focus, Enter navigation to `#main-content`, and language switching. The test uses only a synthetic 401 session and exposes no tenant data.
+
+The feature branch `codex/sim-cp009-localized-skip-link-20261108` is disabled for Vercel automatic deployments by its exact-branch `git.deploymentEnabled: false` entry in `apps/web/vercel.json`; GitHub Actions remain enabled. GitHub showed only the Actions check and no Vercel check/status for this head. The GitHub connector could not read the Vercel deployment inventory, so no claim is made about that external inventory.
+
+Code SHA `f67b7abff06a93e180ccf1eecf8ee3f76eee975c`: push Web run [42499151401 — PASS](https://github.com/Simplkz/SIM/actions/runs/42499151401) and PR Web run [42499491490 — PASS](https://github.com/Simplkz/SIM/actions/runs/42499491490), both on this SHA: TypeScript, **15/15 Playwright tests** (35.2 s push; 35.9 s PR), production build.
+
+[Draft PR #54](https://github.com/Simplkz/SIM/pull/54) is stacked on [PR #53](https://github.com/Simplkz/SIM/pull/53), which remains open and ready for review; PR #49–#52 remain open/draft. No merge or deployment was requested. Full G0 remains **NOT PASSED**.

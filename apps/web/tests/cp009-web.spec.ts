@@ -75,7 +75,7 @@ async function focusByKeyboard(page: any, target: any) {
     await page.keyboard.press("Tab");
     if (await target.evaluate((element: Element) => element === document.activeElement)) return;
   }
-  throw new Error("Retry control was not reachable by keyboard tab navigation");
+  throw new Error("Target control was not reachable by keyboard tab navigation");
 }
 
 async function fulfillJson(route: any, status: number, value: unknown) {
@@ -429,3 +429,31 @@ for (const scenario of retryErrorScenarios) {
     });
   }
 }
+
+
+test("skip link follows RU/KZ locale and reaches main content by keyboard", async ({ page }) => {
+  await mockNoSession(page);
+  await page.goto("/workspace");
+
+  const russianSkipLink = page.getByRole("link", { name: "Перейти к основному содержимому", exact: true });
+  await expect(russianSkipLink).toHaveAttribute("href", "#main-content");
+  await focusByKeyboard(page, russianSkipLink);
+  await expect(russianSkipLink).toBeFocused();
+  await expect(russianSkipLink).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main-content$/);
+
+  await page.getByRole("button", { name: "Язык интерфейса" }).click();
+  await expect(page.getByRole("heading", { name: "SIM жұмыс ортасы" })).toBeVisible();
+  const kazakhSkipLink = page.getByRole("link", { name: "Негізгі мазмұнға өту", exact: true });
+  await expect(kazakhSkipLink).toHaveAttribute("href", "#main-content");
+  await page.evaluate(() => {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+  await focusByKeyboard(page, kazakhSkipLink);
+  await expect(kazakhSkipLink).toBeFocused();
+  await expect(kazakhSkipLink).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main-content$/);
+});

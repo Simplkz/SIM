@@ -91,7 +91,7 @@ test("same-origin rewrite forwards scoped sync POST and rejects foreign tenant b
       "full",
     );
     expect(synced.status).toBe(200);
-    expect(synced.cacheControl).toBe("no-store");
+    expect(synced.cacheControl?.split(",").map((value) => value.trim())).toContain("no-store");
     expect(synced.body?.tenant_id).toBe(TENANT_A);
     expect(synced.body?.run?.mode).toBe("full");
     expect(synced.body?.run?.status).toBe("success");

@@ -83,6 +83,18 @@ Expected API/dashboard behavior:
 - A never sees B's failed diagnostic; B never sees A's sync diagnostics or sixth revision. Dashboard `tenant_id`, record tags, checkpoint, last-success and run list are checked together.
 - A session requesting a tenant it does not belong to continues to fail closed. This API test checks the in-memory registry plus test session boundary; it is not evidence of database/RLS behavior or runtime integration security.
 
+## Session/tenant mismatch denial and no mutation
+
+The synthetic integration dashboard and sync routes must bind the requested tenant header to the tenant returned by the authenticated session/membership context before accessing the registry or engine.
+
+From two initialized tenants with distinct synthetic states (A has a successful full+delta history and six revisions; B has a failed delta-before-full plus successful full and five revisions), exercise both mismatch directions for both routes:
+- A's session cookie with B's tenant header; and
+- B's session cookie with A's tenant header.
+
+Expected result for each mismatch: fail closed with `404 tenant_not_available`. No dashboard from the other tenant is returned, no sync operation runs, and neither tenant's records, checkpoint, last-success timestamp, or diagnostic history changes. Capture both valid tenant dashboards before the mismatched requests and assert exact equality after them. The fixture intentionally shares source identities and engine-local run IDs, so isolation must derive from trusted session/tenant binding, not identifier uniqueness.
+
+This verifies only the synthetic FastAPI session boundary and in-memory registry. It is not a database/RLS or production authorization guarantee.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

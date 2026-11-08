@@ -383,3 +383,14 @@ Review не подтвердил defect реализации, runtime-повед
 - [x] API [run 42454647170: PASS](https://github.com/Simplkz/SIM/actions/runs/42454647170), **214/214**, для code/test SHA `24ebe9c3c3a7e3f30d87c8d4bef74fe35b455c42`; lock/export, loopback Compose/PostgreSQL, migration cycle.
 
 No implementation change; no defect confirmed. Synthetic API/session and in-memory test only, not database/RLS evidence. CP-007 remains read-only; no real 1C/data, schema, roles, permissions, main or deployment changes. PR #37 remains draft. Full G0 remains **NOT PASSED**.
+
+## M2 follow-up — missing/unknown/unsuitable session denial
+
+- [x] Record the fail-closed contract before the test: missing/unknown session → `401 authentication_required`; known session without requested-tenant membership → `404 tenant_not_available`.
+- [x] Exercise dashboard and sync for each session condition, including both directions of tenant mismatch, with valid synthetic sync commands.
+- [x] Seed two distinct tenant histories; verify invalid requests make zero `registry.engine_for` calls and preserve registry keys, engine identities, complete dashboards, records, checkpoint, last-success, and diagnostics.
+- [x] Confirm review found no implementation defect; API/runtime behavior is unchanged.
+- [x] API code/test SHA `4aa69e8b7f2bc19446beb95ea8483673bfdbde37`: [run 42456058399: PASS](https://github.com/Simplkz/SIM/actions/runs/42456058399), **215/215 Python tests**, lock/export checks, loopback-only Compose/PostgreSQL, Alembic cycle.
+- [x] Documentation head `f94c5ae50fc7ea63c6c6983ac502e061c542baab`: API [run 42456293384: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293384), 215/215; Web [run 42456293378: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293378), TypeScript, Playwright 4/4, production build. Final-head rerun for this note-only update is linked in draft PR #38.
+
+Synthetic FastAPI/session and in-memory-registry coverage only; it is not DB/RLS or production-auth evidence. CP-007 remains read-only; no real 1C, user data, schema, role, permission, main, merge or deployment change. Full G0 remains **NOT PASSED**. PR #38 remains open/draft on PR #37.

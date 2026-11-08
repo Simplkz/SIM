@@ -355,3 +355,13 @@ Synthetic-only; API test does not establish database/RLS isolation. Full G0 rema
 - [x] Подтвердить, что исправление реализации не требуется; покрытие synthetic API/session boundary не трактуется как DB/RLS проверка.
 
 CP-007 read-only; no 1C or real data; Full G0 remains **NOT PASSED**.
+
+## M2 — отсутствие/неизвестная/неподходящая сессия
+
+- [x] До тестов записан контракт отказа: нет cookie или неизвестный token → `401 authentication_required`; известная сессия без membership запрошенного tenant → `404 tenant_not_available`.
+- [x] Для dashboard и sync проверены все три случая; для tenant mismatch проверены оба направления. Sync отправляет валидную синтетическую команду.
+- [x] До отказов созданы разные synthetic histories двух tenant; проверено, что invalid requests не вызывают `registry.engine_for`, не создают engines и не меняют registry, records, checkpoint, last-success или diagnostics.
+- [x] API code/test SHA `4aa69e8b7f2bc19446beb95ea8483673bfdbde37`: [run 42456058399: PASS](https://github.com/Simplkz/SIM/actions/runs/42456058399), **215/215 тестов**, lock/export, loopback-only Compose/PostgreSQL, Alembic cycle.
+- [x] Документационный SHA `f94c5ae50fc7ea63c6c6983ac502e061c542baab`: API [run 42456293384: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293384), 215/215; Web [run 42456293378: PASS](https://github.com/Simplkz/SIM/actions/runs/42456293378), TypeScript, Playwright 4/4 и production build. Повторные проверки итогового head после этой записи прикреплены к draft PR #38.
+
+Это только synthetic FastAPI/session boundary и in-memory registry, не доказательство DB/RLS или production auth. CP-007 остаётся read-only; реальные 1С/данные, схема, роли, permissions, main, merge и deployment не менялись. Full G0 остаётся **NOT PASSED**.

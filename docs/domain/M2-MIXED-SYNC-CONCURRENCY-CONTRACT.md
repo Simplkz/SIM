@@ -95,6 +95,22 @@ Expected result for each mismatch: fail closed with `404 tenant_not_available`. 
 
 This verifies only the synthetic FastAPI session boundary and in-memory registry. It is not a database/RLS or production authorization guarantee.
 
+## Missing, unknown and unsuitable session denial
+
+Both enabled synthetic routes — read-only dashboard and sync command — must complete session/membership verification before calling the tenant registry or obtaining an engine.
+
+For the requested tenant header, the expected content-safe outcomes are:
+
+- **No session cookie:** HTTP 401, `authentication_required`.
+- **Unknown session token:** HTTP 401, `authentication_required`.
+- **Known session whose membership does not include the requested tenant:** HTTP 404, `tenant_not_available`.
+
+Apply each case to both dashboard and sync. For the unsuitable-session case, exercise both directions (session A requesting tenant B and session B requesting tenant A). Sync requests use a valid synthetic command so the test measures session authorization rather than command validation.
+
+Seed both registry engines before negative requests with distinct histories, then record complete dashboard snapshots and engine identities. During the negative-request matrix, instrument `registry.engine_for` and require zero calls. This proves failed requests do not lazily create an engine or reach an existing one. Afterwards, compare both complete dashboards and registry keys/engine identities to their snapshots. Records, checkpoint, last-success, diagnostic history and registry membership must remain unchanged.
+
+This is a synthetic FastAPI/session and in-memory registry contract only. It does not establish database/RLS isolation, a production identity provider, or real 1C authorization.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

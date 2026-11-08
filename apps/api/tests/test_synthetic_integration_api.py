@@ -619,6 +619,69 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
             {"engine_accesses": [], "engine_states": {}},
         )
 
+    def test_session_context_body_operational_error_fails_closed_without_engine_access(self) -> None:
+        class _BodyFailingTenantContext:
+            @property
+            def tenant_id(self) -> str:
+                raise psycopg.OperationalError("synthetic context body failure")
+
+        class _BodyFailingSessions:
+            @contextmanager
+            def tenant_transaction(self, session_token: str | None, tenant_id: str):
+                yield object(), _BodyFailingTenantContext()
+
+        app = create_app(
+            Settings(
+                environment="test",
+                log_level="INFO",
+                database_url=None,
+                synthetic_m2_enabled=True,
+            ),
+            session_store=_BodyFailingSessions(),
+        )
+        registry = app.state.synthetic_integration_registry
+        original_engine_for = registry.engine_for
+        engine_accesses: list[str] = []
+
+        def track_engine_access(tenant_id: str) -> Any:
+            engine_accesses.append(tenant_id)
+            return original_engine_for(tenant_id)
+
+        registry.engine_for = track_engine_access
+        endpoints = (
+            ("/v1/synthetic/integration/dashboard", "GET", b""),
+            ("/v1/synthetic/integration/sync", "POST", b'{"mode":"full"}'),
+        )
+        for path, method, body in endpoints:
+            response = asyncio.run(
+                _request(
+                    app,
+                    path,
+                    method=method,
+                    body=body,
+                    capture_server_error=True,
+                )
+            )
+            self.assertEqual(_status(response), 500)
+            response_body = b"".join(
+                item.get("body", b"")
+                for item in response
+                if item["type"] == "http.response.body"
+            )
+            self.assertEqual(response_body, b"Internal Server Error")
+            self.assertNotIn(b"synthetic context body failure", response_body)
+            self.assertEqual(
+                [
+                    item["class"]
+                    for item in response
+                    if item["type"] == "test.server_error"
+                ],
+                ["OperationalError"],
+            )
+
+        self.assertEqual(engine_accesses, [])
+        self.assertEqual(registry._engines, {})
+
     def test_session_store_operational_error_fails_closed_without_engine_access(self) -> None:
         class _UnavailableSessions:
             @contextmanager

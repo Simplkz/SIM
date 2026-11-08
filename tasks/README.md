@@ -376,3 +376,13 @@ CP-007 read-only; no 1C or real data; Full G0 remains **NOT PASSED**.
 - [x] Web workflow не запускался для API/config/test-only SHA; проверки итогового документационного SHA будут указаны в draft PR #39.
 
 Runtime-код не менялся, дефект не подтверждён. Synthetic configuration/API tests не подтверждают production auth или deployment settings. CP-007 read-only, Full G0 — **NOT PASSED**; нет 1С, реальных данных, ролей, схемы, permissions, main, merge или deployment.
+
+## M2 — fail-closed при ошибке SessionStore
+
+- [x] До теста записано существующее поведение: `psycopg.OperationalError` не имеет специального HTTP-маппинга; FastAPI возвращает общий 500 `Internal Server Error` без исходного текста ошибки.
+- [x] Синтетический SessionStore fake падает до выдачи tenant context; проверены dashboard и sync с валидными запросами.
+- [x] Проверено, что `registry.engine_for` не вызывается и map движков остаётся пустой.
+- [x] API code/test SHA `642640625d2638b4c336758bcdfda3c9dad5080f`: [run 42458688053: PASS](https://github.com/Simplkz/SIM/actions/runs/42458688053), **217/217 тестов**, lock/export, loopback Compose/PostgreSQL, Alembic cycle.
+- [ ] Проверить Actions на окончательном документационном SHA; добавить run-ссылки в draft PR #40.
+
+Это синтетическая проверка fail-closed API boundary, не outage/recovery тест базы или production policy. Runtime-код не менялся; CP-007 read-only, Full G0 — **NOT PASSED**. Нет 1С, реальных данных, schema/roles/permissions, main, merge или deployment.

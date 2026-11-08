@@ -350,6 +350,144 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         self.assertEqual(after_a, before_a)
         self.assertEqual(after_b, before_b)
 
+    def test_missing_unknown_and_unsuitable_sessions_do_not_access_or_mutate_registry(self) -> None:
+        session_a = "sima_session=synthetic-session-a"
+        session_b = "sima_session=synthetic-session-b"
+
+        def sync(tenant: str, cookie: str, mode: str) -> dict[str, Any]:
+            response = asyncio.run(
+                _request(
+                    self.app,
+                    "/v1/synthetic/integration/sync",
+                    method="POST",
+                    tenant=tenant,
+                    cookie=cookie,
+                    body=json.dumps({"mode": mode}).encode("utf-8"),
+                )
+            )
+            self.assertEqual(_status(response), 200)
+            return _body(response)["run"]
+
+        def dashboard(tenant: str, cookie: str) -> dict[str, Any]:
+            response = asyncio.run(
+                _request(
+                    self.app,
+                    "/v1/synthetic/integration/dashboard",
+                    tenant=tenant,
+                    cookie=cookie,
+                )
+            )
+            self.assertEqual(_status(response), 200)
+            return _body(response)
+
+        # Seed distinct engine states before guarding access: A has a successful
+        # full+delta history; B has a failed delta followed by a successful full.
+        self.assertEqual(sync(TENANT_A, session_a, "full")["status"], "success")
+        self.assertEqual(sync(TENANT_A, session_a, "delta")["status"], "success")
+        failed_b = sync(TENANT_B, session_b, "delta")
+        self.assertEqual(
+            (failed_b["status"], failed_b["error_code"]),
+            ("failed", "full_sync_required"),
+        )
+        self.assertEqual(sync(TENANT_B, session_b, "full")["status"], "success")
+
+        before = {
+            TENANT_A: dashboard(TENANT_A, session_a),
+            TENANT_B: dashboard(TENANT_B, session_b),
+        }
+        registry = self.app.state.synthetic_integration_registry
+        engines_before = dict(registry._engines)
+        identities_before = {tenant: id(engine) for tenant, engine in engines_before.items()}
+        self.assertEqual(set(engines_before), {TENANT_A, TENANT_B})
+
+        original_engine_for = registry.engine_for
+        registry_accesses: list[str] = []
+
+        def track_engine_access(tenant_id: str) -> Any:
+            registry_accesses.append(tenant_id)
+            return original_engine_for(tenant_id)
+
+        registry.engine_for = track_engine_access
+
+        def assert_rejected(
+            *,
+            path: str,
+            method: str,
+            tenant: str,
+            cookie: str | None,
+            expected_status: int,
+            expected_detail: str,
+        ) -> None:
+            response = asyncio.run(
+                _request(
+                    self.app,
+                    path,
+                    method=method,
+                    tenant=tenant,
+                    cookie=cookie,
+                    body=(b'{"mode":"delta"}' if method == "POST" else b""),
+                )
+            )
+            self.assertEqual(_status(response), expected_status)
+            self.assertEqual(_body(response), {"detail": expected_detail})
+
+        try:
+            for tenant in (TENANT_A, TENANT_B):
+                for path, method in (
+                    ("/v1/synthetic/integration/dashboard", "GET"),
+                    ("/v1/synthetic/integration/sync", "POST"),
+                ):
+                    assert_rejected(
+                        path=path,
+                        method=method,
+                        tenant=tenant,
+                        cookie=None,
+                        expected_status=401,
+                        expected_detail="authentication_required",
+                    )
+                    assert_rejected(
+                        path=path,
+                        method=method,
+                        tenant=tenant,
+                        cookie="sima_session=synthetic-session-unknown",
+                        expected_status=401,
+                        expected_detail="authentication_required",
+                    )
+
+            for cookie, foreign_tenant in (
+                (session_a, TENANT_B),
+                (session_b, TENANT_A),
+            ):
+                for path, method in (
+                    ("/v1/synthetic/integration/dashboard", "GET"),
+                    ("/v1/synthetic/integration/sync", "POST"),
+                ):
+                    assert_rejected(
+                        path=path,
+                        method=method,
+                        tenant=foreign_tenant,
+                        cookie=cookie,
+                        expected_status=404,
+                        expected_detail="tenant_not_available",
+                    )
+        finally:
+            registry.engine_for = original_engine_for
+
+        # Authorization failures stop before even looking up a tenant engine;
+        # both existing histories and the registry itself remain untouched.
+        self.assertEqual(registry_accesses, [])
+        self.assertEqual(set(registry._engines), set(engines_before))
+        self.assertEqual(
+            {tenant: id(engine) for tenant, engine in registry._engines.items()},
+            identities_before,
+        )
+        after = {
+            TENANT_A: dashboard(TENANT_A, session_a),
+            TENANT_B: dashboard(TENANT_B, session_b),
+        }
+        self.assertEqual(after, before)
+
+
     def test_sync_rejects_payload_tenant_and_unknown_command_fields_without_echo(self) -> None:
         marker = b"private-synthetic-marker"
         response = asyncio.run(

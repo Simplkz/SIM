@@ -433,3 +433,10 @@ Synthetic only; no 1C, real data, persistence or idempotency-key API. CP-007 rem
 Предложены для отдельного согласования: одинаковый ключ с изменённым fingerprint → content-free conflict без обращения к engine; параллельный одинаковый запрос → одно исполнение и ожидание/присоединение, с ограниченным in-progress ответом; завершённый повтор → прежний статус/result reference без нового запуска или диагностики. Коды и ответы не существуют в текущем API.
 
 Ни API, schema, persistence, ни runtime не менялись. TTL, конфликтный response mapping, ожидание конкурентного запроса, replay representation, атомарность и recovery остаются открытыми. CP-007 read-only; Full G0 **NOT PASSED**.
+
+
+## M2 — синтетическая синхронизация через Web rewrite (2026-11-08)
+
+Добавлен отдельный Playwright сценарий: браузер проходит через Next.js same-origin `/v1` rewrite к loopback FastAPI и выполняет синтетический `POST full sync`. Проверяются успешный ответ и `no-store`, сохранение набора записей и checkpoint, новая запись запуска в диагностике, отказ `404` для чужого tenant до эффекта, неизменность состояния своего tenant и пустое состояние второго tenant. Cookies очищаются в `finally`; используется только test-only in-memory harness из draft PR #49.
+
+На implementation head `752ac14b462b1c226373e5a1ed40b4f5ca46d347` GitHub Actions Web [run 42488057235](https://github.com/Simplkz/SIM/actions/runs/42488057235) прошёл: TypeScript, **6 Playwright tests** (15.3 s) и production build. Первый run [42487761907](https://github.com/Simplkz/SIM/actions/runs/42487761907) упал только на точном сравнении значения заголовка: браузер объединил два одинаковых `no-store` в `no-store, no-store`. Проверка изменена на наличие директивы после разделения; API/runtime код не менялся. Этот результат не подтверждает OIDC, hosted API, БД/RLS, реальную 1С или production readiness. PR #50 остаётся draft поверх PR #49; Full G0 — **NOT PASSED**.

@@ -3,15 +3,18 @@ import { expect, test, type Page } from "@playwright/test";
 const TENANT_A = "00000000-0000-4000-8000-000000000001";
 const TENANT_B = "00000000-0000-4000-8000-000000000002";
 
+type RunSummary = { run_id: string; mode: string; status: string; error_code?: string | null };
 type ApiPayload = {
   detail?: string;
   tenants?: Array<{ id: string; name: string }>;
   tenant_id?: string;
   name?: string;
   records?: Array<{ tenant_id: string }>;
-  monitoring?: { record_versions?: number };
+  run?: RunSummary;
+  sync_checkpoint?: { full_snapshot_id: string | null; delta_cursor_available: boolean };
+  monitoring?: { record_versions?: number; runs?: RunSummary[] };
 };
-type ApiResult = { status: number; body: ApiPayload | null };
+type ApiResult = { status: number; body: ApiPayload | null; cacheControl?: string | null };
 
 test.skip(
   process.env.SIMA_LOOPBACK_API_E2E !== "true",
@@ -29,8 +32,31 @@ async function apiGet(page: Page, path: string, tenantId?: string): Promise<ApiR
       cache: "no-store",
     });
     const body = await response.json().catch(() => null) as ApiPayload | null;
-    return { status: response.status, body };
+    return { status: response.status, body, cacheControl: response.headers.get("cache-control") };
   }, { requestPath: path, selectedTenant: tenantId });
+}
+
+async function apiPost(
+  page: Page,
+  path: string,
+  tenantId: string,
+  mode: "full" | "delta",
+): Promise<ApiResult> {
+  return page.evaluate(async ({ requestPath, selectedTenant, syncMode }) => {
+    const response = await fetch(requestPath, {
+      method: "POST",
+      headers: new Headers({
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-SIMA-Tenant-ID": selectedTenant,
+      }),
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify({ mode: syncMode }),
+    });
+    const body = await response.json().catch(() => null) as ApiPayload | null;
+    return { status: response.status, body, cacheControl: response.headers.get("cache-control") };
+  }, { requestPath: path, selectedTenant: tenantId, syncMode: mode });
 }
 
 async function setSyntheticSession(page: Page, value: string): Promise<void> {
@@ -44,6 +70,76 @@ async function setSyntheticSession(page: Page, value: string): Promise<void> {
     sameSite: "Strict",
   }]);
 }
+
+test("same-origin rewrite forwards scoped sync POST and rejects foreign tenant before engine effects", async ({ page }) => {
+  await page.goto("/workspace");
+
+  try {
+    await setSyntheticSession(page, "synthetic-session-a");
+    const dashboardBefore = await apiGet(
+      page,
+      "/v1/synthetic/integration/dashboard",
+      TENANT_A,
+    );
+    expect(dashboardBefore.status).toBe(200);
+    expect(dashboardBefore.body?.monitoring?.record_versions).toBeGreaterThan(0);
+
+    const synced = await apiPost(
+      page,
+      "/v1/synthetic/integration/sync",
+      TENANT_A,
+      "full",
+    );
+    expect(synced.status).toBe(200);
+    expect(synced.cacheControl?.split(",").map((value) => value.trim())).toContain("no-store");
+    expect(synced.body?.tenant_id).toBe(TENANT_A);
+    expect(synced.body?.run?.mode).toBe("full");
+    expect(synced.body?.run?.status).toBe("success");
+
+    const dashboardAfterSync = await apiGet(
+      page,
+      "/v1/synthetic/integration/dashboard",
+      TENANT_A,
+    );
+    expect(dashboardAfterSync.status).toBe(200);
+    expect(dashboardAfterSync.body?.records).toEqual(dashboardBefore.body?.records);
+    expect(dashboardAfterSync.body?.sync_checkpoint?.full_snapshot_id)
+      .toBe(dashboardBefore.body?.sync_checkpoint?.full_snapshot_id);
+    expect(dashboardAfterSync.body?.monitoring?.runs?.length)
+      .toBe((dashboardBefore.body?.monitoring?.runs?.length ?? 0) + 1);
+    expect(dashboardAfterSync.body?.monitoring?.runs?.at(-1)?.run_id)
+      .toBe(synced.body?.run?.run_id);
+
+    const deniedSync = await apiPost(
+      page,
+      "/v1/synthetic/integration/sync",
+      TENANT_B,
+      "full",
+    );
+    expect(deniedSync.status).toBe(404);
+    expect(deniedSync.body?.detail).toBe("tenant_not_available");
+
+    const dashboardAfterDenial = await apiGet(
+      page,
+      "/v1/synthetic/integration/dashboard",
+      TENANT_A,
+    );
+    expect(dashboardAfterDenial.body).toEqual(dashboardAfterSync.body);
+
+    await setSyntheticSession(page, "synthetic-session-b");
+    const dashboardB = await apiGet(
+      page,
+      "/v1/synthetic/integration/dashboard",
+      TENANT_B,
+    );
+    expect(dashboardB.status).toBe(200);
+    expect(dashboardB.body?.records).toEqual([]);
+    expect(dashboardB.body?.monitoring?.record_versions).toBe(0);
+    expect(dashboardB.body?.monitoring?.runs).toEqual([]);
+  } finally {
+    await page.context().clearCookies();
+  }
+});
 
 test("same-origin rewrite reaches FastAPI and enforces synthetic tenant session scope", async ({ page }) => {
   await page.goto("/workspace");

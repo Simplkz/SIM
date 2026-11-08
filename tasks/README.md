@@ -383,6 +383,6 @@ Runtime-код не менялся, дефект не подтверждён. Sy
 - [x] Синтетический SessionStore fake падает до выдачи tenant context; проверены dashboard и sync с валидными запросами.
 - [x] Проверено, что `registry.engine_for` не вызывается и map движков остаётся пустой.
 - [x] API code/test SHA `642640625d2638b4c336758bcdfda3c9dad5080f`: [run 42458688053: PASS](https://github.com/Simplkz/SIM/actions/runs/42458688053), **217/217 тестов**, lock/export, loopback Compose/PostgreSQL, Alembic cycle.
-- [ ] Проверить Actions на окончательном документационном SHA; добавить run-ссылки в draft PR #40.
+- [x] Документационный SHA `daaec05039a16944e7d4be56058667c7c30e2b45`: API [run 42458851926: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851926), 217/217; Web [run 42458851917: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851917), TypeScript, Playwright 4/4, production build. Повторные Actions итогового head указываются в draft PR #40.
 
 Это синтетическая проверка fail-closed API boundary, не outage/recovery тест базы или production policy. Runtime-код не менялся; CP-007 read-only, Full G0 — **NOT PASSED**. Нет 1С, реальных данных, schema/roles/permissions, main, merge или deployment.

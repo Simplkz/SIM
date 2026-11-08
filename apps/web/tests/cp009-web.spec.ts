@@ -129,6 +129,7 @@ test("missing session API route is reported without pretending a session exists"
   await page.goto("/workspace");
 
   await expect(page.getByText("Подключение API", { exact: true })).toBeVisible();
+  await expect(page.getByText("Авторизованная сессия не найдена", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Маршрут SIM API недоступен в этом окружении/)).toBeVisible();
   await expect(page.getByLabel("Организация")).toBeDisabled();
   await expect(page.getByText("Synthetic Tenant Alpha")).toHaveCount(0);

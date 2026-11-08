@@ -429,3 +429,12 @@ The pre-fix test-only SHA `945f8108d78d5a291c9afcb466bb19acc69cfaef` exposed a c
 - Regression assertions: both routes return generic 500/no detail, `engine_for` is never called, and no tenant engine or sync records/checkpoint/run history are created.
 
 The source and tests remain synthetic/in-memory. This does not establish a production session-store recovery or error-mapping SLA. No 1C connection, persistence change, schema, migration, role, permission, CP-007 write, real data or deployment. PR #41 stays draft/open; #26–#40 remain draft/open/unmerged. Full G0 remains **NOT PASSED**. At the docs-updated commit `af923b03dbf6fb447ad0ccac642c9dfc79f5c87f`, API Actions [42460325140: PASS](https://github.com/Simplkz/SIM/actions/runs/42460325140) and Web Actions [42460325004: PASS](https://github.com/Simplkz/SIM/actions/runs/42460325004). Web completed TypeScript, Playwright browser acceptance and production build; API completed lock/export, loopback Compose/migration checks and the 218-test suite.
+
+
+## M2 SessionStore failure-phase tests — entry/body/exit fail-closed
+
+Draft PR [#42](https://github.com/Simplkz/SIM/pull/42) adds the contract before tests and covers the missing post-yield context-consumption failure. At SHA `cc5d2800cc3007137e2fc6830e3924613e597c96`, API [run 42461106394: PASS](https://github.com/Simplkz/SIM/actions/runs/42461106394) completed **219/219 tests** in 27.185 s. Locked dependency/export and loopback Compose/migration checks also passed.
+
+The synthetic test raises existing `psycopg.OperationalError` from the yielded context's `tenant_id` access and checks both dashboard and valid full-sync requests: generic HTTP 500 body, no exception-text disclosure, zero `registry.engine_for` calls, empty engine map. Existing tests cover entry (`SessionNotFound` 401, `TenantNotFound` 404, operational error generic 500) and exit operational error. No defect was found at body consumption; runtime code was not changed.
+
+No actual 1C, real data, schema, permissions, roles, CP-007 write access or deployment. PR #42 remains draft/open, based on #41; Full G0 remains **NOT PASSED**.

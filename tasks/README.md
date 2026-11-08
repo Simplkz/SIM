@@ -447,3 +447,14 @@ Only synthetic fixtures/in-memory state. No real 1C, CP-007 write change, roles,
 - [ ] Лишь после закрытия gates рассматривать синтетическую реализацию; до этого не менять API, схему, persistence или runtime.
 
 PR #26–#47 остаются открытыми draft. CP-007 read-only; Full G0 — **NOT PASSED**.
+
+
+## M2 — CI-only Next.js to FastAPI loopback acceptance
+
+- [x] Keep the test-only API harness guarded by an explicit CI opt-in; bind it only to 127.0.0.1 and use an in-memory synthetic session map and fixture.
+- [x] Exercise the existing same-origin /v1 rewrite from a Playwright browser.
+- [x] Cover anonymous 401, authenticated tenant-A read, rejection of tenant B with tenant-A session, isolation of tenant B, and unchanged tenant-A response after denial.
+- [x] Clear browser cookies in finally and let Playwright stop both processes; create no database rows or persistent fixtures.
+- [x] Record implementation SHA bff7aa825f3f55ba5588c2d7c9dd7fbac1f6d7db: Web run 42473783540 passed (TypeScript, 5/5 Playwright, production build); API run 42473783562 passed (lock/export, loopback migration cycle, 224/224 tests in 36.756s).
+
+No OIDC, real data, 1C, API/runtime permissions, schema, CP-007, Preview API, staging, or production change. Full G0 remains **NOT PASSED**.

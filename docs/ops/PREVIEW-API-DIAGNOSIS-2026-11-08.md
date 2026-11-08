@@ -39,3 +39,11 @@ Only after separate approval of the hosting/region and secret-handling approach 
 - No API, schema, migration, role, permission, CP-007, OIDC, 1C, or business data was changed or connected.
 - Only the authenticated Preview landing/workspace behavior and same-origin 404 were observed; this is not an API integration test.
 - PR #47 remains open/draft and unmodified by this branch. Full G0 remains **NOT PASSED**.
+
+## CI-only Next.js/FastAPI loopback acceptance — 2026-11-08
+
+The proposed browser-to-API check is implemented in this feature branch. GitHub Actions starts a test-only FastAPI process bound to 127.0.0.1:4174 and Next.js bound to 127.0.0.1:4173 with the existing same-origin rewrite. A Playwright browser reaches only /v1 through Next.js.
+
+The harness uses a fixed in-memory session map and the checked-in synthetic M2 fixture. It checks anonymous 401 responses, a synthetic tenant-A read, rejection of tenant B under tenant-A's session, an independent empty tenant-B read, and that tenant A's response remains unchanged after the rejected request. Browser cookies are cleared in a finally block; the in-memory API server is owned by Playwright webServer and is terminated when the run ends. No database or temporary persistent fixture is created.
+
+The harness is guarded by SIMA_LOOPBACK_API_E2E=true, uses no OIDC, credentials, real data, or 1C, and is not enabled in hosted Preview. It does not change API runtime, schema, roles, permissions, or CP-007. Implementation SHA bff7aa825f3f55ba5588c2d7c9dd7fbac1f6d7db passed exact-SHA checks: Web [run 42473783540](https://github.com/Simplkz/SIM/actions/runs/42473783540) — TypeScript, browser acceptance (5/5 passed, including the loopback test), and production build; API [run 42473783562](https://github.com/Simplkz/SIM/actions/runs/42473783562) — locked dependency/export checks, loopback Compose/migration cycle, and 224/224 synthetic tests in 36.756s. The final documentation-only commit is checked separately by Web Actions.

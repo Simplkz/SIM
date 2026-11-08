@@ -394,7 +394,7 @@ Runtime-код не менялся, дефект не подтверждён. Sy
 - [x] Add synthetic exit-failing SessionStore test for both dashboard and full sync. Pre-fix test run [42459846557](https://github.com/Simplkz/SIM/actions/runs/42459846557) confirmed a defect: the only failure was the new assertion; engine access occurred and sync mutated in-memory state before the request surfaced 500. 218 tests ran.
 - [x] Fix ordering: finish session transaction exit before calling `registry.engine_for`; preserve existing SessionNotFound/TenantNotFound mappings and allow the existing generic OperationalError 500.
 - [x] Verify fixed code at SHA `98a22efdd6179aebff049c28c499c7a27392a62e`: API Actions [42459992649 PASS](https://github.com/Simplkz/SIM/actions/runs/42459992649), **218/218 tests**, 21.030 s; lock/export, loopback Compose/database migrations and synthetic contracts passed.
-- [ ] Run API Actions on the final docs-updated PR head and record its exact SHA/results.
+- [x] Verify the docs-updated head at `af923b03dbf6fb447ad0ccac642c9dfc79f5c87f`: API Actions [42460325140 PASS](https://github.com/Simplkz/SIM/actions/runs/42460325140), Web Actions [42460325004 PASS](https://github.com/Simplkz/SIM/actions/runs/42460325004); TypeScript, browser acceptance, production build, lock/export, loopback Compose/migration checks and 218 API tests passed.
 - [ ] Keep PR #41 open/draft and the dependency chain #26–#41 unmerged until separate owner approval/review.
 - [ ] Keep real 1C/runtime adapter, real data and Full G0 blocked.
 

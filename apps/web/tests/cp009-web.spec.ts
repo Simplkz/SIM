@@ -606,6 +606,6 @@ test("entry page starts real Keycloak login and gives a generic callback error",
   await expect(login).toHaveAttribute("href", "/v1/auth/login");
 
   await page.goto("/?auth_error=login_failed");
-  await expect(page.getByRole("alert")).toContainText("Вход не выполнен");
+  await expect(page.getByRole("alert").filter({ hasText: "Вход не выполнен" })).toContainText("Вход не выполнен");
   await expect(page.getByText(/Проверьте настройки тестового провайдера/)).toBeVisible();
 });

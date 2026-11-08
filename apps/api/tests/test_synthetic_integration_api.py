@@ -11,6 +11,7 @@ from typing import Any
 from sima.config import Settings
 from sima.main import create_app
 from sima.sessions import SessionNotFound, TenantContext, TenantNotFound
+from sima.synthetic_integration import IntegrationError, SyntheticResponseSimulator
 
 
 TENANT_A = "00000000-0000-4000-8000-000000000001"
@@ -540,6 +541,232 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         self.assertEqual(_status(delta), 200)
         self.assertEqual(_body(delta)["run"]["error_code"], "full_sync_required")
         self.assertEqual(_body(dashboard)["monitoring"]["record_versions"], 0)
+
+    def test_engine_acquisition_failure_after_session_exit_is_generic_and_uncached(self) -> None:
+        class _TrackingSessions(_Sessions):
+            def __init__(self) -> None:
+                self.completed_transactions = 0
+
+            @contextmanager
+            def tenant_transaction(self, session_token: str | None, tenant_id: str):
+                with super().tenant_transaction(session_token, tenant_id) as verified:
+                    yield verified
+                self.completed_transactions += 1
+
+        sessions = _TrackingSessions()
+        app = create_app(
+            Settings(
+                environment="test",
+                log_level="INFO",
+                database_url=None,
+                synthetic_m2_enabled=True,
+            ),
+            session_store=sessions,
+        )
+        registry = app.state.synthetic_integration_registry
+
+        def fail_simulator_factory() -> SyntheticResponseSimulator:
+            raise IntegrationError("synthetic_engine_unavailable")
+
+        registry._simulator_factory = fail_simulator_factory
+        requests = (
+            ("/v1/synthetic/integration/dashboard", "GET", b""),
+            ("/v1/synthetic/integration/sync", "POST", b'{"mode":"full"}'),
+        )
+        for path, method, body in requests:
+            response = asyncio.run(
+                _request(
+                    app,
+                    path,
+                    method=method,
+                    body=body,
+                    capture_server_error=True,
+                )
+            )
+            self.assertEqual(_status(response), 500)
+            response_body = b"".join(
+                item.get("body", b"")
+                for item in response
+                if item["type"] == "http.response.body"
+            )
+            self.assertEqual(response_body, b"Internal Server Error")
+            self.assertNotIn(b"synthetic_engine_unavailable", response_body)
+            self.assertEqual(
+                [item["class"] for item in response if item["type"] == "test.server_error"],
+                ["IntegrationError"],
+            )
+
+        self.assertEqual(sessions.completed_transactions, 2)
+        self.assertEqual(registry._engines, {})
+
+
+    def test_dashboard_engine_failure_preserves_existing_sync_diagnostics(self) -> None:
+        app = create_app(
+            Settings(
+                environment="test",
+                log_level="INFO",
+                database_url=None,
+                synthetic_m2_enabled=True,
+            ),
+            session_store=_Sessions(),
+        )
+        registry = app.state.synthetic_integration_registry
+        failed_delta = asyncio.run(
+            _request(
+                app,
+                "/v1/synthetic/integration/sync",
+                method="POST",
+                body=b'{"mode":"delta"}',
+            )
+        )
+        self.assertEqual(_status(failed_delta), 200)
+        self.assertEqual(_body(failed_delta)["run"]["error_code"], "full_sync_required")
+        baseline = asyncio.run(
+            _request(
+                app,
+                "/v1/synthetic/integration/sync",
+                method="POST",
+                body=b'{"mode":"full"}',
+            )
+        )
+        self.assertEqual(_status(baseline), 200)
+        engine = registry.engine_for(TENANT_A)
+        state_before = engine.dashboard()
+        original_dashboard = engine.dashboard
+
+        def fail_dashboard() -> dict[str, Any]:
+            raise IntegrationError("synthetic_dashboard_failure")
+
+        engine.dashboard = fail_dashboard
+        try:
+            response = asyncio.run(
+                _request(
+                    app,
+                    "/v1/synthetic/integration/dashboard",
+                    capture_server_error=True,
+                )
+            )
+        finally:
+            engine.dashboard = original_dashboard
+
+        self.assertEqual(_status(response), 500)
+        response_body = b"".join(
+            item.get("body", b"")
+            for item in response
+            if item["type"] == "http.response.body"
+        )
+        self.assertEqual(response_body, b"Internal Server Error")
+        self.assertNotIn(b"synthetic_dashboard_failure", response_body)
+        self.assertEqual(
+            [item["class"] for item in response if item["type"] == "test.server_error"],
+            ["IntegrationError"],
+        )
+        self.assertEqual(engine.dashboard(), state_before)
+        self.assertEqual(len(state_before["monitoring"]["runs"]), 2)
+
+
+    def test_sync_failures_before_and_after_staging_keep_http_diagnostics_atomic(self) -> None:
+        class _TrackingSessions(_Sessions):
+            def __init__(self) -> None:
+                self.completed_transactions = 0
+
+            @contextmanager
+            def tenant_transaction(self, session_token: str | None, tenant_id: str):
+                with super().tenant_transaction(session_token, tenant_id) as verified:
+                    yield verified
+                self.completed_transactions += 1
+
+        sessions = _TrackingSessions()
+        app = create_app(
+            Settings(
+                environment="test",
+                log_level="INFO",
+                database_url=None,
+                synthetic_m2_enabled=True,
+            ),
+            session_store=sessions,
+        )
+        registry = app.state.synthetic_integration_registry
+        engine = registry.engine_for(TENANT_A)
+        before_first_page = engine.dashboard()
+        engine.simulator = SyntheticResponseSimulator.from_fixture(
+            registry._fixture, transient_failures={("full", None): 3}
+        )
+
+        failed_before_start = asyncio.run(
+            _request(
+                app,
+                "/v1/synthetic/integration/sync",
+                method="POST",
+                body=b'{"mode":"full"}',
+            )
+        )
+        self.assertEqual(_status(failed_before_start), 200)
+        failed_before_run = _body(failed_before_start)["run"]
+        self.assertEqual((failed_before_run["status"], failed_before_run["error_code"]),
+                         ("failed", "simulator_unavailable"))
+        self.assertEqual(failed_before_run["inserted_records"], 0)
+        self.assertFalse(failed_before_run["checkpoint_advanced"])
+        after_first_page_failure = engine.dashboard()
+        self.assertEqual(after_first_page_failure["records"], before_first_page["records"])
+        self.assertEqual(after_first_page_failure["sync_checkpoint"], before_first_page["sync_checkpoint"])
+        self.assertEqual(after_first_page_failure["monitoring"]["last_success_at"], None)
+        self.assertEqual(after_first_page_failure["monitoring"]["runs"][-1]["error_code"],
+                         "simulator_unavailable")
+
+        engine.simulator = SyntheticResponseSimulator.from_fixture(registry._fixture)
+        successful_full = asyncio.run(
+            _request(
+                app,
+                "/v1/synthetic/integration/sync",
+                method="POST",
+                body=b'{"mode":"full"}',
+            )
+        )
+        self.assertEqual(_status(successful_full), 200)
+        self.assertEqual(_body(successful_full)["run"]["status"], "success")
+        committed_before_delta = engine.dashboard()
+        delta_second_cursor = registry._fixture["delta_pages"][0]["next_cursor"]
+        self.assertIsInstance(delta_second_cursor, str)
+        engine.simulator = SyntheticResponseSimulator.from_fixture(
+            registry._fixture,
+            transient_failures={("delta", delta_second_cursor): 3},
+        )
+
+        failed_after_staging = asyncio.run(
+            _request(
+                app,
+                "/v1/synthetic/integration/sync",
+                method="POST",
+                body=b'{"mode":"delta"}',
+            )
+        )
+        self.assertEqual(_status(failed_after_staging), 200)
+        failed_after_run = _body(failed_after_staging)["run"]
+        self.assertEqual((failed_after_run["status"], failed_after_run["error_code"]),
+                         ("failed", "simulator_unavailable"))
+        self.assertGreater(failed_after_run["fetched_records"], 0)
+        self.assertGreater(failed_after_run["normalized_records"], 0)
+        self.assertEqual(failed_after_run["inserted_records"], 0)
+        self.assertFalse(failed_after_run["checkpoint_advanced"])
+
+        dashboard_response = asyncio.run(
+            _request(app, "/v1/synthetic/integration/dashboard")
+        )
+        self.assertEqual(_status(dashboard_response), 200)
+        after_staged_failure = _body(dashboard_response)
+        self.assertEqual(after_staged_failure["records"], committed_before_delta["records"])
+        self.assertEqual(after_staged_failure["sync_checkpoint"],
+                         committed_before_delta["sync_checkpoint"])
+        self.assertEqual(
+            after_staged_failure["monitoring"]["last_success_at"],
+            committed_before_delta["monitoring"]["last_success_at"],
+        )
+        history = after_staged_failure["monitoring"]["runs"]
+        self.assertEqual([run["status"] for run in history], ["failed", "success", "failed"])
+        self.assertEqual([run["error_code"] for run in history],
+                         ["simulator_unavailable", None, "simulator_unavailable"])
+        self.assertEqual(sessions.completed_transactions, 4)
 
     def test_transaction_exit_failure_prevents_dashboard_and_sync_engine_effects(self) -> None:
         class _ExitFailingSessions:

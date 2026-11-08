@@ -541,3 +541,14 @@ The exact branch `codex/sim-cp009-keyboard-nav-a11y-20261108` is excluded from V
 Initial run [42500594238](https://github.com/Simplkz/SIM/actions/runs/42500594238): **21 passed, 2 failed** on focus restoration. Fixed implementation SHA `14c89dce9431e72153d2db47477a8d82ea150e91`: push run [42500896159 — PASS](https://github.com/Simplkz/SIM/actions/runs/42500896159) and PR run [42501098345 — PASS](https://github.com/Simplkz/SIM/actions/runs/42501098345); each passed TypeScript, **23/23 Playwright tests**, and production build.
 
 Draft [PR #55](https://github.com/Simplkz/SIM/pull/55) is stacked on [PR #54](https://github.com/Simplkz/SIM/pull/54), which remains draft. PR #53 is open/ready; PR #49–#52 remain draft/open. No merge, deployment, OIDC, 1C, real data, API, CP-007, schema, roles or permissions changes. Full G0 remains **NOT PASSED**.
+
+
+## CP-009 — mobile navigation focus handoff (2026-11-08)
+
+Confirmed defect: selecting a navigation section with the keyboard closed the phone/tablet sidebar while focus became inactive. The sidebar navigation now focuses the selected section's heading after render on phone/tablet, with a visible focus style. Desktop navigation remains unchanged.
+
+Synthetic Playwright on 390px and 768px checks keyboard activation, drawer close, focus on the selected heading, and visible focus. Initial run [42502002679](https://github.com/Simplkz/SIM/actions/runs/42502002679): **23 passed, 2 failed** on inactive heading focus. Fixed implementation SHA `a03ef3aa43f16b0db08a7802355a7b5c03da7b0d`: push run [42502361001 — PASS](https://github.com/Simplkz/SIM/actions/runs/42502361001) and PR run [42502588804 — PASS](https://github.com/Simplkz/SIM/actions/runs/42502588804); each passed TypeScript, **25/25 Playwright**, and production build.
+
+The exact branch `codex/sim-cp009-nav-focus-20261108` has Vercel automatic deployments disabled; GitHub showed Actions checks but no Vercel check/status. Deployment inventory is unavailable through the GitHub connector.
+
+Draft [PR #56](https://github.com/Simplkz/SIM/pull/56) is stacked on draft [PR #55](https://github.com/Simplkz/SIM/pull/55). PR #49–#55 remain open/unmerged; PR #53 is ready for review. No deployment, API, CP-007, schema, roles, permissions, OIDC, 1C, or real-data change. Full G0 remains **NOT PASSED**.

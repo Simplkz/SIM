@@ -501,3 +501,14 @@ The feature branch `codex/sim-cp009-keyboard-nav-a11y-20261108` has an exact-bra
 Before the fix, [run 42500594238](https://github.com/Simplkz/SIM/actions/runs/42500594238) reported **21 passed, 2 failed**: focus restoration on phone and tablet. Fixed implementation SHA `14c89dce9431e72153d2db47477a8d82ea150e91`: push Web run [42500896159 — PASS](https://github.com/Simplkz/SIM/actions/runs/42500896159), TypeScript, **23/23 Playwright tests** (33.7 s), production build; PR Web run [42501098345 — PASS](https://github.com/Simplkz/SIM/actions/runs/42501098345), TypeScript, **23/23 Playwright tests** (48.4 s), production build.
 
 [Draft PR #55](https://github.com/Simplkz/SIM/pull/55) is stacked on [draft PR #54](https://github.com/Simplkz/SIM/pull/54). PR #53 remains open/ready for review; PR #49–#52 remain open/draft. No merges, Preview, staging, or production deployments. No OIDC, 1C, real data, API, CP-007, schema, roles, or permissions changes. Full G0 remains **NOT PASSED**.
+
+
+## CP-009 — mobile navigation focus handoff (2026-11-08)
+
+A synthetic keyboard scenario confirmed that selecting a workspace section closed the phone/tablet navigation but left focus inactive on the now-hidden menu item. Navigation from the mobile/tablet sidebar now moves focus to the selected section's `h1` after the section is rendered. The focused heading is programmatically focusable and has a visible keyboard-focus indicator. Desktop navigation behavior is unchanged.
+
+Playwright checks cover phone (390px) and tablet (768px) selection after keyboard activation, including heading focus and visible focus style. Initial test-first run [42502002679](https://github.com/Simplkz/SIM/actions/runs/42502002679) reported **23 passed, 2 failed** due to inactive focus. Fixed implementation SHA `a03ef3aa43f16b0db08a7802355a7b5c03da7b0d`: push run [42502361001 — PASS](https://github.com/Simplkz/SIM/actions/runs/42502361001) and PR run [42502588804 — PASS](https://github.com/Simplkz/SIM/actions/runs/42502588804), each with TypeScript, **25/25 Playwright tests**, and production build.
+
+The exact branch `codex/sim-cp009-nav-focus-20261108` retains `git.deploymentEnabled: false` in `apps/web/vercel.json`. GitHub showed Actions checks and no Vercel check/status; the deployment inventory is unavailable through the GitHub connector.
+
+[Draft PR #56](https://github.com/Simplkz/SIM/pull/56) is stacked on [draft PR #55](https://github.com/Simplkz/SIM/pull/55). PR #49–#55 remain open and unmerged; PR #53 is ready for review. No Preview, staging, or production deployment; no OIDC, 1C, real data, API, CP-007, schema, roles, or permissions changes. Full G0 remains **NOT PASSED**.

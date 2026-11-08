@@ -489,5 +489,36 @@ class AuthSessionApiTests(unittest.TestCase):
         self.assertEqual(response_start(after_logout)["status"], 401)
 
 
+    def test_login_fails_closed_when_discovery_is_unavailable(self) -> None:
+        from dataclasses import replace
+
+        from sima.oidc import JwksUnavailable
+
+        class UnavailableOIDCClient:
+            def metadata(self) -> dict[str, str]:
+                raise JwksUnavailable("synthetic provider outage")
+
+        browser_settings = replace(
+            self.settings,
+            oidc_client_id="sim-web",
+            oidc_redirect_uri="http://testserver/v1/auth/callback",
+            oidc_post_logout_redirect_uri="http://testserver/",
+        )
+        app = create_app(
+            browser_settings,
+            oidc_verifier=OIDCVerifier(browser_settings, StaticJwks(self.jwk)),
+            session_store=self.sessions,
+            oidc_client=UnavailableOIDCClient(),
+        )
+        response = asyncio.run(asgi_request("/v1/auth/login", target_app=app))
+        start = response_start(response)
+        self.assertEqual(start["status"], 503)
+        self.assertEqual(
+            json.loads(response_body(response)),
+            {"detail": "identity_provider_unavailable"},
+        )
+        self.assertFalse(any(name == b"set-cookie" for name, _ in start["headers"]))
+
+
 if __name__ == "__main__":
     unittest.main()

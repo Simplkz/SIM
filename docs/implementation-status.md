@@ -453,8 +453,10 @@ API code/test SHA `46540c161797520210b4e26f595e2677b8fe4c90`: [run 42463671441: 
 
 No 1C, real data, persistence, idempotency-key API, CP-007 write access, roles, schema or permissions. PR #26–#44 remain open draft; Full G0 remains **NOT PASSED**.
 
-## M2 sync request idempotency — owner decisions recorded (2026-11-08)
+## M2 sync request idempotency — owner baseline and unresolved contract (2026-11-08)
 
-**Approved design baseline:** a request idempotency key is required before enabling client automatic retries that promise replay of the same logical result. Scope is verified tenant + trusted source instance + operation family + key. Store only minimal metadata (scope, key digest, request fingerprint, status, result reference/ID, timestamps); do not store source payload. Exact retention is deferred until CP-002 legal/data-retention and CP-003 infrastructure/backup decisions.
+**Owner-approved design baseline:** a request idempotency key is required before client automatic retries that promise replay of the same logical result. Scope: verified tenant + trusted source instance + operation family + key. Minimal future metadata: scope, key digest, request fingerprint, status, result reference/ID and timestamps; no source payload. Exact retention waits for CP-002/CP-003.
 
-**Still open:** TTL/tombstone policy, result representation/replay, same-key concurrency, changed-fingerprint conflict response, atomicity/recovery and synthetic contract tests. The owner decision does not authorize API, schema, persistence or runtime work. CP-007 remains read-only; Full G0 remains **NOT PASSED**.
+**Proposal only:** changed fingerprint returns a content-free conflict without engine access/state mutation; concurrent identical requests share one execution and either wait/join or receive a bounded in-progress response; completed retries return the same status/result reference without a second run or diagnostic. These response semantics are not approved or implemented.
+
+**Still open:** exact fingerprint inputs, conflict status/code, in-progress response and timeout, result-reference read contract, TTL/tombstone, transaction atomicity and crash recovery. No API, schema, persistence or runtime change. CP-007 read-only; Full G0 remains **NOT PASSED**.

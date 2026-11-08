@@ -48,6 +48,36 @@ const offerA = {
   quantity_terms: [{ kind: "minimum_order", quantity: "2.000", basis: "package", unit_code: "EA" }],
 };
 
+
+function channelValues(color: string): number[] {
+  const values = color.match(/[\d.]+/g);
+  if (!values || values.length < 3) throw new Error(`Unexpected computed color: ${color}`);
+  return values.slice(0, 3).map(Number);
+}
+
+function linearChannel(value: number): number {
+  const normalized = value / 255;
+  return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance(color: string): number {
+  const [red, green, blue] = channelValues(color).map(linearChannel);
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastRatio(first: string, second: string): number {
+  const [lighter, darker] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+async function focusByKeyboard(page: any, target: any) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((element: Element) => element === document.activeElement)) return;
+  }
+  throw new Error("Retry control was not reachable by keyboard tab navigation");
+}
+
 async function fulfillJson(route: any, status: number, value: unknown) {
   await route.fulfill({
     status,
@@ -290,3 +320,112 @@ test("session retry recovers from an unavailable API, clears stale tenant data, 
   expect(sessionCalls).toBe(3);
   expect(apiPaths.slice(beforeRetry)).toEqual(["/v1/auth/session"]);
 });
+
+
+const retryErrorScenarios = [
+  {
+    name: "404 missing route",
+    expectedMessage: /Маршрут SIM API недоступен/,
+    fail: async (route: any) => route.fulfill({
+      status: 404,
+      contentType: "text/html",
+      body: "<!doctype html><title>404</title><h1>Not found</h1>",
+    }),
+  },
+  {
+    name: "503 not configured",
+    expectedMessage: /Серверная авторизация или API пока не настроены/,
+    fail: async (route: any) => fulfillJson(route, 503, { detail: "authentication_not_configured" }),
+  },
+  {
+    name: "network unavailable",
+    expectedMessage: /Не удалось связаться с SIM API/,
+    fail: async (route: any) => route.abort("failed"),
+  },
+] as const;
+
+const retryViewports = [
+  { name: "desktop", width: 1280, height: 800, minButtonHeight: 36 },
+  { name: "mobile", width: 390, height: 844, minButtonHeight: 32 },
+] as const;
+
+for (const scenario of retryErrorScenarios) {
+  for (const viewport of retryViewports) {
+    test(`session retry button is accessible for ${scenario.name} in ${viewport.name} light layout`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.emulateMedia({ colorScheme: "light" });
+      let sessionCalls = 0;
+      const apiRequests: Array<{ method: string; path: string }> = [];
+      page.on("request", (request) => {
+        const pathname = new URL(request.url()).pathname;
+        if (pathname.startsWith("/v1/")) apiRequests.push({ method: request.method(), path: pathname });
+      });
+      await page.route((url: URL) => new URL(url).pathname === "/v1/auth/session", async (route: any) => {
+        sessionCalls += 1;
+        if (sessionCalls === 1) await scenario.fail(route);
+        else if (sessionCalls === 2) {
+          await fulfillJson(route, 200, { tenants: [{ id: TENANT_A, name: "Synthetic Tenant Alpha" }] });
+        } else {
+          await fulfillJson(route, 500, { detail: "unexpected_duplicate_session_check" });
+        }
+      });
+
+      await page.goto("/workspace");
+      const banner = page.locator(".prototype-banner");
+      const status = banner.getByRole("status");
+      const retry = banner.getByRole("button", { name: "Проверить подключение", exact: true });
+      const organization = page.getByLabel("Организация");
+      await expect(status).toContainText(scenario.expectedMessage);
+      await expect(retry).toBeVisible();
+      await expect(retry).toBeEnabled();
+      await expect(status.getByRole("button")).toHaveCount(0);
+      await expect(organization).toBeDisabled();
+
+      const visual = await retry.evaluate((element: Element) => {
+        const buttonStyle = getComputedStyle(element);
+        const bannerStyle = getComputedStyle(element.closest(".prototype-banner") as Element);
+        const rect = element.getBoundingClientRect();
+        return {
+          text: buttonStyle.color,
+          background: buttonStyle.backgroundColor,
+          outlineColor: buttonStyle.outlineColor,
+          outlineWidth: buttonStyle.outlineWidth,
+          outlineStyle: buttonStyle.outlineStyle,
+          focusVisible: element.matches(":focus-visible"),
+          rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom },
+          banner: { top: bannerStyle.top, background: bannerStyle.backgroundColor },
+        };
+      });
+      expect(contrastRatio(visual.text, visual.background)).toBeGreaterThanOrEqual(4.5);
+      expect(visual.rect.height).toBeGreaterThanOrEqual(viewport.minButtonHeight);
+      expect(visual.rect.x).toBeGreaterThanOrEqual(0);
+      expect(visual.rect.right).toBeLessThanOrEqual(viewport.width);
+      const dimensions = await page.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+      }));
+      expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
+
+      await focusByKeyboard(page, retry);
+      const focusVisual = await retry.evaluate((element: Element) => {
+        const style = getComputedStyle(element);
+        return { visible: element.matches(":focus-visible"), width: style.outlineWidth, style: style.outlineStyle, color: style.outlineColor };
+      });
+      expect(focusVisual.visible).toBe(true);
+      expect(focusVisual.style).not.toBe("none");
+      expect(Number.parseFloat(focusVisual.width)).toBeGreaterThan(0);
+      expect(contrastRatio(focusVisual.color, visual.banner.background)).toBeGreaterThanOrEqual(3);
+
+      await page.keyboard.press("Enter");
+      await expect(organization).toBeEnabled();
+      await expect(organization).toHaveValue("");
+      await expect(page.getByRole("option", { name: "Synthetic Tenant Alpha" })).toHaveCount(1);
+      await expect(page.getByText("Synthetic Alpha product", { exact: true })).toHaveCount(0);
+      expect(sessionCalls).toBe(2);
+      expect(apiRequests).toEqual([
+        { method: "GET", path: "/v1/auth/session" },
+        { method: "GET", path: "/v1/auth/session" },
+      ]);
+    });
+  }
+}

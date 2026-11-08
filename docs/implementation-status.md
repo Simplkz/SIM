@@ -438,3 +438,9 @@ Draft PR [#42](https://github.com/Simplkz/SIM/pull/42) adds the contract before 
 The synthetic test raises existing `psycopg.OperationalError` from the yielded context's `tenant_id` access and checks both dashboard and valid full-sync requests: generic HTTP 500 body, no exception-text disclosure, zero `registry.engine_for` calls, empty engine map. Existing tests cover entry (`SessionNotFound` 401, `TenantNotFound` 404, operational error generic 500) and exit operational error. No defect was found at body consumption; runtime code was not changed.
 
 No actual 1C, real data, schema, permissions, roles, CP-007 write access or deployment. PR #42 remains draft/open, based on #41; Full G0 remains **NOT PASSED**.
+
+## M2 post-session engine failure atomicity — synthetic API verification
+
+Draft PR [#43](https://github.com/Simplkz/SIM/pull/43) adds only synthetic API tests and the predeclared contract. At code/test SHA `0fbc03c5d95aa172f8a827985bb3bc0edca7d53e`, API Actions [run 42462407236: PASS](https://github.com/Simplkz/SIM/actions/runs/42462407236) completed **222/222 tests** in 37.368 s; the push run [42462403836](https://github.com/Simplkz/SIM/actions/runs/42462403836) also passed. Coverage: uncaught engine-factory and dashboard-read IntegrationError failures stay generic and do not mutate state; existing diagnostics survive a dashboard-read failure; sync retry exhaustion before first accepted page and after staged delta data retains safe diagnostics while committing zero records and preserving records, checkpoint and last-success. No runtime defect found; no runtime code changed. Web was not triggered for this API/test/contract-only SHA; final-head checks are recorded in PR #43.
+
+Synthetic-only; no 1C/runtime adapter, data, CP-007 change, roles, permissions, schema, main, merge or deployment. PR #26–#43 remain open/draft and Full G0 remains **NOT PASSED**.

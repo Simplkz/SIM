@@ -147,6 +147,12 @@ Expected behavior for both routes when the synthetic store raises on context exi
 
 Test with a synthetic context manager that yields a valid tenant context and raises only during exit. This complements the existing test where the store fails before yielding. No database connection is used. The contract is limited to the current local synthetic API; it does not define production transaction recovery or retry policy.
 
+### Observed synthetic test result
+
+The contract was first exercised against the pre-fix API in a test-only commit (`945f8108d78d5a291c9afcb466bb19acc69cfaef`). API Actions run [42459846557](https://github.com/Simplkz/SIM/actions/runs/42459846557) ran 218 tests and failed only the new exit-failure assertion: both routes reached `registry.engine_for`, and the sync request had already created in-memory engine state before the context manager raised. This reproduces the partial-effect/HTTP-500 defect without a database-backed session or real source.
+
+The runtime fix at `98a22efdd6179aebff049c28c499c7a27392a62e` completes session transaction exit before registry access. API Actions run [42459992649](https://github.com/Simplkz/SIM/actions/runs/42459992649) passed all **218 tests** (21.030 s). The new regression test confirms generic HTTP 500 with no exception detail, zero engine access and an empty registry engine map for both dashboard and sync.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

@@ -1,0 +1,127 @@
+name: SIM local Keycloak OIDC
+
+on:
+  push:
+    branches:
+      - "codex/sim-keycloak-oidc-20261108"
+    paths:
+      - "apps/api/**"
+      - "apps/web/**"
+      - "compose.yaml"
+      - ".env.example"
+      - "infra/keycloak/**"
+      - ".github/workflows/sima-keycloak-e2e.yml"
+  pull_request:
+    branches:
+      - "codex/sim-cp009-nav-all-sections-20261108"
+    paths:
+      - "apps/api/**"
+      - "apps/web/**"
+      - "compose.yaml"
+      - ".env.example"
+      - "infra/keycloak/**"
+      - ".github/workflows/sima-keycloak-e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  keycloak-browser:
+    name: Synthetic Keycloak code flow and tenant session
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: sim-keycloak-ci
+      SIMA_LOCAL_BOOTSTRAP_PASSWORD: sima_ci_bootstrap_synthetic
+      SIMA_LOCAL_MIGRATOR_PASSWORD: sima_ci_migrator_synthetic
+      SIMA_LOCAL_APP_PASSWORD: sima_ci_app_synthetic
+      SIMA_LOCAL_WORKER_PASSWORD: sima_ci_worker_synthetic
+      SIMA_LOCAL_DB_PORT: "55432"
+      KEYCLOAK_PORT: "8080"
+      KEYCLOAK_DB_PASSWORD: keycloak_ci_db_synthetic
+      KEYCLOAK_ADMIN_USERNAME: admin
+      KEYCLOAK_ADMIN_PASSWORD: keycloak_ci_admin_synthetic
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up pinned Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: apps/api/.python-version
+
+      - name: Install locked API dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps uv==0.13.7
+          cd apps/api
+          uv lock --check
+          uv sync --locked --no-install-project
+
+      - name: Set up pinned Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: apps/web/.node-version
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install locked web dependencies and Chromium
+        working-directory: apps/web
+        run: |
+          npm install --global npm@11.20.0
+          test "$(npm --version)" = "11.20.0"
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Start isolated local Postgres and Keycloak
+        run: |
+          docker compose config --quiet
+          docker compose --profile keycloak up --build --detach db keycloak-db keycloak
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8080/realms/sim-dev/.well-known/openid-configuration >/tmp/sim-keycloak-discovery.json; then
+              break
+            fi
+            if [ "$attempt" -eq 90 ]; then
+              docker compose logs keycloak
+              exit 1
+            fi
+            sleep 2
+          done
+          docker compose --profile migration run --rm migrate upgrade head
+          docker compose exec -T db psql -v ON_ERROR_STOP=1 -U sima -d sima < infra/keycloak/seed-synthetic-membership.sql
+
+      - name: Start API with loopback-only synthetic OIDC
+        env:
+          SIMA_ENV: development
+          SIMA_LOG_LEVEL: INFO
+          SIMA_DATABASE_URL: postgresql://sima_app:sima_ci_app_synthetic@127.0.0.1:55432/sima
+          OIDC_ISSUER: http://127.0.0.1:8080/realms/sim-dev
+          OIDC_CLIENT_ID: sim-web
+          OIDC_CLIENT_SECRET: ""
+          OIDC_REDIRECT_URI: http://127.0.0.1:4173/v1/auth/callback
+          OIDC_POST_LOGOUT_REDIRECT_URI: http://127.0.0.1:4173/
+          OIDC_DISCOVERY_URL: http://127.0.0.1:8080/realms/sim-dev/.well-known/openid-configuration
+          OIDC_TOKEN_ENDPOINT: http://127.0.0.1:8080/realms/sim-dev/protocol/openid-connect/token
+          OIDC_JWKS_URL: http://127.0.0.1:8080/realms/sim-dev/protocol/openid-connect/certs
+          SESSION_SECRET: synthetic-ci-session-secret-at-least-32-bytes
+        run: |
+          cd apps/api
+          PYTHONPATH=src nohup uv run --locked --no-sync uvicorn sima.main:app --host 127.0.0.1 --port 8000 >/tmp/sim-api.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health/ready; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/sim-api.log
+          exit 1
+
+      - name: Run real local Keycloak browser flow with synthetic identity
+        working-directory: apps/web
+        env:
+          SIMA_API_ORIGIN: http://127.0.0.1:8000
+          SIMA_KEYCLOAK_E2E: "true"
+        run: npm run test:e2e -- --grep "real local Keycloak"
+
+      - name: Stop isolated synthetic services
+        if: always()
+        run: docker compose --profile keycloak down --volumes --remove-orphans

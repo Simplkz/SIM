@@ -101,5 +101,48 @@ class SettingsTests(unittest.TestCase):
             Settings.from_environment({"SIMA_SESSION_COOKIE_NAME": "bad name;value"})
 
 
+    def test_local_keycloak_browser_settings_use_documented_environment_names(self) -> None:
+        settings = Settings.from_environment({
+            "SIMA_ENV": "development",
+            "OIDC_ISSUER": "http://127.0.0.1:8080/realms/sim-dev",
+            "OIDC_CLIENT_ID": "sim-web",
+            "OIDC_CLIENT_SECRET": "",
+            "OIDC_REDIRECT_URI": "http://127.0.0.1:4173/v1/auth/callback",
+            "OIDC_POST_LOGOUT_REDIRECT_URI": "http://127.0.0.1:4173/",
+            "OIDC_DISCOVERY_URL": "http://keycloak:8080/realms/sim-dev/.well-known/openid-configuration",
+            "OIDC_TOKEN_ENDPOINT": "http://keycloak:8080/realms/sim-dev/protocol/openid-connect/token",
+            "OIDC_JWKS_URL": "http://keycloak:8080/realms/sim-dev/protocol/openid-connect/certs",
+            "SESSION_SECRET": "synthetic-local-session-secret-32-bytes-min",
+        })
+        self.assertEqual(settings.oidc_audience, "sim-web")
+        self.assertEqual(settings.oidc_client_id, "sim-web")
+        self.assertIsNone(settings.oidc_client_secret)
+        self.assertEqual(
+            settings.oidc_token_endpoint,
+            "http://keycloak:8080/realms/sim-dev/protocol/openid-connect/token",
+        )
+        self.assertEqual(settings.session_secret, "synthetic-local-session-secret-32-bytes-min")
+
+    def test_production_browser_configuration_rejects_http_and_short_session_secret(self) -> None:
+        values = {
+            "SIMA_ENV": "production",
+            "SIMA_DATABASE_URL": "postgresql://app:synthetic@db.invalid/sima",
+            "OIDC_ISSUER": "https://issuer.synthetic.invalid/realms/sim",
+            "OIDC_CLIENT_ID": "sim-web",
+            "OIDC_REDIRECT_URI": "https://sim.synthetic.invalid/v1/auth/callback",
+            "OIDC_POST_LOGOUT_REDIRECT_URI": "https://sim.synthetic.invalid/",
+            "OIDC_JWKS_URL": "https://issuer.synthetic.invalid/realms/sim/protocol/openid-connect/certs",
+            "SESSION_SECRET": "synthetic-production-session-secret-32",
+        }
+        Settings.from_environment(values)
+        values["OIDC_JWKS_URL"] = "http://keycloak:8080/realms/sim/protocol/openid-connect/certs"
+        with self.assertRaises(ConfigurationError):
+            Settings.from_environment(values)
+        values["OIDC_JWKS_URL"] = "https://issuer.synthetic.invalid/realms/sim/protocol/openid-connect/certs"
+        values["SESSION_SECRET"] = "short"
+        with self.assertRaisesRegex(ConfigurationError, "at least 32"):
+            Settings.from_environment(values)
+
+
 if __name__ == "__main__":
     unittest.main()

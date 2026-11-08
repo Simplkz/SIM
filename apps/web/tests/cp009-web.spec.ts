@@ -155,11 +155,11 @@ async function mockReadApi(page: any) {
 test("no session never fabricates organizations or catalog records", async ({ page }) => {
   await mockNoSession(page);
   await page.goto("/workspace");
-  await expect(page.getByText(/Вход через OIDC пока не подключён/)).toBeVisible();
+  await expect(page.getByText(/Нет активной сессии\. Войдите через Keycloak/)).toBeVisible();
   await expect(page.getByLabel("Организация")).toBeDisabled();
   await expect(page.getByText("Synthetic Tenant Alpha")).toHaveCount(0);
   await expect(page.getByText("Synthetic Alpha product")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Демонстрационный вход отсутствует" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Войти через Keycloak" })).toHaveAttribute("href", "/v1/auth/login");
 });
 
 test("missing session API route is reported without pretending a session exists", async ({ page }) => {
@@ -597,3 +597,15 @@ for (const viewport of [
     });
   }
 }
+
+
+test("entry page starts real Keycloak login and gives a generic callback error", async ({ page }) => {
+  await page.goto("/");
+  const login = page.getByRole("link", { name: "Войти через Keycloak" });
+  await expect(login).toBeVisible();
+  await expect(login).toHaveAttribute("href", "/v1/auth/login");
+
+  await page.goto("/?auth_error=login_failed");
+  await expect(page.getByRole("alert")).toContainText("Вход не выполнен");
+  await expect(page.getByText(/Проверьте настройки тестового провайдера/)).toBeVisible();
+});

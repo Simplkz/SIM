@@ -11,9 +11,20 @@ test("real local Keycloak login, tenant session, read-only catalog, and logout",
   await expect(page).toHaveURL(/127\.0\.0\.1:8080\/realms\/sim-dev\/protocol\/openid-connect\/auth/);
   await page.locator("#username").fill("sim.synthetic");
   await page.locator("#password").fill("sim_local_keycloak_only_change_me");
+  const callbackResponsePromise = page.waitForResponse((response) => {
+    const callbackUrl = new URL(response.url());
+    return callbackUrl.origin === "http://127.0.0.1:4173" &&
+      callbackUrl.pathname === "/v1/auth/callback";
+  });
   await page.locator("#kc-login").click();
+  const callbackResponse = await callbackResponsePromise;
+  expect(callbackResponse.status()).toBe(303);
+  expect(callbackResponse.headers()["location"]).toBe("/workspace");
 
-  await page.waitForURL("http://127.0.0.1:4173/workspace");
+  await page.waitForURL(
+    (url) => url.origin === "http://127.0.0.1:4173" && url.pathname === "/workspace",
+    { waitUntil: "commit" },
+  );
   await expect(page.getByText("Сессия проверена сервером", { exact: true })).toBeVisible();
   await expect(page.getByText(/Пользователь: 11111111/)).toBeVisible();
   await expect(page.getByLabel("Организация")).toBeEnabled();

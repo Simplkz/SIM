@@ -535,3 +535,14 @@ PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 �
 - [x] Preserve exact-branch Vercel exclusion `codex/sim-cp009-keyboard-nav-a11y-20261108`; GitHub Actions remain enabled. GitHub exposed no Vercel check/status; external deployment inventory was unavailable.
 - [x] Draft [PR #55](https://github.com/Simplkz/SIM/pull/55) stacked on draft [PR #54](https://github.com/Simplkz/SIM/pull/54). PR #53 remains open/ready; #49–#52 remain open/draft.
 - [x] No merge, Preview, staging, or production deployment. No OIDC/1C/real data/API/CP-007/schema/roles/permissions changes. Full G0 remains **NOT PASSED**.
+
+
+## CP-009 — focus handoff after phone/tablet section selection
+
+- [x] Add synthetic keyboard checks at 390px and 768px for selection from mobile navigation.
+- [x] Confirm the initial behavior defect: drawer closed and focus became inactive. Run [42502002679](https://github.com/Simplkz/SIM/actions/runs/42502002679): 23 passed, 2 failed.
+- [x] Focus the selected section heading after render for phone/tablet navigation; add programmatic tab index and a visible focus indicator. Desktop behavior unchanged.
+- [x] Fixed code SHA `a03ef3aa43f16b0db08a7802355a7b5c03da7b0d`: push [42502361001 PASS](https://github.com/Simplkz/SIM/actions/runs/42502361001), PR [42502588804 PASS](https://github.com/Simplkz/SIM/actions/runs/42502588804); TypeScript, 25/25 Playwright, production build.
+- [x] Preserve exact-branch Vercel exclusion for `codex/sim-cp009-nav-focus-20261108`; no Preview/deployment work.
+- [x] Draft [PR #56](https://github.com/Simplkz/SIM/pull/56) stacked on draft [PR #55](https://github.com/Simplkz/SIM/pull/55). PR #49–#55 remain open/unmerged.
+- [x] No API, CP-007, schema, roles, permissions, OIDC, 1C, or real-data changes. Full G0 remains **NOT PASSED**.

@@ -543,3 +543,7 @@ Draft [PR #58](https://github.com/Simplkz/SIM/pull/58), ветка `codex/sim-ke
 - В текущей ветке E2E теперь собирает ограниченную, очищенную диагностику ошибки провайдера, но после SHA `c706c42171eeb35d009bd948d465ba138293e981` она ещё не была выполнена. Также на этом SHA нет подтверждённого TypeScript/build/API результата; ранее прошедшие проверки относятся к предыдущему SHA.
 
 Остаётся blocker: выяснить причину недостижения callback и повторно выполнить API/Web/Keycloak Actions на точном актуальном SHA после восстановления возможности запуска GitHub Actions. Локальный Windows Keycloak E2E не запускался. CP-002/CP-003 и эксплуатационные вопросы не закрыты; back-channel logout и refresh-token flow отсутствуют. **Full G0 = NOT PASSED; M2 Runtime = BLOCKED.**
+
+### Дополнение по документационному head 2c0dd6b490c8b6c8b71545aa1a1f9f4f749d831a
+
+GitHub повторно создал Web, Keycloak и API PR checks для этого SHA: [Web 42513070382](https://github.com/Simplkz/SIM/actions/runs/42513070382), [Keycloak 42513070238](https://github.com/Simplkz/SIM/actions/runs/42513070238), [API 42513070243](https://github.com/Simplkz/SIM/actions/runs/42513070243). Все завершились как failure до запуска job по причине account payments/spending limit; в каждом — ноль выполненных steps. Это инфраструктурная блокировка запуска, а не результат тестов. Последний подтверждённый исходный code head остаётся c706c42171eeb35d009bd948d465ba138293e981; для него ранее зафиксирован тот же billing blocker.

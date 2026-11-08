@@ -591,3 +591,7 @@ Full G0 остаётся **NOT PASSED**; M2 Runtime — **BLOCKED**. Не под
 - Exact-branch Vercel exclusion сохранено; deployment не запускался.
 
 **Дальше:** восстановить возможность запускать GitHub Actions, выполнить три workflow на новом точном head и расследовать очищенную диагностику Keycloak login/callback. До успешного browser E2E не заявлять интеграцию как работающий вход. CP-002/CP-003, эксплуатационная retention-политика и back-channel logout остаются открытыми. CP-007 остаётся read-only; Full G0 = **NOT PASSED**; M2 Runtime = **BLOCKED**.
+
+### Дополнение по документационному head 2c0dd6b490c8b6c8b71545aa1a1f9f4f749d831a
+
+GitHub повторно создал Web, Keycloak и API PR checks для этого SHA: [Web 42513070382](https://github.com/Simplkz/SIM/actions/runs/42513070382), [Keycloak 42513070238](https://github.com/Simplkz/SIM/actions/runs/42513070238), [API 42513070243](https://github.com/Simplkz/SIM/actions/runs/42513070243). Все завершились как failure до запуска job по причине account payments/spending limit; в каждом — ноль выполненных steps. Это инфраструктурная блокировка запуска, а не результат тестов. Последний подтверждённый исходный code head остаётся c706c42171eeb35d009bd948d465ba138293e981; для него ранее зафиксирован тот же billing blocker.

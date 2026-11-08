@@ -556,3 +556,17 @@ PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 �
 - [x] SHA проверки `a42dcf1156bd998aa452eecfc4856087c478e52f`: push Web run [42504541016 — PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016), PR Web run [42504808416 — PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416): TypeScript, 29/29 Playwright, production build.
 - [x] Для ветки `codex/sim-cp009-nav-all-sections-20261108` сохранено `git.deploymentEnabled: false`; Preview не запускался.
 - [x] Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) создан поверх draft PR #56. Full G0 остаётся **NOT PASSED**.
+
+
+## CP-006 — локальный Keycloak OIDC
+
+- [x] Использовать существующую issuer+subject identity, серверную SessionStore, membership и RLS; не создавать роли.
+- [x] Подготовить PKCE S256 Authorization Code Flow, callback, generic login error, opaque HttpOnly session cookie, server-side code exchange и local session revoke.
+- [x] Подготовить Keycloak 26.8.2 Compose profile, синтетический realm/client/account и идемпотентный tenant/legal-entity fixture с точным cleanup.
+- [x] Добавить synthetic API/unit/browser checks и GitHub Actions, включая отдельный настоящий Keycloak container в CI.
+- [ ] Проверить итоговый GitHub Actions на точном SHA; локальный Windows Keycloak E2E не считать выполненным без фактического запуска.
+- [ ] Оставить draft PR открытым до отдельного review/решения владельца; Preview/Vercel, main, merge, staging и production не трогать.
+- [ ] После CP-002/CP-003 определить retention долговременного auth audit, операционную защиту Keycloak и процедуру IdP back-channel logout. До этого production IdP и deployment заблокированы.
+
+Full G0 = **NOT PASSED**. M2 Runtime = **BLOCKED**. Никакие данные 1С или клиентские данные не используются.
+

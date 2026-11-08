@@ -525,8 +525,19 @@ No OIDC, 1C, real data, API, CP-007, schema, roles, or permissions changes. [PR 
 
 The workspace skip link now reads from the locale dictionary: Russian “Перейти к основному содержимому” or Kazakh “Негізгі мазмұнға өту”. The synthetic Playwright case verifies each accessible name, keyboard focus and Enter navigation to `#main-content` after switching locale. It runs against a synthetic 401 session without tenant data.
 
-The exact feature branch `codex/sim-cp009-localized-skip-link-20261108` has `git.deploymentEnabled: false` in `apps/web/vercel.json`; this branch rule does not disable GitHub Actions. GitHub showed an Actions check and no Vercel check/status for the head. The GitHub connector did not expose the Vercel deployment inventory.
+The exact feature branch `codex/sim-cp009-localized-skip-link-20261108` has `git.deploymentEnabled: false` in `apps/web/vercel.json`; this branch rule does not disable GitHub Actions. GitHub showed Actions checks and no Vercel check/status for the head. The GitHub connector did not expose the Vercel deployment inventory.
 
 Implementation SHA `f67b7abff06a93e180ccf1eecf8ee3f76eee975c`: push Web run [42499151401 — PASS](https://github.com/Simplkz/SIM/actions/runs/42499151401) and PR Web run [42499491490 — PASS](https://github.com/Simplkz/SIM/actions/runs/42499491490), both on this SHA: TypeScript, **15/15 Playwright tests** (35.2 s push; 35.9 s PR), production build.
 
 Draft [PR #54](https://github.com/Simplkz/SIM/pull/54) is stacked on [PR #53](https://github.com/Simplkz/SIM/pull/53); PR #53 remains open/ready for review, PR #49–#52 remain open/draft. No merge, OIDC, 1C, real-data, API, CP-007, schema, role, permission, Preview, staging or production work. Full G0 remains **NOT PASSED**.
+
+
+## CP-009 — RU/KZ switcher and responsive navigation keyboard access (2026-11-08)
+
+Synthetic Playwright scenarios cover the language switcher and navigation at phone (390px), tablet (768px), and desktop (1280px): keyboard focus, Enter/Space, focus visibility, mobile/tablet menu interaction, section selection, and overflow. They uncovered focus loss after Escape closes the menu on phone and tablet. The fix returns focus to the toggle only when Escape dismisses an open mobile/tablet menu.
+
+The exact branch `codex/sim-cp009-keyboard-nav-a11y-20261108` is excluded from Vercel automatic deployment by an exact-branch `git.deploymentEnabled: false` entry. GitHub showed Actions checks but no Vercel check/status; deployment inventory is unavailable through the GitHub connector.
+
+Initial run [42500594238](https://github.com/Simplkz/SIM/actions/runs/42500594238): **21 passed, 2 failed** on focus restoration. Fixed implementation SHA `14c89dce9431e72153d2db47477a8d82ea150e91`: push run [42500896159 — PASS](https://github.com/Simplkz/SIM/actions/runs/42500896159) and PR run [42501098345 — PASS](https://github.com/Simplkz/SIM/actions/runs/42501098345); each passed TypeScript, **23/23 Playwright tests**, and production build.
+
+Draft [PR #55](https://github.com/Simplkz/SIM/pull/55) is stacked on [PR #54](https://github.com/Simplkz/SIM/pull/54), which remains draft. PR #53 is open/ready; PR #49–#52 remain draft/open. No merge, deployment, OIDC, 1C, real data, API, CP-007, schema, roles or permissions changes. Full G0 remains **NOT PASSED**.

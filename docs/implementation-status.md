@@ -562,3 +562,17 @@ Draft [PR #56](https://github.com/Simplkz/SIM/pull/56) is stacked on draft [PR #
 - [x] Code/test SHA `a42dcf1156bd998aa452eecfc4856087c478e52f`: push run [42504541016 PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016) and PR run [42504808416 PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416); TypeScript, 29/29 Playwright, production build.
 - [x] Preserve exact-branch Vercel exclusion `codex/sim-cp009-nav-all-sections-20261108`; no Preview deployment.
 - [x] Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) stacks on draft PR #56. Full G0 remains **NOT PASSED**.
+
+
+## CP-006 follow-up — Keycloak browser OIDC (synthetic-only)
+
+Текущая feature-ветка codex/sim-keycloak-oidc-20261108 добавляет браузерный Authorization Code Flow с PKCE S256 поверх существующих FastAPI session, issuer+sub identity mapping и tenant/membership/RLS границ. Вход направляет пользователя в Keycloak, callback обменивает code только сервером, проверяет подписанный ID token и создаёт opaque HttpOnly cookie. К существующей схеме и старым challenge/session routes сохраняется совместимость.
+
+- Keycloak закреплён на 26.8.2, realm sim-dev и client sim-web; local Compose профиль и отдельная Keycloak PostgreSQL база публикуются только на loopback.
+- Синтетический fixture создаёт одну тестовую identity, tenant, legal entity и membership; login не создаёт membership и не выдаёт permissions. Доступные tenant возвращает только API по существующему серверному session/RLS пути.
+- PKCE verifier/state cookies короткоживущие, HttpOnly; приложение не использует localStorage для токенов. Logout отзывает SIM server session и выполняет RP-Initiated Logout с фиксированным callback.
+- Unit/contract и API database tests покрывают issuer/audience/azp/expiry/nonce, PKCE, replay state, одноразовое состояние, безопасные cookies, logout/revoke и content-free logs. Отдельный GitHub Actions workflow запускает настоящий локальный Keycloak container с синтетической БД/identity и browser E2E; результаты будут записаны только по фактическому итоговому SHA.
+- На этом этапе неизвестно, когда будут закрыты CP-002/CP-003; durable auth audit retention, Keycloak back-channel logout и refresh-token flow остаются открытыми. SSO login сам по себе не подтверждает юридическую или инфраструктурную готовность.
+
+Full G0 остаётся **NOT PASSED**; M2 Runtime — **BLOCKED**. Не подключаются реальные данные/1С и не выполняются Preview, staging или production deployment.
+

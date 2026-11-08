@@ -118,3 +118,13 @@ An opt-in, in-memory M2 exercise is available only when `SIMA_ENABLE_SYNTHETIC_M
 - Delta cursor tokens are opaque and only compared for exact equality. No revision ordering/current-version selection is performed. Records with no source revision fail closed for sync idempotency.
 - Retries are bounded simulator retries with no external delay. Checkpoints and idempotency state live only in process memory and disappear on restart; they are not production sync infrastructure.
 - No HTTP client, 1C endpoints/object names, database writes, migrations, persistence, real credentials or business data are included. CP-007 remains read-only; M2 runtime adapter remains blocked by evidence gates.
+
+
+## Keycloak OIDC (локальная синтетическая проверка)
+
+Браузерный Authorization Code Flow с PKCE S256 доступен через /v1/auth/login и /v1/auth/callback. API обменивает authorization code на ID token сервер-сервер; токен проверяется существующим verifier, после чего выдаётся только opaque HttpOnly cookie. Старые /v1/auth/challenge и /v1/auth/session endpoints сохранены для совместимости. Клиентский secret не передаётся в браузер и локально пустой для public client.
+
+Для тестового realm, loopback Compose, синтетического membership fixture, очистки и ограничений см. [infra/keycloak/README.md](../../infra/keycloak/README.md). Схема и роли не меняются; доступ определяется существующим SIM membership/RLS. Отсутствие membership не блокирует identity login, но не даёт организацию или данные.
+
+Локальная cookie-сессия отзывается при logout и истекает не позже ID token или настроенного session TTL. Keycloak back-channel logout, refresh tokens, durable auth audit retention и production provider configuration не реализованы. CP-002/CP-003 остаются открыты; Full G0 не пройден.
+

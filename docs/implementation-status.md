@@ -413,6 +413,6 @@ No runtime defect confirmed and no runtime code changed. These synthetic configu
 - [x] Instrument `registry.engine_for`; verify zero engine access and an empty registry engine map after each store failure.
 - [x] Confirm no runtime defect requiring a behavior change; existing no-store 503 and SessionNotFound/TenantNotFound mappings remain unchanged.
 - [x] API code/test SHA `642640625d2638b4c336758bcdfda3c9dad5080f`: [run 42458688053: PASS](https://github.com/Simplkz/SIM/actions/runs/42458688053), **217/217 tests**, lock/export, loopback Compose/PostgreSQL, Alembic cycle.
-- [ ] Check final documentation-head Actions and record links in draft PR #40.
+- [x] On documentation SHA `daaec05039a16944e7d4be56058667c7c30e2b45`, API [run 42458851926: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851926) (**217/217**) and Web [run 42458851917: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851917) (TypeScript, Playwright **4/4**, production build). A follow-up note-only commit records these results; final-head Actions are linked from draft PR #40.
 
 Synthetic API containment only; no database outage/recovery, production policy, real 1C, CP-007 write access, roles, schema, permissions, main, merge or deployment was changed or verified. Full G0 remains **NOT PASSED**.

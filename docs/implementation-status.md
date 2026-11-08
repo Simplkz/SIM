@@ -453,8 +453,8 @@ API code/test SHA `46540c161797520210b4e26f595e2677b8fe4c90`: [run 42463671441: 
 
 No 1C, real data, persistence, idempotency-key API, CP-007 write access, roles, schema or permissions. PR #26–#44 remain open draft; Full G0 remains **NOT PASSED**.
 
-## M2 sync request idempotency — decision proposal
+## M2 sync request idempotency — owner decisions recorded (2026-11-08)
 
-Added a documentation-only proposal in [M2-SYNC-IDEMPOTENCY-KEY-DECISION.md](https://github.com/Simplkz/SIM/blob/codex/sim-idempotency-decision-20261108/docs/domain/M2-SYNC-IDEMPOTENCY-KEY-DECISION.md). Recommendation: defer implementation in synthetic M2; before external automatic retries, use an idempotency key if callers require replay of the same logical result, scoped at least to trusted tenant/source/operation and bound to a canonical request fingerprint. A repeated key with changed content should fail with a content-free conflict before engine access. Storage must be atomic with commit and preserve the original response/diagnostic; key and response retention remain unapproved pending CP-002/CP-003.
+**Approved design baseline:** a request idempotency key is required before enabling client automatic retries that promise replay of the same logical result. Scope is verified tenant + trusted source instance + operation family + key. Store only minimal metadata (scope, key digest, request fingerprint, status, result reference/ID, timestamps); do not store source payload. Exact retention is deferred until CP-002 legal/data-retention and CP-003 infrastructure/backup decisions.
 
-No API, schema, persistence or runtime implementation was added. CP-007 read-only; Full G0 remains **NOT PASSED**.
+**Still open:** TTL/tombstone policy, result representation/replay, same-key concurrency, changed-fingerprint conflict response, atomicity/recovery and synthetic contract tests. The owner decision does not authorize API, schema, persistence or runtime work. CP-007 remains read-only; Full G0 remains **NOT PASSED**.

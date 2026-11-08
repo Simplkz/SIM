@@ -11,7 +11,13 @@ function BrandMark() {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ auth_error?: string | string[] }>;
+}) {
+  const query = await searchParams;
+  const loginFailed = query.auth_error === "login_failed";
   return (
     <main className="entry-page">
       <a className="skip-link" href="#entry-content">Перейти к содержимому</a>
@@ -26,17 +32,18 @@ export default function HomePage() {
           Единое рабочее пространство для каталога, закупок и контроля данных — с понятными этапами и проверяемыми действиями.
         </p>
         <div className="entry-actions">
-          <button className="button button-disabled" type="button" disabled aria-describedby="sso-status">
-            Войти через SSO
-          </button>
-          <p id="sso-status" className="muted small">
-            Провайдер OIDC и браузерный вход ещё не подключены.
+          <Link className="button button-primary" href="/v1/auth/login">
+            Войти через Keycloak <span aria-hidden="true">→</span>
+          </Link>
+          {loginFailed && <p className="api-error-inline" role="alert">Вход не выполнен. Проверьте настройки тестового провайдера и попробуйте ещё раз.</p>}
+          <p className="muted small">
+            SIM проверяет личность у провайдера и отдельно проверяет членство организации на сервере.
           </p>
-          <Link className="button button-primary" href="/workspace">
-            Перейти к рабочей области <span aria-hidden="true">→</span>
+          <Link className="button button-secondary" href="/workspace">
+            Открыть рабочую область <span aria-hidden="true">→</span>
           </Link>
           <p className="muted small demo-warning">
-            Только интерфейсный просмотр. Без настроенного OIDC-входа рабочие данные и организации не будут показаны.
+            Вход не создаёт членство и права. Рабочие данные появятся только для организаций, доступ к которым разрешён сервером.
           </p>
         </div>
         <p className="entry-footnote">CP-009 · адаптивный веб-каркас</p>

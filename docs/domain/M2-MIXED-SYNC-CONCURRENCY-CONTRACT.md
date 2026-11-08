@@ -167,6 +167,12 @@ Before adding the phase-specific regression test, define the expected behavior u
 
 Entry mappings are already exercised by session/auth-failure contract tests; context-exit behavior is covered by the prior transaction-exit regression. The new synthetic case targets the gap at body consumption: a fake yielded context raises the existing `psycopg.OperationalError` when its tenant ID is read. This is a deterministic failure injection, not a claim that production `TenantContext` does so. No new error class or response mapping is introduced.
 
+### Observed body-consumption result
+
+The synthetic body-failure case passes at test SHA `cc5d2800cc3007137e2fc6830e3924613e597c96`: while the store has yielded context, accessing its `tenant_id` property raises the existing `psycopg.OperationalError`. The API returns generic HTTP 500 with body `Internal Server Error`, hides the synthetic error text, and never calls `registry.engine_for`; the registry engine map remains empty. API Actions [run 42461106394](https://github.com/Simplkz/SIM/actions/runs/42461106394) passed **219/219 tests** in 27.185 s. No runtime change was needed.
+
+Together with the prior synthetic entry-failure and exit-failure tests, the stage outcomes remain: authentication/membership errors on entry map to their existing 401/404 responses, operational failures on entry/body/exit produce the existing generic 500, and every failure before successful verification/transaction exit has zero engine effects.
+
 ## Non-goals
 
 Synthetic in-memory tests only. No 1C connection, source-object assumptions, real data, runtime adapter, persistence/schema/migrations, new API, roles, permissions, CP-007 write access, or deployment. Full G0 remains **NOT PASSED**.

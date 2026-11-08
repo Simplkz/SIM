@@ -426,8 +426,8 @@ API code/test SHA `46540c161797520210b4e26f595e2677b8fe4c90`: [run 42463671441: 
 
 Synthetic only; no 1C, real data, persistence or idempotency-key API. CP-007 remains read-only; PR #26–#44 remain open draft. Full G0 remains **NOT PASSED**.
 
-## M2 sync request idempotency — proposal for owner
+## M2 sync request idempotency — owner decision recorded (2026-11-08)
 
-The current synthetic sync API has no request idempotency key. Existing record/checkpoint protections do not mean exactly-once request execution: a repeated delta is a new operation at the current checkpoint and creates another diagnostic. The proposal recommends no key/persistence in synthetic M2, but a tenant-scoped key before customer-facing automatic retries if clients must replay the same outcome. See the [decision note](https://github.com/Simplkz/SIM/blob/codex/sim-idempotency-decision-20261108/docs/domain/M2-SYNC-IDEMPOTENCY-KEY-DECISION.md), including fingerprint, same-key conflict, concurrency, storage and CP-002/CP-003 retention questions.
+Владелец подтвердил требование request-level idempotency key **до клиентских автоматических повторов**, когда повтор должен вернуть исходный результат, а также scope **проверенный tenant + доверенный source instance + family операции + key**. Для будущего хранения утверждён минимальный baseline: scope, digest ключа, fingerprint команды, статус, ссылка/ID результата и timestamps; исходный payload не хранить. Точный TTL отложен до CP-002/CP-003.
 
-This is a proposal, not owner approval. No API, schema, persistence, roles, permissions or runtime changes; CP-007 remains read-only. Full G0 remains **NOT PASSED**.
+Это решение фиксирует только design baseline. Поведение конкурентных повторов, changed-content conflict, формат replay, retention и атомарное восстановление остаются открытыми. API, схема, persistence и runtime не менялись; CP-007 read-only, Full G0 **NOT PASSED**.

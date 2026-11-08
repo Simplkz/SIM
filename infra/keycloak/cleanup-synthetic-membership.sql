@@ -1,0 +1,8 @@
+\set ON_ERROR_STOP on
+BEGIN;
+DELETE FROM public.tenants WHERE id = '22222222-2222-4222-8222-222222222222';
+DELETE FROM public.auth_identities
+WHERE issuer = 'http://127.0.0.1:8080/realms/sim-dev'
+  AND subject = '11111111-1111-4111-8111-111111111111';
+DELETE FROM public.users WHERE id = '11111111-1111-4111-8111-111111111111';
+COMMIT;

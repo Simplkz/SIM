@@ -421,8 +421,16 @@ class AuthSessionApiTests(unittest.TestCase):
         self.assertIn("SameSite=strict", session_cookie)
         self.assertIn(b"no-store", dict(callback_start["headers"])[b"cache-control"])
         self.assertIn("auth.oidc.login.succeeded", captured.output[0])
-        self.assertNotIn(code, captured.output[0])
-        self.assertNotIn(nonce, captured.output[0])
+        for transient_secret in (
+            code,
+            state,
+            nonce,
+            token,
+            challenge_pair.split("=", 1)[1],
+            verifier_pair.split("=", 1)[1],
+            session_pair.split("=", 1)[1],
+        ):
+            self.assertNotIn(transient_secret, captured.output[0])
         self.assertEqual(client.exchanged, [(code, verifier_pair.split("=", 1)[1])])
 
         current = asyncio.run(asgi_request(

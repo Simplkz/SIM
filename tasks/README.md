@@ -458,3 +458,14 @@ PR #26–#47 остаются открытыми draft. CP-007 read-only; Full G
 - [x] Record implementation SHA bff7aa825f3f55ba5588c2d7c9dd7fbac1f6d7db: Web run 42473783540 passed (TypeScript, 5/5 Playwright, production build); API run 42473783562 passed (lock/export, loopback migration cycle, 224/224 tests in 36.756s).
 
 No OIDC, real data, 1C, API/runtime permissions, schema, CP-007, Preview API, staging, or production change. Full G0 remains **NOT PASSED**.
+
+
+## M2 — синтетический browser-to-sync POST
+
+- [x] Через Next.js same-origin rewrite вызвать тестовый FastAPI `POST /v1/synthetic/integration/sync` от tenant A и проверить успешный full sync.
+- [x] Сверить стабильность записей/checkpoint, диагностический запуск, `Cache-Control: no-store`, отказ при заголовке tenant B с сессией A и отсутствие изменений состояния после отказа.
+- [x] Проверить пустую историю tenant B и гарантированную очистку cookies; использовать только in-memory синтетический harness.
+- [x] На SHA `752ac14b462b1c226373e5a1ed40b4f5ca46d347` Web run 42488057235: PASS — TypeScript, 6 Playwright tests (15.3 s), production build.
+- [x] Зафиксировать первый run 42487761907: assertion ошибочно требовал одиночное значение `no-store`, браузер вернул объединённое `no-store, no-store`; assertion исправлен без runtime изменений.
+
+PR #50 открыт в draft поверх PR #49. Изменений API/runtime, OIDC, 1С, CP-007, схемы и permissions нет. Full G0 — **NOT PASSED**.

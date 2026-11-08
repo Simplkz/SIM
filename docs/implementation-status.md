@@ -506,3 +506,16 @@ Added a keyboard-accessible retry action for unavailable, unconfigured, and miss
 Web Actions for implementation SHA `e25b23e46f72af83281315836f1200b93113bb2d`: [run 42492600596 — PASS](https://github.com/Simplkz/SIM/actions/runs/42492600596). TypeScript passed; Playwright **8/8** (22.0 s); production build passed. Synthetic browser coverage includes recovery after network failure, no stale tenant/business records while unavailable or rechecking, keyboard activation, and one in-flight retry.
 
 Only web UI/CSS and synthetic browser tests changed. No API, OIDC, CP-007, schema, roles, permissions, 1C, or remote environment changes. PR #52 remains draft on #51; PR #49–#51 remain open/draft. Full G0 remains **NOT PASSED**.
+
+
+## CP-009 retry accessibility and Vercel branch exclusion
+
+Focused review of PR #52 found the retry flow fail-closed: it rechecks only the existing session endpoint and leaves organization selection disabled until server validation. The follow-up places the retry control outside the live status region.
+
+Six synthetic browser cases cover 404, 503, and network failure on desktop and mobile widths in light color scheme. Assertions cover button visibility/name, keyboard Tab and Enter, readable text/focus contrast, target bounds, no horizontal overflow, successful retry, GET-only session requests, and no automatic tenant selection or business data.
+
+The feature branch is excluded from Vercel automatic deployments with a branch-specific `git.deploymentEnabled: false` entry in `apps/web/vercel.json`; GitHub Actions remains enabled for push. Vercel’s official Git configuration documents this branch mapping. GitHub showed the Web Actions run and no Vercel status/check or new bot deployment comment for the code SHA; direct Vercel deployment inventory was not available through the GitHub connector.
+
+Implementation SHA `77b6fb651b4b987e9960e773d3de2c8c8d347bab`: [Web run 42494579641 — PASS](https://github.com/Simplkz/SIM/actions/runs/42494579641), TypeScript, Playwright **14/14** (35.4 s), production build. CI build only; no deployment was requested.
+
+No OIDC, 1C, real data, API, CP-007, schema, roles, or permissions changes. Draft [PR #53](https://github.com/Simplkz/SIM/pull/53) is stacked on PR #52; PR #49–#52 remain open/draft. No merge or deployment occurred. Full G0 remains **NOT PASSED**.

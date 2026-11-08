@@ -695,9 +695,11 @@ export function WorkspaceShell() {
         </header>
 
         <main className="content-area" id="main-content">
-          <div className={"prototype-banner " + (activeTenant ? "banner-connected" : "")} role="status" aria-live="polite" aria-busy={retryingSession}>
-            <span className="banner-mark" aria-hidden="true">i</span>
-            <div className="prototype-banner-copy"><strong>{bannerTitle}</strong><p>{bannerText}</p></div>
+          <div className={"prototype-banner " + (activeTenant ? "banner-connected" : "")}>
+            <div className="prototype-banner-status" role="status" aria-live="polite" aria-busy={retryingSession}>
+              <span className="banner-mark" aria-hidden="true">i</span>
+              <div className="prototype-banner-copy"><strong>{bannerTitle}</strong><p>{bannerText}</p></div>
+            </div>
             {(canRetrySession || retryingSession) && <button type="button" className="button button-secondary session-retry" onClick={retrySessionCheck} disabled={retryingSession} aria-label={retryingSession ? t.checkingSession : t.retrySession}>{retryingSession ? t.checkingSession : t.retrySession}</button>}
           </div>
           {logoutError && <p className="api-error-inline" role="alert">{t.logoutError}</p>}

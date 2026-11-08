@@ -464,3 +464,16 @@ Two intermediate Web runs exposed test/UX issues and were followed by fixes: [42
 На code/test SHA `e25b23e46f72af83281315836f1200b93113bb2d` Web Actions [run 42492600596](https://github.com/Simplkz/SIM/actions/runs/42492600596) прошёл: TypeScript, **8/8 Playwright tests** (22.0 s) и production build. Synthetic tests покрывают восстановление после сетевого сбоя, очистку видимых данных при недоступной сессии, клавиатурную активацию и один запрос во время повторной проверки.
 
 Изменены только web UI/CSS и синтетические браузерные проверки. Не менялись API, OIDC, CP-007, схема, роли, permissions, 1С и удалённые окружения. PR #52 открыт в draft поверх PR #51; PR #49–#51 остаются открытыми draft. Full G0 — **NOT PASSED**.
+
+
+## CP-009 — retry button accessibility and branch-safe CI (2026-11-08)
+
+Focused review of draft PR #52 found no session/authentication bypass: retry calls only the existing same-origin `GET /v1/auth/session`, and the organization remains unselected until a valid server response. The review follow-up moves the interactive retry button outside the live `role=status` region, preserving a separate announcement for session state.
+
+Added six synthetic Playwright cases for 404, 503, and network failure at desktop (1280px) and mobile (390px) widths in a light browser color scheme. They check button naming and visibility, tab/Enter keyboard use, focus-ring and text contrast, target bounds, horizontal overflow, recovery, exactly two GETs to the session endpoint, and no automatic tenant or business-data display.
+
+To prevent this feature branch from creating Vercel deployments while keeping GitHub Actions active, `apps/web/vercel.json` sets `git.deploymentEnabled` to false only for `codex/sim-cp009-retry-a11y-20261108`. Vercel documents this branch-specific setting as disabling deployments for commits on that branch; the project’s known root directory is `apps/web`. Unspecified branches retain the default enabled behavior. The code SHA emitted the GitHub Web workflow on push and no Vercel check/status or new deployment bot comment was observed through GitHub. The Vercel deployment inventory itself was not available through the GitHub connector.
+
+Implementation SHA `77b6fb651b4b987e9960e773d3de2c8c8d347bab`: Web Actions [run 42494579641 — PASS](https://github.com/Simplkz/SIM/actions/runs/42494579641), TypeScript, **14/14 Playwright tests** (35.4 s), production build. This was a CI build, not a deployment.
+
+No OIDC, 1C, real data, API, CP-007, schema, roles or permissions changed. Draft [PR #53](https://github.com/Simplkz/SIM/pull/53) is stacked on PR #52; PR #49–#52 remain open/draft. No merge or deployment occurred. Full G0 remains **NOT PASSED**.

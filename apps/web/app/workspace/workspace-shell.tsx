@@ -10,7 +10,7 @@ type LoadState = "idle" | "loading" | "ready" | "error";
 type ErrorCode = "notConfigured" | "unavailable" | "authenticationRequired" | "tenantUnavailable" | "permissionDenied" | "requestFailed";
 
 type Tenant = { id: string; name: string };
-type SessionPayload = { tenants: Tenant[] };
+type SessionPayload = { user?: { id: string }; tenants: Tenant[] };
 type TenantContext = { tenant_id: string; name: string };
 type LegalEntity = { id: string; name: string };
 type LegalEntityPayload = { tenant_id: string; legal_entities: LegalEntity[] };
@@ -110,7 +110,7 @@ const dictionary = {
     noAuth: "Авторизованная сессия не найдена",
     apiStatusTitle: "Подключение API",
     apiRouteMissing: "Маршрут SIM API недоступен в этом окружении. Рабочие данные не загружены.",
-    noSession: "Вход через OIDC пока не подключён. SIM не показывает рабочие данные без серверной сессии.",
+    noSession: "Нет активной сессии. Войдите через Keycloak, чтобы проверить доступ.",
     apiNotConfigured: "Серверная авторизация или API пока не настроены. Рабочие данные не загружены.",
     apiUnavailable: "Не удалось связаться с SIM API. Проверьте серверное подключение; данные не показаны.",
     retrySession: "Проверить подключение", checkingSession: "Проверяем подключение…",
@@ -123,7 +123,7 @@ const dictionary = {
     overviewTitle: "Рабочая среда SIM",
     overviewIntro: "Каталог и предложения доступны только после проверки сессии, организации и прав на юридическое лицо.",
     overviewNoTenant: "Выберите организацию из списка, который вернул сервер.",
-    overviewNoSession: "После подключения OIDC-входа здесь появится выбор доступных организаций.",
+    overviewNoSession: "Войдите через Keycloak. SIM покажет только организации, доступные этой учётной записи.",
     scopeTitle: "Контекст доступа",
     scopeText: "Сервер проверяет участника и организацию при каждом запросе. Этот интерфейс не выдаёт права и не открывает запись.",
     openCatalog: "Открыть каталог", openSuppliers: "Открыть поставщиков",
@@ -149,7 +149,8 @@ const dictionary = {
     offerProduct: "Товар", price: "Цена источника", priceBasis: "Основа цены", validFrom: "Действует с",
     leadTime: "Срок поставки", quantityTerms: "Условия количества", sourceCurrency: "Суммы показаны в исходной валюте. Конвертация не выполняется.",
     showMore: "Показать ещё", archivedLabel: "Архив", activeLabel: "Активен",
-    noTenants: "У этой сессии нет доступных организаций.", notSelected: "Не выбрано",
+    noTenants: "У пользователя нет назначенных организаций. Вход не создаёт членство или права; обратитесь к администратору.", notSelected: "Не выбрано",
+    login: "Войти через Keycloak", userLabel: "Пользователь",
     loadedSet: "Записи в текущей выдаче (лимит API — 100)", scopedEntities: "Доступные юридические лица",
     menuOpen: "Открыть навигацию", menuClose: "Закрыть навигацию", scrimClose: "Закрыть боковое меню", skipContent: "Перейти к основному содержимому",
     sectionLabel: "Разделы", systemStatus: "Read-only API", localeChanged: "Язык интерфейса изменён.",
@@ -164,7 +165,7 @@ const dictionary = {
     noAuth: "Авторизацияланған сеанс табылмады",
     apiStatusTitle: "API қосылымы",
     apiRouteMissing: "Бұл ортада SIM API бағыты қолжетімсіз. Жұмыс деректері жүктелмеді.",
-    noSession: "OIDC арқылы кіру әлі қосылмаған. Серверлік сеанссыз SIM жұмыс деректерін көрсетпейді.",
+    noSession: "Белсенді сеанс жоқ. Қолжетімділікті тексеру үшін Keycloak арқылы кіріңіз.",
     apiNotConfigured: "Серверлік авторизация немесе API әлі бапталмаған. Жұмыс деректері жүктелмеді.",
     apiUnavailable: "SIM API-мен байланысу мүмкін болмады. Сервер байланысын тексеріңіз; деректер көрсетілмеді.",
     retrySession: "Қосылымды тексеру", checkingSession: "Қосылым тексерілуде…",
@@ -177,7 +178,7 @@ const dictionary = {
     overviewTitle: "SIM жұмыс ортасы",
     overviewIntro: "Каталог пен ұсыныстар сеанс, ұйым және заңды тұлға құқықтары тексерілгеннен кейін ғана қолжетімді.",
     overviewNoTenant: "Сервер қайтарған тізімнен ұйымды таңдаңыз.",
-    overviewNoSession: "OIDC арқылы кіру қосылғаннан кейін қолжетімді ұйымдар осында көрсетіледі.",
+    overviewNoSession: "Keycloak арқылы кіріңіз. SIM тек осы тіркелгіге қолжетімді ұйымдарды көрсетеді.",
     scopeTitle: "Қолжетімділік контексті",
     scopeText: "Сервер әр сұрауда қатысушы мен ұйымды тексереді. Бұл интерфейс құқық бермейді және жазу әрекетін ашпайды.",
     openCatalog: "Каталогты ашу", openSuppliers: "Жеткізушілерді ашу",
@@ -203,7 +204,8 @@ const dictionary = {
     offerProduct: "Тауар", price: "Бастапқы баға", priceBasis: "Баға негізі", validFrom: "Басталу күні",
     leadTime: "Жеткізу мерзімі", quantityTerms: "Сан шарттары", sourceCurrency: "Сомалар бастапқы валютада көрсетіледі. Айырбастау жасалмайды.",
     showMore: "Тағы көрсету", archivedLabel: "Мұрағатта", activeLabel: "Белсенді",
-    noTenants: "Бұл сеанс үшін қолжетімді ұйым жоқ.", notSelected: "Таңдалмаған",
+    noTenants: "Пайдаланушыға ұйым тағайындалмаған. Кіру мүшелік пен құқық бермейді; әкімшіге хабарласыңыз.", notSelected: "Таңдалмаған",
+    login: "Keycloak арқылы кіру", userLabel: "Пайдаланушы",
     loadedSet: "Ағымдағы тізімдегі жазбалар (API шегі — 100)", scopedEntities: "Қолжетімді заңды тұлғалар",
     menuOpen: "Навигацияны ашу", menuClose: "Навигацияны жабу", scrimClose: "Бүйірлік мәзірді жабу", skipContent: "Негізгі мазмұнға өту",
     sectionLabel: "Бөлімдер", systemStatus: "Тек оқу API", localeChanged: "Интерфейс тілі өзгертілді.",
@@ -239,6 +241,7 @@ export function WorkspaceShell() {
   const [sessionRetry, setSessionRetry] = useState(0);
   const sessionCheckInFlightRef = useRef(false);
   const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [sessionUserId, setSessionUserId] = useState("");
   const [selectedTenantId, setSelectedTenantId] = useState("");
   const [tenantName, setTenantName] = useState("");
   const [tenantState, setTenantState] = useState<LoadState>("idle");
@@ -286,10 +289,12 @@ export function WorkspaceShell() {
       }
       if (!active) return;
       setTenants(payload.tenants);
+      setSessionUserId(payload.user?.id ?? "");
       setSessionState("authenticated");
     }).catch((error: unknown) => {
       if (!active) return;
       setTenants([]);
+      setSessionUserId("");
       if (error instanceof ApiRequestError && error.status === 401) {
         setSessionState("unauthenticated");
       } else if (error instanceof ApiRequestError && error.status === 404) {
@@ -537,6 +542,7 @@ export function WorkspaceShell() {
     offerContextRef.current = "";
     setSessionState("unauthenticated");
     setTenants([]);
+    setSessionUserId("");
     setSelectedTenantId("");
     setTenantName("");
     setTenantState("idle");
@@ -555,6 +561,7 @@ export function WorkspaceShell() {
     offerContextRef.current = "";
     setSessionState("loading");
     setTenants([]);
+    setSessionUserId("");
     setSelectedTenantId("");
     setTenantName("");
     setTenantState("idle");
@@ -583,9 +590,16 @@ export function WorkspaceShell() {
   async function logout() {
     setLogoutError(false);
     try {
-      await readJson<void>("/v1/auth/logout", { method: "POST" });
+      const response = await fetch("/v1/auth/logout", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new ApiRequestError(response.status, "logout_failed");
+      const providerLogoutUrl = response.headers.get("X-SIMA-Logout-URL");
       expireSession();
-      window.location.assign("/");
+      window.location.assign(providerLogoutUrl ?? "/");
     } catch {
       setLogoutError(true);
     }
@@ -681,7 +695,7 @@ export function WorkspaceShell() {
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-status"><span className="status-dot" /><span>{sessionBadgeLabel}</span></div>
-          {sessionState === "authenticated" ? <button type="button" className="logout-link logout-button" onClick={() => void logout()}><Icon name="exit" /><span>{t.logout}</span></button> : <Link href="/" className="logout-link"><Icon name="exit" /><span>{t.demoUnavailable}</span></Link>}
+          {sessionState === "authenticated" ? <button type="button" className="logout-link logout-button" onClick={() => void logout()}><Icon name="exit" /><span>{t.logout}</span></button> : sessionState === "unauthenticated" ? <Link href="/v1/auth/login" className="logout-link"><Icon name="exit" /><span>{t.login}</span></Link> : <Link href="/" className="logout-link"><Icon name="exit" /><span>{t.demoUnavailable}</span></Link>}
           <p className="sidebar-version">SIM · CP-011</p>
         </div>
       </aside>
@@ -693,6 +707,7 @@ export function WorkspaceShell() {
             <strong>{workspaceLabel}</strong>
           </div>
           <div className="topbar-actions">
+            {sessionState === "authenticated" && sessionUserId && <span className="demo-pill" aria-label={t.userLabel}>{t.userLabel} · {sessionUserId.slice(0, 8)}</span>}
             <label className="organization-picker">
               <span className="sr-only">{t.orgLabel}</span>
               <select aria-label={t.orgLabel} value={tenantSelectValue} disabled={sessionState !== "authenticated" || tenants.length === 0} onChange={(event) => switchTenant(event.target.value)}>

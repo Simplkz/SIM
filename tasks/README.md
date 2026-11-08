@@ -469,3 +469,13 @@ No OIDC, real data, 1C, API/runtime permissions, schema, CP-007, Preview API, st
 - [x] Зафиксировать первый run 42487761907: assertion ошибочно требовал одиночное значение `no-store`, браузер вернул объединённое `no-store, no-store`; assertion исправлен без runtime изменений.
 
 PR #50 открыт в draft поверх PR #49. Изменений API/runtime, OIDC, 1С, CP-007, схемы и permissions нет. Full G0 — **NOT PASSED**.
+
+
+## CP-009 — состояние отсутствующего API-маршрута
+
+- [x] Зафиксировать наблюдение Preview PR #50: `/v1/auth/session` показал Next.js 404, а заголовок рабочего пространства утверждал, что авторизованная сессия не найдена.
+- [x] Различать 404 маршрута сессии, 401 отсутствующей сессии и 503 ненастроенного API; при 404 показать пояснение, отключить выбор организации и не отображать записи.
+- [x] Добавить синтетический Playwright regression test с HTML 404.
+- [x] На SHA `285d60e2a0bc8ceb64189d209c95191e5dd124f1` Web run 42489721668: PASS — TypeScript, 7 Playwright tests (18.8 s), production build.
+
+API/runtime, OIDC, 1С, БД/RLS, CP-007, schema, roles и permissions не менялись. PR #51 — draft поверх PR #50; Full G0 — **NOT PASSED**.

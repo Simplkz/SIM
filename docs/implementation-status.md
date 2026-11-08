@@ -483,3 +483,10 @@ No API runtime, schema, migrations, roles, permissions, CP-007, OIDC, 1C, or rem
 Added a CI-only Playwright scenario that sends a synthetic full-sync POST through Next.js `/v1` rewrite to the loopback FastAPI harness. It checks successful scoped sync, the no-store directive, unchanged canonical record set and checkpoint, one appended run diagnostic, 404 for a foreign tenant before engine effects, unchanged tenant-A dashboard after rejection, and empty tenant-B state. Browser cookies clear in `finally`; the harness remains test-only, in-memory, and synthetic.
 
 Implementation head `752ac14b462b1c226373e5a1ed40b4f5ca46d347`: Web [run 42488057235](https://github.com/Simplkz/SIM/actions/runs/42488057235) passed TypeScript, 6 Playwright tests (15.3 s), and production build. Initial run [42487761907](https://github.com/Simplkz/SIM/actions/runs/42487761907) failed only because the browser combined duplicate `Cache-Control: no-store` directives; the assertion now checks for the directive robustly. No API runtime change. This does not verify OIDC, hosted API, persistent DB/RLS, or real 1C. PR #50 remains draft on #49; Full G0 remains **NOT PASSED**.
+
+
+## CP-009 Preview missing-route state — 2026-11-08
+
+Observed in the PR #50 Preview: `/v1/auth/session` rendered a Next.js 404 while the workspace title incorrectly stated that no authorized session existed. The UI now reports a missing SIM API route for this specific session endpoint response, keeps organization selection disabled, and shows no tenant/business records. The 404 regression test uses synthetic HTML; the 401 unauthenticated and 503 not-configured states remain distinct.
+
+Code SHA `285d60e2a0bc8ceb64189d209c95191e5dd124f1`: Web [run 42489721668](https://github.com/Simplkz/SIM/actions/runs/42489721668) passed TypeScript, 7 Playwright tests (18.8 s), and production build. This is a UI state improvement only; Preview API connectivity, OIDC, DB/RLS, and tenant authorization were not verified. PR #51 remains draft on #50. Full G0 remains **NOT PASSED**.

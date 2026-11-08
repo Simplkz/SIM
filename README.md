@@ -440,3 +440,10 @@ Synthetic only; no 1C, real data, persistence or idempotency-key API. CP-007 rem
 Добавлен отдельный Playwright сценарий: браузер проходит через Next.js same-origin `/v1` rewrite к loopback FastAPI и выполняет синтетический `POST full sync`. Проверяются успешный ответ и `no-store`, сохранение набора записей и checkpoint, новая запись запуска в диагностике, отказ `404` для чужого tenant до эффекта, неизменность состояния своего tenant и пустое состояние второго tenant. Cookies очищаются в `finally`; используется только test-only in-memory harness из draft PR #49.
 
 На implementation head `752ac14b462b1c226373e5a1ed40b4f5ca46d347` GitHub Actions Web [run 42488057235](https://github.com/Simplkz/SIM/actions/runs/42488057235) прошёл: TypeScript, **6 Playwright tests** (15.3 s) и production build. Первый run [42487761907](https://github.com/Simplkz/SIM/actions/runs/42487761907) упал только на точном сравнении значения заголовка: браузер объединил два одинаковых `no-store` в `no-store, no-store`. Проверка изменена на наличие директивы после разделения; API/runtime код не менялся. Этот результат не подтверждает OIDC, hosted API, БД/RLS, реальную 1С или production readiness. PR #50 остаётся draft поверх PR #49; Full G0 — **NOT PASSED**.
+
+
+## CP-009 — точное состояние при отсутствующем API-маршруте (2026-11-08)
+
+В Vercel Preview PR #50 браузер показал недоступную сессию, отключённый выбор организации и страницу Next.js 404 для `/v1/auth/session`. UI теперь отдельно сообщает, что маршрут SIM API недоступен в этом окружении; при этом организации и рабочие записи не отображаются. Добавлен Playwright regression test с синтетическим HTML 404. Это не исправляет Preview backend и не подтверждает реальную авторизацию/API.
+
+Кодовый SHA `285d60e2a0bc8ceb64189d209c95191e5dd124f1`: Web Actions [run 42489721668](https://github.com/Simplkz/SIM/actions/runs/42489721668) — PASS: TypeScript, 7 Playwright tests (18.8 s), production build. Изменены только web UI и тесты; API/runtime, OIDC, 1С, БД/RLS, CP-007, schema, roles и permissions не менялись. PR #51 остаётся draft поверх PR #50; Full G0 — **NOT PASSED**.

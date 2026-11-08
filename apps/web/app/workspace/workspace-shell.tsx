@@ -571,6 +571,9 @@ export function WorkspaceShell() {
     }
   }
 
+  const sessionBadgeLabel = sessionState === "authenticated" ? t.authenticated
+    : sessionState === "unauthenticated" ? t.noAuth
+    : sessionState === "loading" ? t.sessionLoading : t.apiStatusTitle;
   const activeTenant = Boolean(selectedTenantId && sessionState === "authenticated" && tenantState === "ready");
   const tenantSelectValue = selectedTenantId;
   const workspaceLabel = tenantState === "ready" ? tenantName
@@ -625,7 +628,7 @@ export function WorkspaceShell() {
           <button className={section === "suppliers" ? "nav-item active" : "nav-item"} aria-current={section === "suppliers" ? "page" : undefined} onClick={() => { setSection("suppliers"); setMenuOpen(false); }}><Icon name="suppliers" /><span>{t.suppliers}</span></button>
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-status"><span className="status-dot" /><span>{sessionState === "authenticated" ? t.authenticated : t.noAuth}</span></div>
+          <div className="sidebar-status"><span className="status-dot" /><span>{sessionBadgeLabel}</span></div>
           {sessionState === "authenticated" ? <button type="button" className="logout-link logout-button" onClick={() => void logout()}><Icon name="exit" /><span>{t.logout}</span></button> : <Link href="/" className="logout-link"><Icon name="exit" /><span>{t.demoUnavailable}</span></Link>}
           <p className="sidebar-version">SIM · CP-011</p>
         </div>

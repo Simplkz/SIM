@@ -402,3 +402,12 @@ Draft [PR #41](https://github.com/Simplkz/SIM/pull/41) is stacked on #40 and tes
 The fix completes the session transaction before either route accesses `registry.engine_for`. At source SHA `98a22efdd6179aebff049c28c499c7a27392a62e`, API Actions [run 42459992649](https://github.com/Simplkz/SIM/actions/runs/42459992649) passed **218/218 tests** in 21.030 s, including locked dependency verification, loopback-only Compose/database migration checks and the synthetic API/core suite. The regression now verifies generic 500/no detail, no engine access, and empty engine state for both routes.
 
 Only the existing `psycopg.OperationalError` and current FastAPI generic 500 behavior are used. No schema, roles, permissions, CP-007 behavior, external 1C, real data or deployment changed. PR #26–#41 remain open draft; Full G0 remains **NOT PASSED**. At the docs-updated commit `af923b03dbf6fb447ad0ccac642c9dfc79f5c87f`, API Actions [42460325140: PASS](https://github.com/Simplkz/SIM/actions/runs/42460325140) and Web Actions [42460325004: PASS](https://github.com/Simplkz/SIM/actions/runs/42460325004). Web completed TypeScript, Playwright browser acceptance and production build; API completed lock/export, loopback Compose/migration checks and the 218-test suite.
+
+
+## M2 SessionStore failure-phase verification (2026-11-08)
+
+Draft [PR #42](https://github.com/Simplkz/SIM/pull/42) is stacked on #41. The contract was written before tests. The existing synthetic tests cover failures during `tenant_transaction` entry (`SessionNotFound` → 401, `TenantNotFound` → 404, `psycopg.OperationalError` → generic 500) and exit (`psycopg.OperationalError` → generic 500). The new test injects the same existing operational error after context yield, when the route reads `context.tenant_id`.
+
+At test SHA `cc5d2800cc3007137e2fc6830e3924613e597c96`, API Actions [42461106394: PASS](https://github.com/Simplkz/SIM/actions/runs/42461106394) completed **219/219 tests** in 27.185 s, including lock/export and loopback Compose/migration checks. The body failure produces generic HTTP 500 without exception text; both dashboard and valid full-sync avoid `registry.engine_for`, and the registry remains without engines. No runtime changes were required.
+
+Synthetic/in-memory only. No real 1C, customer data, CP-007 write access, schema, roles, permissions or deployment. PR #26–#42 remain open draft and unmerged; Full G0 remains **NOT PASSED**.

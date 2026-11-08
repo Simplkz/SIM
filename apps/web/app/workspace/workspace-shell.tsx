@@ -576,7 +576,8 @@ export function WorkspaceShell() {
   const workspaceLabel = tenantState === "ready" ? tenantName
     : selectedTenantId ? t.tenantLoading
     : sessionState === "loading" ? t.sessionLoading
-    : sessionState === "authenticated" ? t.chooseOrg : t.noAuth;
+    : sessionState === "authenticated" ? t.chooseOrg
+    : sessionState === "unauthenticated" ? t.noAuth : t.apiStatusTitle;
   const bannerText = sessionState === "loading" ? t.sessionLoading
     : sessionState === "authenticated" ? (tenantState === "loading" ? t.tenantLoading : t.authenticated)
     : sessionState === "notConfigured" ? t.apiNotConfigured

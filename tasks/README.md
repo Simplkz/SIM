@@ -435,14 +435,15 @@ Only synthetic fixtures and in-memory state. No 1C, CP-007 write change, roles, 
 
 Only synthetic fixtures/in-memory state. No real 1C, CP-007 write change, roles, schema, permissions, main change, merge or deployment. Full G0 remains **NOT PASSED**.
 
-## M2 — ключ идемпотентности запроса: решение владельца (2026-11-08)
+## M2 — оставшийся контракт ключа идемпотентности (proposal only, 2026-11-08)
 
-- [x] Владелец подтвердил необходимость ключа до клиентских автоматических повторов, если требуется replay исходного результата.
-- [x] Утверждён scope: проверенный tenant + доверенный source instance + family операции + key.
-- [x] Утверждён минимальный baseline хранения: scope, digest ключа, fingerprint, статус, ссылка/ID результата, timestamps; без исходного payload.
-- [x] Точный TTL отложен до CP-002/CP-003.
-- [ ] Согласовать TTL, tombstone и срок хранения результата после CP-002/CP-003.
-- [ ] Согласовать changed-content conflict, поведение конкурентного повтора, replay representation и crash/recovery контракт.
-- [ ] Только после закрытия gate подготовить отдельный синтетический технический контракт; текущий API, схема, persistence и runtime не менять.
+- [x] Владелец подтвердил необходимость ключа до автоматических клиентских повторов, scope и минимальные хранимые метаданные без исходного payload.
+- [x] Срок хранения оставлен на CP-002/CP-003; API, схема, persistence и runtime не менялись.
+- [x] Подготовлены синтетические примеры для повторного и параллельного запроса.
+- [ ] Утвердить content-free conflict при повторном ключе с изменённым fingerprint; точный код/HTTP mapping.
+- [ ] Утвердить одно исполнение для конкурентных одинаковых запросов: ожидание/присоединение и ограниченный in-progress ответ.
+- [ ] Утвердить минимальный replay: исходный статус и result reference/ID без повторного engine run и без хранения полного payload.
+- [ ] Утвердить fingerprint inputs, TTL/tombstone, atomic commit и crash recovery после CP-002/CP-003.
+- [ ] Лишь после закрытия gates рассматривать синтетическую реализацию; до этого не менять API, схему, persistence или runtime.
 
-PR #26–#45 остаются открытыми draft. CP-007 read-only; Full G0 — **NOT PASSED**.
+PR #26–#47 остаются открытыми draft. CP-007 read-only; Full G0 — **NOT PASSED**.

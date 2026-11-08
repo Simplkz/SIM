@@ -345,3 +345,13 @@ Synthetic in-memory only. CP-007 остаётся read-only; без реальн
 Synthetic-only; API test does not establish database/RLS isolation. Full G0 remains **NOT PASSED**.
 
 После фиксации этой строки Actions повторно запускаются для нового точного HEAD ветки.
+
+## M2 — fail-closed API при чужом tenant header
+
+- [x] Проверить dashboard/sync с сессией одного tenant и заголовком другого в обе стороны.
+- [x] Утвердить ожидаемый безопасный отказ `404 tenant_not_available` и отсутствие изменений всех двух состояний.
+- [x] Сверить записи, checkpoint, last-success и run history до/после отказов.
+- [x] API [run 42454647170: PASS](https://github.com/Simplkz/SIM/actions/runs/42454647170) на code/test SHA `24ebe9c3c3a7e3f30d87c8d4bef74fe35b455c42`: **214/214**, lock/export, loopback Compose/PostgreSQL, migration cycle.
+- [x] Подтвердить, что исправление реализации не требуется; покрытие synthetic API/session boundary не трактуется как DB/RLS проверка.
+
+CP-007 read-only; no 1C or real data; Full G0 remains **NOT PASSED**.

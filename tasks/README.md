@@ -434,3 +434,13 @@ Only synthetic fixtures and in-memory state. No 1C, CP-007 write change, roles, 
 - [x] Verify API/Web Actions for the final documentation SHA; attach exact SHA and run links to draft PR #44.
 
 Only synthetic fixtures/in-memory state. No real 1C, CP-007 write change, roles, schema, permissions, main change, merge or deployment. Full G0 remains **NOT PASSED**.
+
+## M2 — решение о ключе идемпотентности запроса (предложение)
+
+- [x] Проверить текущую synthetic-семантику повторов и разделить state-level идемпотентность от exactly-once запроса.
+- [x] Зафиксировать рекомендацию: не внедрять ключ/хранилище в synthetic M2; рассматривать tenant-scoped key до внешних автоматических retry, если нужен replay того же результата.
+- [x] Описать trusted tenant/source scope, fingerprint команды, changed-content conflict, duplicate in-progress, атомарное хранение и варианты retention.
+- [x] Оставить CP-002/CP-003, конкретный retention и внедрение открытыми; API, схема и persistence не менялись.
+- [ ] Получить решение владельца по необходимости ключа, in-progress поведению, сроку/содержимому хранения после правового и инфраструктурного review.
+
+Подробнее: [decision note](https://github.com/Simplkz/SIM/blob/codex/sim-idempotency-decision-20261108/docs/domain/M2-SYNC-IDEMPOTENCY-KEY-DECISION.md). PR #26–#45 остаются open/draft; CP-007 read-only, Full G0 — **NOT PASSED**.

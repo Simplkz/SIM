@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import logging
 from typing import Annotated
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -13,6 +14,9 @@ from sima.config import Settings
 from sima.oidc import InvalidIdentityToken, JwksUnavailable, OIDCVerifier
 from sima.oidc_client import OIDCClient
 from sima.sessions import OIDCReplay, SessionNotFound, SessionStore, TenantNotFound
+
+
+logger = logging.getLogger(__name__)
 
 
 class IdentityTokenExchange(BaseModel):
@@ -31,6 +35,7 @@ def _clear_login_cookies(response: Response, settings: Settings) -> None:
 
 
 def _login_failure(settings: Settings) -> RedirectResponse:
+    logger.info("auth.oidc.login.failed")
     callback = urlsplit(settings.oidc_redirect_uri or "")
     location = (f"{callback.scheme}://{callback.netloc}/?auth_error=login_failed"
                 if callback.scheme and callback.netloc else "/?auth_error=login_failed")
@@ -102,6 +107,7 @@ def install_auth_routes(
             issued = sessions.issue(id_token, state, challenge_cookie, principal)
         except (JwksUnavailable, InvalidIdentityToken, OIDCReplay, SessionNotFound):
             return _login_failure(settings)
+        logger.info("auth.oidc.login.succeeded")
         response = RedirectResponse("/workspace", status_code=303)
         secure = settings.environment in {"staging", "production"}
         max_age = max(0, int((issued.expires_at - datetime.now(timezone.utc)).total_seconds()))
@@ -183,6 +189,7 @@ def install_auth_routes(
         _require_same_origin(request, settings)
         if sessions is not None:
             sessions.revoke(request.cookies.get(settings.session_cookie_name))
+        logger.info("auth.oidc.logout.completed")
         secure = settings.environment in {"staging", "production"}
         response.delete_cookie(key=settings.session_cookie_name, path="/v1",
                                secure=secure, httponly=True, samesite="strict")

@@ -447,6 +447,23 @@ class AuthSessionApiTests(unittest.TestCase):
             b"/?auth_error=login_failed",
         )
 
+        csrf_logout = asyncio.run(asgi_request(
+            "/v1/auth/logout",
+            method="POST",
+            headers=[
+                (b"cookie", session_pair.encode("ascii")),
+                (b"origin", b"https://attacker.synthetic.invalid"),
+            ],
+            target_app=app,
+        ))
+        self.assertEqual(response_start(csrf_logout)["status"], 403)
+        session_after_csrf = asyncio.run(asgi_request(
+            "/v1/auth/session",
+            headers=[(b"cookie", session_pair.encode("ascii"))],
+            target_app=app,
+        ))
+        self.assertEqual(response_start(session_after_csrf)["status"], 200)
+
         logout = asyncio.run(asgi_request(
             "/v1/auth/logout",
             method="POST",

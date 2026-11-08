@@ -460,3 +460,12 @@ No 1C, real data, persistence, idempotency-key API, CP-007 write access, roles, 
 **Proposal only:** changed fingerprint returns a content-free conflict without engine access/state mutation; concurrent identical requests share one execution and either wait/join or receive a bounded in-progress response; completed retries return the same status/result reference without a second run or diagnostic. These response semantics are not approved or implemented.
 
 **Still open:** exact fingerprint inputs, conflict status/code, in-progress response and timeout, result-reference read contract, TTL/tombstone, transaction atomicity and crash recovery. No API, schema, persistence or runtime change. CP-007 read-only; Full G0 remains **NOT PASSED**.
+
+
+## Preview API diagnosis — 2026-11-08
+
+The protected Vercel Preview was checked on PR #47 head `19a235bd4124e7051d111538e96d2e54a06d1c79`. The Vercel project builds `apps/web`, has no environment variables, and has no `SIMA_API_ORIGIN`. The Next.js rewrite returns no `/v1/*` route when that server setting is absent. Direct same-origin `GET /v1/auth/session` returned the Next.js 404 page; the workspace session bootstrap maps any response other than API 401/503 to its generic “Не удалось связаться с SIM API” state. FastAPI exists under `apps/api` but is not deployed in this Vercel project. Browser OIDC/session is not configured.
+
+The first verification plan is a GitHub-hosted CI-only synthetic integration using the existing API test harness, loopback-only API origin, ephemeral fixtures, and Playwright; no credentials or hosted backend. A hosted API Preview remains blocked pending CP-002/CP-003 hosting/region and secret-handling decisions plus a synthetic test-session strategy. Do not enable the M2 synthetic flag in hosted Preview: current code permits it only in development/test and still requires a verified tenant session. See [the detailed diagnosis and plan](ops/PREVIEW-API-DIAGNOSIS-2026-11-08.md).
+
+No API, schema, permissions, CP-007, OIDC, 1C or data changes. API connectivity is **not verified**. PR #47 remains open/draft; PR #48 is a documentation-only draft stacked on #47. Full G0 remains **NOT PASSED**.

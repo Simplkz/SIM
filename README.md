@@ -385,3 +385,11 @@ The contract is recorded in [the M2 concurrency and route-gating document](docs/
 Code/test SHA `a82488864e9065757916c6e556606a3a5d592b12`: API [run 42457047026: PASS](https://github.com/Simplkz/SIM/actions/runs/42457047026), **216/216 Python tests**, lock/export checks, loopback-only Compose/PostgreSQL and Alembic upgrade/downgrade/re-upgrade. Web workflow was not triggered for this API/config/test-only SHA. Final documentation-head Actions are checked separately and recorded in draft PR #39.
 
 No runtime behavior was changed and no implementation defect was confirmed. Tests cover local configuration and synthetic in-memory API assembly, not deployment or production authentication. CP-007 remains read-only, Full G0 remains **NOT PASSED**, and no 1C, real data, credentials, schema, roles, permissions, main, merge or deployment changes are included.
+
+## M2 — SessionStore outage containment (synthetic-only)
+
+The M2 contract now records the current fail-closed behavior before the test: the existing psycopg `OperationalError` is not remapped and currently yields generic HTTP 500 `Internal Server Error` under FastAPI; exception details must not be returned. A synthetic in-memory SessionStore fake raises before it yields tenant context. Both dashboard and sync are exercised with valid requests. The test verifies that neither calls `registry.engine_for` and that the engine map remains empty. No database connection is attempted.
+
+Code/test SHA `642640625d2638b4c336758bcdfda3c9dad5080f`: API [run 42458688053: PASS](https://github.com/Simplkz/SIM/actions/runs/42458688053), **217/217 Python tests**, lock/export checks, loopback-only Compose/PostgreSQL and Alembic upgrade/downgrade/re-upgrade. Web workflow was not triggered for this API/test/contract-only SHA. Final documentation-head Actions are checked separately and recorded in draft PR #40.
+
+No runtime change or new error mapping was introduced. This synthetic contract does not define production outage policy, retries, restore behavior or real SessionStore availability. CP-007 remains read-only; Full G0 remains **NOT PASSED**. No real 1C, credentials, real data, schema, roles, permissions, main, merge or deployment changes are included.

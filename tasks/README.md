@@ -523,3 +523,15 @@ PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 �
 - [x] Code SHA `f67b7abff06a93e180ccf1eecf8ee3f76eee975c`: push Web run [42499151401 PASS](https://github.com/Simplkz/SIM/actions/runs/42499151401) and PR Web run [42499491490 PASS](https://github.com/Simplkz/SIM/actions/runs/42499491490), both with TypeScript, 15/15 Playwright, production build.
 - [x] Draft [PR #54](https://github.com/Simplkz/SIM/pull/54) is stacked on [PR #53](https://github.com/Simplkz/SIM/pull/53). PR #53 is ready/open; #49–#52 remain draft/open.
 - [x] No API, CP-007, schema, roles, permissions, OIDC, 1C, or real-data changes. No merge or deployment. Full G0 remains **NOT PASSED**.
+
+
+## CP-009 — RU/KZ keyboard access and responsive workspace navigation
+
+- [x] Exercise language switcher keyboard use at phone 390px, tablet 768px, and desktop 1280px: Tab focus, Enter, Space, visible focus, correct RU/KZ labels, and no horizontal overflow.
+- [x] Exercise workspace navigation by keyboard at all three widths; verify mobile/tablet toggle, accessible nav, and section selection.
+- [x] Failure run [42500594238](https://github.com/Simplkz/SIM/actions/runs/42500594238) confirmed focus became inactive after Escape on phone/tablet (21 passed, 2 failed).
+- [x] Restore focus to the mobile menu toggle after Escape closes an open menu; do not change desktop behavior.
+- [x] Fixed code SHA `14c89dce9431e72153d2db47477a8d82ea150e91`: push run [42500896159 PASS](https://github.com/Simplkz/SIM/actions/runs/42500896159) and PR run [42501098345 PASS](https://github.com/Simplkz/SIM/actions/runs/42501098345): TypeScript, 23/23 Playwright, production build.
+- [x] Preserve exact-branch Vercel exclusion `codex/sim-cp009-keyboard-nav-a11y-20261108`; GitHub Actions remain enabled. GitHub exposed no Vercel check/status; external deployment inventory was unavailable.
+- [x] Draft [PR #55](https://github.com/Simplkz/SIM/pull/55) stacked on draft [PR #54](https://github.com/Simplkz/SIM/pull/54). PR #53 remains open/ready; #49–#52 remain open/draft.
+- [x] No merge, Preview, staging, or production deployment. No OIDC/1C/real data/API/CP-007/schema/roles/permissions changes. Full G0 remains **NOT PASSED**.

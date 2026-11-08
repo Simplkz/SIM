@@ -264,6 +264,7 @@ export function WorkspaceShell() {
   const [offerLoadingMore, setOfferLoadingMore] = useState(false);
   const [offerRefresh, setOfferRefresh] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const mobileMenuToggleRef = useRef<HTMLButtonElement | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [logoutError, setLogoutError] = useState(false);
@@ -458,13 +459,17 @@ export function WorkspaceShell() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        const restoreMobileMenuFocus = menuOpen && window.matchMedia("(max-width: 820px)").matches;
         setMenuOpen(false);
         setNoticeOpen(false);
+        if (restoreMobileMenuFocus) {
+          window.requestAnimationFrame(() => mobileMenuToggleRef.current?.focus());
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [menuOpen]);
 
   function switchTenant(nextTenantId: string) {
     offerContextRef.current = nextTenantId + "||";
@@ -650,7 +655,7 @@ export function WorkspaceShell() {
   return (
     <div className="workspace-frame">
       <a className="skip-link" href="#main-content">{t.skipContent}</a>
-      <button className="mobile-menu-toggle" type="button" aria-label={menuOpen ? t.menuClose : t.menuOpen} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen((open) => !open)}>
+      <button ref={mobileMenuToggleRef} className="mobile-menu-toggle" type="button" aria-label={menuOpen ? t.menuClose : t.menuOpen} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen((open) => !open)}>
         <Icon name="menu" />
       </button>
       {menuOpen && <button className="nav-scrim" aria-label={t.scrimClose} onClick={() => setMenuOpen(false)} />}

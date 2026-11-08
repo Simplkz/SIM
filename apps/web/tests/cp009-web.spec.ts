@@ -86,6 +86,21 @@ async function fulfillJson(route: any, status: number, value: unknown) {
   });
 }
 
+async function expectVisibleKeyboardFocus(target: any) {
+  await expect(target).toBeFocused();
+  const focus = await target.evaluate((element: Element) => {
+    const style = getComputedStyle(element);
+    return {
+      focusVisible: element.matches(":focus-visible"),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth,
+    };
+  });
+  expect(focus.focusVisible).toBe(true);
+  expect(focus.outlineStyle).not.toBe("none");
+  expect(Number.parseFloat(focus.outlineWidth)).toBeGreaterThan(0);
+}
+
 async function mockNoSession(page: any) {
   await page.route((url: URL) => new URL(url).pathname === "/v1/auth/session", (route: any) =>
     fulfillJson(route, 401, { detail: "authentication_required" }));
@@ -457,3 +472,87 @@ test("skip link follows RU/KZ locale and reaches main content by keyboard", asyn
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#main-content$/);
 });
+
+
+const responsiveA11yViewports = [
+  { name: "phone", width: 390, height: 844 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "desktop", width: 1280, height: 800 },
+] as const;
+
+for (const viewport of responsiveA11yViewports) {
+  test(`RU/KZ language switcher is keyboard accessible on ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockNoSession(page);
+    await page.goto("/workspace");
+
+    const language = page.locator(".language-button");
+    await expect(page.getByRole("button", { name: "Язык интерфейса", exact: true })).toBeVisible();
+    await focusByKeyboard(page, language);
+    await expectVisibleKeyboardFocus(language);
+    await page.keyboard.press("Enter");
+    await expect(language).toHaveAttribute("aria-label", "Интерфейс тілі");
+    await expect(language).toHaveText("Русский");
+    await expect(page.locator("html")).toHaveAttribute("lang", "kk");
+
+    await expectVisibleKeyboardFocus(language);
+    await page.keyboard.press("Space");
+    await expect(language).toHaveAttribute("aria-label", "Язык интерфейса");
+    await expect(language).toHaveText("Қазақша");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
+  });
+
+  test(`workspace navigation is keyboard operable on ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockNoSession(page);
+    await page.goto("/workspace");
+
+    const catalog = page.getByRole("button", { name: "Каталог", exact: true });
+    if (viewport.width <= 820) {
+      const menu = page.locator(".mobile-menu-toggle");
+      await expect(menu).toBeVisible();
+      await focusByKeyboard(page, menu);
+      await expectVisibleKeyboardFocus(menu);
+      await page.keyboard.press("Enter");
+      await expect(menu).toHaveAttribute("aria-expanded", "true");
+      await expect(page.getByRole("navigation", { name: "Разделы" })).toBeVisible();
+    } else {
+      await expect(page.locator(".mobile-menu-toggle")).toBeHidden();
+    }
+
+    await focusByKeyboard(page, catalog);
+    await expectVisibleKeyboardFocus(catalog);
+    await page.keyboard.press("Enter");
+    await expect(catalog).toHaveAttribute("aria-current", "page");
+    if (viewport.width <= 820) {
+      await expect(page.locator(".mobile-menu-toggle")).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+}
+
+for (const viewport of responsiveA11yViewports.filter((item) => item.width <= 820)) {
+  test(`Escape restores focus from the ${viewport.name} navigation to its toggle`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockNoSession(page);
+    await page.goto("/workspace");
+
+    const menu = page.locator(".mobile-menu-toggle");
+    await focusByKeyboard(page, menu);
+    await page.keyboard.press("Enter");
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+
+    const catalog = page.getByRole("button", { name: "Каталог", exact: true });
+    await focusByKeyboard(page, catalog);
+    await expectVisibleKeyboardFocus(catalog);
+    await page.keyboard.press("Escape");
+
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expectVisibleKeyboardFocus(menu);
+  });
+}

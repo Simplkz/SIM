@@ -444,7 +444,7 @@ class AuthSessionApiTests(unittest.TestCase):
         self.assertEqual(response_start(replay)["status"], 303)
         self.assertEqual(
             dict(response_start(replay)["headers"])[b"location"],
-            b"/?auth_error=login_failed",
+            b"http://testserver/?auth_error=login_failed",
         )
 
         csrf_logout = asyncio.run(asgi_request(

@@ -386,3 +386,16 @@ Runtime-код не менялся, дефект не подтверждён. Sy
 - [x] Документационный SHA `daaec05039a16944e7d4be56058667c7c30e2b45`: API [run 42458851926: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851926), 217/217; Web [run 42458851917: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851917), TypeScript, Playwright 4/4, production build. Повторные Actions итогового head указываются в draft PR #40.
 
 Это синтетическая проверка fail-closed API boundary, не outage/recovery тест базы или production policy. Runtime-код не менялся; CP-007 read-only, Full G0 — **NOT PASSED**. Нет 1С, реальных данных, schema/roles/permissions, main, merge или deployment.
+
+
+## M2 synthetic session transaction-exit failure guard
+
+- [x] Define outcome before code changes: on existing `psycopg.OperationalError` during tenant transaction exit after yield, dashboard and sync return the current generic HTTP 500; no exception text leaks; no registry/engine access or sync state change.
+- [x] Add synthetic exit-failing SessionStore test for both dashboard and full sync. Pre-fix test run [42459846557](https://github.com/Simplkz/SIM/actions/runs/42459846557) confirmed a defect: the only failure was the new assertion; engine access occurred and sync mutated in-memory state before the request surfaced 500. 218 tests ran.
+- [x] Fix ordering: finish session transaction exit before calling `registry.engine_for`; preserve existing SessionNotFound/TenantNotFound mappings and allow the existing generic OperationalError 500.
+- [x] Verify fixed code at SHA `98a22efdd6179aebff049c28c499c7a27392a62e`: API Actions [42459992649 PASS](https://github.com/Simplkz/SIM/actions/runs/42459992649), **218/218 tests**, 21.030 s; lock/export, loopback Compose/database migrations and synthetic contracts passed.
+- [ ] Run API Actions on the final docs-updated PR head and record its exact SHA/results.
+- [ ] Keep PR #41 open/draft and the dependency chain #26–#41 unmerged until separate owner approval/review.
+- [ ] Keep real 1C/runtime adapter, real data and Full G0 blocked.
+
+CP-007 remains read-only. No roles, permissions, schema, migrations, external integration, Preview, staging or production changed; Full G0 remains **NOT PASSED**.

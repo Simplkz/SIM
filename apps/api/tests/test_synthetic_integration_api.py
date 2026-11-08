@@ -541,6 +541,84 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         self.assertEqual(_body(delta)["run"]["error_code"], "full_sync_required")
         self.assertEqual(_body(dashboard)["monitoring"]["record_versions"], 0)
 
+    def test_transaction_exit_failure_prevents_dashboard_and_sync_engine_effects(self) -> None:
+        class _ExitFailingSessions:
+            @contextmanager
+            def tenant_transaction(
+                self,
+                session_token: str | None,
+                tenant_id: str,
+            ):
+                yield object(), TenantContext(
+                    user_id="00000000-0000-4000-8000-000000000010",
+                    tenant_id=tenant_id,
+                    tenant_name="Synthetic tenant",
+                )
+                raise psycopg.OperationalError("synthetic transaction exit failure")
+
+        app = create_app(
+            Settings(
+                environment="test",
+                log_level="INFO",
+                database_url=None,
+                synthetic_m2_enabled=True,
+            ),
+            session_store=_ExitFailingSessions(),
+        )
+        registry = app.state.synthetic_integration_registry
+        original_engine_for = registry.engine_for
+        engine_accesses: list[str] = []
+
+        def track_engine_access(tenant_id: str) -> Any:
+            engine_accesses.append(tenant_id)
+            return original_engine_for(tenant_id)
+
+        registry.engine_for = track_engine_access
+        endpoints = (
+            ("/v1/synthetic/integration/dashboard", "GET", b""),
+            ("/v1/synthetic/integration/sync", "POST", b'{"mode":"full"}'),
+        )
+        for path, method, body in endpoints:
+            response = asyncio.run(
+                _request(
+                    app,
+                    path,
+                    method=method,
+                    body=body,
+                    capture_server_error=True,
+                )
+            )
+            self.assertEqual(_status(response), 500)
+            response_body = b"".join(
+                item.get("body", b"")
+                for item in response
+                if item["type"] == "http.response.body"
+            )
+            self.assertEqual(response_body, b"Internal Server Error")
+            self.assertNotIn(b"synthetic transaction exit failure", response_body)
+            self.assertEqual(
+                [
+                    item["class"]
+                    for item in response
+                    if item["type"] == "test.server_error"
+                ],
+                ["OperationalError"],
+            )
+
+        state_summary = {
+            tenant_id: {
+                "record_versions": state["monitoring"]["record_versions"],
+                "run_count": len(state["monitoring"]["runs"]),
+                "checkpoint": state["sync_checkpoint"],
+            }
+            for tenant_id, engine in registry._engines.items()
+            for state in (engine.dashboard(),)
+        }
+        self.assertEqual(
+            {"engine_accesses": engine_accesses, "engine_states": state_summary},
+            {"engine_accesses": [], "engine_states": {}},
+        )
+
     def test_session_store_operational_error_fails_closed_without_engine_access(self) -> None:
         class _UnavailableSessions:
             @contextmanager

@@ -416,3 +416,16 @@ No runtime defect confirmed and no runtime code changed. These synthetic configu
 - [x] On documentation SHA `daaec05039a16944e7d4be56058667c7c30e2b45`, API [run 42458851926: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851926) (**217/217**) and Web [run 42458851917: PASS](https://github.com/Simplkz/SIM/actions/runs/42458851917) (TypeScript, Playwright **4/4**, production build). A follow-up note-only commit records these results; final-head Actions are linked from draft PR #40.
 
 Synthetic API containment only; no database outage/recovery, production policy, real 1C, CP-007 write access, roles, schema, permissions, main, merge or deployment was changed or verified. Full G0 remains **NOT PASSED**.
+
+
+## M2 session transaction-exit failure guard — synthetic regression verified
+
+Draft PR [#41](https://github.com/Simplkz/SIM/pull/41), based on #40, uses a synthetic SessionStore context manager that yields a valid tenant and raises the existing `psycopg.OperationalError` only while exiting. The expected contract is the existing generic HTTP 500 without exception detail, and no registry/engine effects for either dashboard or sync.
+
+The pre-fix test-only SHA `945f8108d78d5a291c9afcb466bb19acc69cfaef` exposed a confirmed defect: [API run 42459846557](https://github.com/Simplkz/SIM/actions/runs/42459846557) failed only the new assertion after 218 tests ran; both routes accessed the engine, and sync left in-memory effects before the context exit failed. Runtime code was changed narrowly so tenant verification returns only after `tenant_transaction` exits successfully; handlers then access the registry. No exception mapping was added.
+
+- Fixed source SHA: `98a22efdd6179aebff049c28c499c7a27392a62e`.
+- API [run 42459992649: PASS](https://github.com/Simplkz/SIM/actions/runs/42459992649): **218/218 tests**, 21.030 s; locked dependency/export, loopback-only Compose database/migration checks and synthetic API/core suite passed.
+- Regression assertions: both routes return generic 500/no detail, `engine_for` is never called, and no tenant engine or sync records/checkpoint/run history are created.
+
+The source and tests remain synthetic/in-memory. This does not establish a production session-store recovery or error-mapping SLA. No 1C connection, persistence change, schema, migration, role, permission, CP-007 write, real data or deployment. PR #41 stays draft/open; #26–#40 remain draft/open/unmerged. Full G0 remains **NOT PASSED**. At the docs-updated commit `af923b03dbf6fb447ad0ccac642c9dfc79f5c87f`, API Actions [42460325140: PASS](https://github.com/Simplkz/SIM/actions/runs/42460325140) and Web Actions [42460325004: PASS](https://github.com/Simplkz/SIM/actions/runs/42460325004). Web completed TypeScript, Playwright browser acceptance and production build; API completed lock/export, loopback Compose/migration checks and the 218-test suite.

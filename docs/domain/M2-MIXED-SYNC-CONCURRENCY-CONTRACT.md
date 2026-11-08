@@ -196,7 +196,7 @@ API Actions on code/test SHA `0fbc03c5d95aa172f8a827985bb3bc0edca7d53e`: [run 42
 
 Scope: after the synthetic sync engine commits records/checkpoint and appends its successful run diagnostic, the HTTP response body fails during ASGI delivery. The sync route currently accepts only a mode command and has no client idempotency key. A transport failure cannot tell the server whether the client received the response; do not claim exactly-once request semantics.
 
-Before tests, record these expectations:
+The expected results below were fixed before tests were added:
 
 | Case | Expected engine state | Expected run diagnostics | Retry behavior |
 |---|---|---|---|
@@ -206,6 +206,11 @@ Before tests, record these expectations:
 For both modes, tests inject a send failure only after the route has returned and a successful response start has been emitted; the final response body is not delivered by the synthetic ASGI harness. The first request therefore has an unknown outcome from the caller's point of view while engine state and its success diagnostic are authoritative. Compare exact records, snapshot/cursor identities, last-success, run order and run IDs before and after the retry.
 
 This is not exactly-once delivery and does not add request deduplication. A future idempotency key would require a separately approved contract for tenant scope, key/content binding, persistence and retention; this synthetic stage does not add any of those. No arbitrary failure after engine commit, 1C behavior, persistence, API contract change, or client-side retry policy is inferred.
+
+
+### Observed synthetic API result
+
+At code/test SHA `46540c161797520210b4e26f595e2677b8fe4c90`, API Actions [run 42463671441: PASS](https://github.com/Simplkz/SIM/actions/runs/42463671441) passed **224/224 tests** in 26.038 s; the push-triggered run [42463666661](https://github.com/Simplkz/SIM/actions/runs/42463666661) also passed. Two API tests inject a `ConnectionError` in the ASGI send callable after the route returns HTTP 200 but before a response body is accepted. The engine's successful run diagnostic and committed state remain visible after the simulated response loss. Retrying full for the same fixture leaves all six records and advanced delta cursor 002 unchanged, then appends a new success run. Retrying delta begins at cursor 002, inserts zero records on the fixture's empty terminal page, keeps cursor 002, and appends a separate success run. No runtime change was needed. Web was not triggered for this API/test/contract-only commit; final documentation-head runs are linked from draft PR #44.
 
 ## Non-goals
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import secrets
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -31,6 +32,7 @@ class LoginChallenge:
     state: str
     nonce: str
     cookie_token: str
+    code_verifier: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,10 +70,21 @@ class SessionStore:
             return b""
         return hashlib.sha256(raw).digest()
 
+    def _session_digest(self, value: str) -> bytes:
+        try:
+            raw = value.encode("ascii")
+        except UnicodeEncodeError:
+            return b""
+        secret = self._settings.session_secret
+        if secret is None:
+            return hashlib.sha256(raw).digest()
+        return hmac.new(secret.encode("utf-8"), raw, hashlib.sha256).digest()
+
     def create_challenge(self) -> LoginChallenge:
         state = secrets.token_urlsafe(32)
         nonce = secrets.token_urlsafe(32)
         cookie_token = secrets.token_urlsafe(32)
+        code_verifier = secrets.token_urlsafe(64)
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
         accepted = self._digest_ascii(cookie_token)
         state_hash = self._digest_ascii(state)
@@ -83,7 +96,7 @@ class SessionStore:
             ).fetchone()[0]
         if not created:
             raise RuntimeError("could not create OIDC challenge")
-        return LoginChallenge(state=state, nonce=nonce, cookie_token=cookie_token)
+        return LoginChallenge(state=state, nonce=nonce, cookie_token=cookie_token, code_verifier=code_verifier)
 
     def issue(
         self,
@@ -104,7 +117,7 @@ class SessionStore:
             raise SessionNotFound("identity token is expired")
         token_hash = hashlib.sha256(id_token.encode("utf-8")).digest()
         session_token = secrets.token_urlsafe(32)
-        session_hash = self._digest_ascii(session_token)
+        session_hash = self._session_digest(session_token)
         with self._connect() as connection:
             accepted_challenge = connection.execute(
                 "SELECT public.sima_consume_oidc_challenge(%s, %s, %s)",
@@ -129,7 +142,7 @@ class SessionStore:
         return IssuedSession(str(session_token), expires_at, str(user_id))
 
     def list_tenants(self, session_token: str | None) -> dict[str, Any]:
-        digest = self._digest_ascii(session_token or "")
+        digest = self._session_digest(session_token or "")
         with self._connect() as connection:
             row = connection.execute(
                 "SELECT session.user_id FROM public.sima_resolve_app_session(%s) AS session",
@@ -151,6 +164,7 @@ class SessionStore:
                 (user_id,),
             ).fetchall()
         return {
+            "user": {"id": user_id},
             "tenants": [{"id": str(row[0]), "name": row[1]} for row in tenants],
         }
 

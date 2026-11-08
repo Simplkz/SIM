@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+
+import psycopg
 import unittest
 from contextlib import contextmanager
 from typing import Any
@@ -43,6 +45,7 @@ async def _request(
     tenant: str = TENANT_A,
     cookie: str | None = "sima_session=synthetic-session-a",
     body: bytes = b"",
+    capture_server_error: bool = False,
 ) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = []
     sent_request = False
@@ -69,24 +72,29 @@ async def _request(
         headers.append((b"cookie", cookie.encode("ascii")))
     if body:
         headers.append((b"content-type", b"application/json"))
-    await app(
-        {
-            "type": "http",
-            "asgi": {"version": "3.0", "spec_version": "2.3"},
-            "http_version": "1.1",
-            "method": method,
-            "scheme": "http",
-            "path": request_path,
-            "raw_path": request_path.encode("ascii"),
-            "root_path": "",
-            "query_string": query.encode("ascii"),
-            "headers": headers,
-            "client": ("127.0.0.1", 12345),
-            "server": ("testserver", 80),
-        },
-        receive,
-        send,
-    )
+    try:
+        await app(
+            {
+                "type": "http",
+                "asgi": {"version": "3.0", "spec_version": "2.3"},
+                "http_version": "1.1",
+                "method": method,
+                "scheme": "http",
+                "path": request_path,
+                "raw_path": request_path.encode("ascii"),
+                "root_path": "",
+                "query_string": query.encode("ascii"),
+                "headers": headers,
+                "client": ("127.0.0.1", 12345),
+                "server": ("testserver", 80),
+            },
+            receive,
+            send,
+        )
+    except Exception as error:
+        if not capture_server_error:
+            raise
+        messages.append({"type": "test.server_error", "class": type(error).__name__})
     return messages
 
 
@@ -532,6 +540,77 @@ class SyntheticIntegrationApiTests(unittest.TestCase):
         self.assertEqual(_status(delta), 200)
         self.assertEqual(_body(delta)["run"]["error_code"], "full_sync_required")
         self.assertEqual(_body(dashboard)["monitoring"]["record_versions"], 0)
+
+    def test_session_store_operational_error_fails_closed_without_engine_access(self) -> None:
+        class _UnavailableSessions:
+            @contextmanager
+            def tenant_transaction(
+                self,
+                session_token: str | None,
+                tenant_id: str,
+            ):
+                if tenant_id:
+                    raise psycopg.OperationalError("synthetic store unavailable")
+                yield object(), TenantContext(
+                    user_id="00000000-0000-4000-8000-000000000010",
+                    tenant_id=tenant_id,
+                    tenant_name="Synthetic tenant",
+                )
+
+        app = create_app(
+            Settings(
+                environment="test",
+                log_level="INFO",
+                database_url=None,
+                synthetic_m2_enabled=True,
+            ),
+            session_store=_UnavailableSessions(),
+        )
+        registry = app.state.synthetic_integration_registry
+        original_engine_for = registry.engine_for
+        engine_accesses: list[str] = []
+
+        def track_engine_access(tenant_id: str) -> Any:
+            engine_accesses.append(tenant_id)
+            return original_engine_for(tenant_id)
+
+        registry.engine_for = track_engine_access
+        endpoints = (
+            ("/v1/synthetic/integration/dashboard", "GET", b""),
+            ("/v1/synthetic/integration/sync", "POST", b'{"mode":"full"}'),
+        )
+        try:
+            for path, method, body in endpoints:
+                response = asyncio.run(
+                    _request(
+                        app,
+                        path,
+                        method=method,
+                        body=body,
+                        capture_server_error=True,
+                    )
+                )
+                self.assertEqual(_status(response), 500)
+                response_body = b"".join(
+                    item.get("body", b"")
+                    for item in response
+                    if item["type"] == "http.response.body"
+                )
+                self.assertEqual(response_body, b"Internal Server Error")
+                self.assertNotIn(b"synthetic store unavailable", response_body)
+                self.assertEqual(
+                    [
+                        item["class"]
+                        for item in response
+                        if item["type"] == "test.server_error"
+                    ],
+                    ["OperationalError"],
+                )
+        finally:
+            registry.engine_for = original_engine_for
+
+        self.assertEqual(engine_accesses, [])
+        self.assertEqual(registry._engines, {})
 
     def test_routes_are_absent_when_flag_is_off_in_every_environment(self) -> None:
         endpoints = (

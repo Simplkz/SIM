@@ -558,27 +558,42 @@ for (const viewport of responsiveA11yViewports.filter((item) => item.width <= 82
 }
 
 
+
+const keyboardSectionTargets = [
+  { name: "overview", label: "Обзор", heading: "Рабочая среда SIM" },
+  { name: "catalog", label: "Каталог", heading: "Каталог товаров" },
+  { name: "suppliers", label: "Поставщики", heading: "Поставщики" },
+] as const;
+
 for (const viewport of [
   { name: "phone", width: 390, height: 844 },
   { name: "tablet", width: 768, height: 1024 },
 ]) {
-  test(`keyboard section selection moves focus to content on ${viewport.name}`, async ({ page }) => {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await mockNoSession(page);
-    await page.goto("/workspace");
+  for (const section of keyboardSectionTargets) {
+    test(`keyboard selects and reselects the ${section.name} section on ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await mockNoSession(page);
+      await page.goto("/workspace");
 
-    const menu = page.locator(".mobile-menu-toggle");
-    await focusByKeyboard(page, menu);
-    await page.keyboard.press("Enter");
-    await expect(menu).toHaveAttribute("aria-expanded", "true");
+      const menu = page.locator(".mobile-menu-toggle");
+      const navItem = page.getByRole("button", { name: section.label, exact: true });
+      const heading = page.getByRole("heading", { name: section.heading, level: 1 });
 
-    const catalog = page.getByRole("button", { name: "Каталог", exact: true });
-    await focusByKeyboard(page, catalog);
-    await page.keyboard.press("Enter");
+      for (let selection = 0; selection < 2; selection += 1) {
+        await focusByKeyboard(page, menu);
+        await expectVisibleKeyboardFocus(menu);
+        await page.keyboard.press("Enter");
+        await expect(menu).toHaveAttribute("aria-expanded", "true");
 
-    const heading = page.getByRole("heading", { name: "Каталог товаров", level: 1 });
-    await expect(heading).toBeVisible();
-    await expect(menu).toHaveAttribute("aria-expanded", "false");
-    await expectVisibleKeyboardFocus(heading);
-  });
+        await focusByKeyboard(page, navItem);
+        await expectVisibleKeyboardFocus(navItem);
+        await page.keyboard.press("Enter");
+
+        await expect(menu).toHaveAttribute("aria-expanded", "false");
+        await expect(navItem).toHaveAttribute("aria-current", "page");
+        await expect(heading).toBeVisible();
+        await expectVisibleKeyboardFocus(heading);
+      }
+    });
+  }
 }

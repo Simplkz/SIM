@@ -30,6 +30,7 @@ async def asgi_request(
     method: str = "GET",
     headers: list[tuple[bytes, bytes]] | None = None,
     body: bytes = b"",
+    query_string: bytes = b"",
     target_app: Any,
 ) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = []
@@ -59,7 +60,7 @@ async def asgi_request(
         "path": path,
         "raw_path": path.encode("ascii"),
         "root_path": "",
-        "query_string": b"",
+        "query_string": query_string,
         "headers": request_headers,
         "client": ("127.0.0.1", 12345),
         "server": ("testserver", 80),
@@ -312,6 +313,163 @@ class AuthSessionApiTests(unittest.TestCase):
         ))
         self.assertEqual(response_start(logged_out)["status"], 204)
         self.assertIn(b"Max-Age=0", dict(response_start(logged_out)["headers"])[b"set-cookie"])
+
+
+    def test_browser_code_flow_pkce_state_replay_logout_and_tenant_session(self) -> None:
+        from dataclasses import replace
+        from urllib.parse import parse_qs, urlencode, urlsplit
+
+        from sima.oidc_client import OIDCClient
+
+        outer = self
+
+        class SyntheticOIDCClient:
+            def __init__(self) -> None:
+                self.nonce = ""
+                self.exchanged: list[tuple[str, str]] = []
+
+            def metadata(self) -> dict[str, str]:
+                return {"authorization_endpoint": f"{outer.issuer}/authorize"}
+
+            def code_challenge(self, verifier: str) -> str:
+                return OIDCClient.code_challenge(verifier)
+
+            def authorization_url(self, *, state: str, nonce: str, code_challenge: str) -> str:
+                self.nonce = nonce
+                return f"{outer.issuer}/authorize?" + urlencode({
+                    "client_id": "sim-web",
+                    "response_type": "code",
+                    "state": state,
+                    "nonce": nonce,
+                    "code_challenge": code_challenge,
+                    "code_challenge_method": "S256",
+                })
+
+            def exchange_code(self, code: str, code_verifier: str) -> str:
+                self.exchanged.append((code, code_verifier))
+                return outer._token(self.nonce)
+
+            def logout_url(self) -> str:
+                return "https://issuer.synthetic.invalid/logout?client_id=sim-web"
+
+        browser_settings = replace(
+            self.settings,
+            oidc_client_id="sim-web",
+            oidc_redirect_uri="http://testserver/v1/auth/callback",
+            oidc_post_logout_redirect_uri="http://testserver/",
+        )
+        client = SyntheticOIDCClient()
+        app = create_app(
+            browser_settings,
+            oidc_verifier=OIDCVerifier(browser_settings, StaticJwks(self.jwk)),
+            session_store=self.sessions,
+            oidc_client=client,
+        )
+
+        login = asyncio.run(asgi_request("/v1/auth/login", target_app=app))
+        start = response_start(login)
+        self.assertEqual(start["status"], 302)
+        headers = dict(start["headers"])
+        self.assertEqual(headers[b"cache-control"], b"no-store")
+        location = headers[b"location"].decode("ascii")
+        params = parse_qs(urlsplit(location).query)
+        self.assertEqual(params["response_type"], ["code"])
+        self.assertEqual(params["client_id"], ["sim-web"])
+        self.assertEqual(params["code_challenge_method"], ["S256"])
+        self.assertNotIn("synthetic-client-secret", location)
+        cookies = [
+            value.decode("ascii") for name, value in start["headers"] if name == b"set-cookie"
+        ]
+        challenge = next(value for value in cookies if value.startswith("sima_oidc_challenge="))
+        verifier_cookie = next(value for value in cookies if value.startswith("sima_oidc_pkce="))
+        for value in (challenge, verifier_cookie):
+            self.assertIn("HttpOnly", value)
+            self.assertIn("SameSite=lax", value)
+            self.assertIn("Max-Age=300", value)
+        challenge_pair = challenge.split(";", 1)[0]
+        verifier_pair = verifier_cookie.split(";", 1)[0]
+        self.challenge_hashes.append(hashlib.sha256(
+            challenge_pair.split("=", 1)[1].encode("ascii")
+        ).digest())
+        cookie_header = (challenge_pair + "; " + verifier_pair).encode("ascii")
+        state = params["state"][0]
+        nonce = params["nonce"][0]
+        code = "synthetic-authorization-code"
+        token = self._token(nonce)
+        self.token_hashes.append(hashlib.sha256(token.encode("utf-8")).digest())
+
+        with self.assertLogs("sima.auth_api", level="INFO") as captured:
+            callback = asyncio.run(asgi_request(
+                "/v1/auth/callback",
+                query_string=urlencode({"code": code, "state": state}).encode("ascii"),
+                headers=[(b"cookie", cookie_header)],
+                target_app=app,
+            ))
+        callback_start = response_start(callback)
+        self.assertEqual(callback_start["status"], 303)
+        self.assertEqual(dict(callback_start["headers"])[b"location"], b"/workspace")
+        callback_cookies = [
+            value.decode("ascii")
+            for name, value in callback_start["headers"]
+            if name == b"set-cookie"
+        ]
+        session_cookie = next(
+            value for value in callback_cookies if value.startswith("sima_session=")
+        )
+        session_pair = session_cookie.split(";", 1)[0]
+        self.assertIn("HttpOnly", session_cookie)
+        self.assertIn("SameSite=strict", session_cookie)
+        self.assertIn(b"no-store", dict(callback_start["headers"])[b"cache-control"])
+        self.assertIn("auth.oidc.login.succeeded", captured.output[0])
+        self.assertNotIn(code, captured.output[0])
+        self.assertNotIn(nonce, captured.output[0])
+        self.assertEqual(client.exchanged, [(code, verifier_pair.split("=", 1)[1])])
+
+        current = asyncio.run(asgi_request(
+            "/v1/auth/session",
+            headers=[(b"cookie", session_pair.encode("ascii"))],
+            target_app=app,
+        ))
+        self.assertEqual(response_start(current)["status"], 200)
+        payload = json.loads(response_body(current))
+        self.assertEqual(payload["user"]["id"], str(self.user_a))
+        self.assertEqual([tenant["id"] for tenant in payload["tenants"]], [str(self.tenant_a)])
+
+        replay = asyncio.run(asgi_request(
+            "/v1/auth/callback",
+            query_string=urlencode({"code": code, "state": state}).encode("ascii"),
+            headers=[(b"cookie", cookie_header)],
+            target_app=app,
+        ))
+        self.assertEqual(response_start(replay)["status"], 303)
+        self.assertEqual(
+            dict(response_start(replay)["headers"])[b"location"],
+            b"/?auth_error=login_failed",
+        )
+
+        logout = asyncio.run(asgi_request(
+            "/v1/auth/logout",
+            method="POST",
+            headers=[
+                (b"cookie", session_pair.encode("ascii")),
+                (b"origin", b"http://testserver"),
+            ],
+            target_app=app,
+        ))
+        logout_start = response_start(logout)
+        self.assertEqual(logout_start["status"], 204)
+        logout_headers = dict(logout_start["headers"])
+        self.assertEqual(
+            logout_headers[b"x-sima-logout-url"],
+            b"https://issuer.synthetic.invalid/logout?client_id=sim-web",
+        )
+        self.assertIn(b"Max-Age=0", logout_headers[b"set-cookie"])
+        after_logout = asyncio.run(asgi_request(
+            "/v1/auth/session",
+            headers=[(b"cookie", session_pair.encode("ascii"))],
+            target_app=app,
+        ))
+        self.assertEqual(response_start(after_logout)["status"], 401)
 
 
 if __name__ == "__main__":

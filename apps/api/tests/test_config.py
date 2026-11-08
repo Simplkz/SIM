@@ -74,6 +74,64 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaises(ConfigurationError):
             Settings.from_environment(values)
 
+    def test_browser_oidc_configuration_is_complete_and_secret_is_bounded(self) -> None:
+        values = {
+            "SIMA_ENV": "test",
+            "OIDC_ISSUER": "https://login.synthetic.invalid",
+            "OIDC_CLIENT_ID": "synthetic-client",
+            "OIDC_REDIRECT_URI": "http://localhost:3000/v1/auth/callback",
+            "OIDC_POST_LOGOUT_REDIRECT_URI": "http://localhost:3000/",
+            "SESSION_SECRET": "synthetic-session-secret-with-32-bytes",
+        }
+        settings = Settings.from_environment(values)
+        self.assertTrue(settings.browser_oidc_enabled)
+        self.assertEqual(settings.oidc_issuer, "https://login.synthetic.invalid")
+        self.assertEqual(settings.oidc_audience, "synthetic-client")
+        self.assertIsNone(settings.oidc_client_secret)
+
+        with self.assertRaisesRegex(ConfigurationError, "required together"):
+            Settings.from_environment({
+                "SIMA_ENV": "test",
+                "OIDC_ISSUER": "https://login.synthetic.invalid",
+                "OIDC_CLIENT_ID": "synthetic-client",
+            })
+        for key, value in (
+            ("OIDC_REDIRECT_URI", "http://localhost:3000/other"),
+            ("OIDC_POST_LOGOUT_REDIRECT_URI", "https://user:pass@app.synthetic.invalid/"),
+            ("SESSION_SECRET", "short"),
+        ):
+            invalid = dict(values)
+            invalid[key] = value
+            with self.subTest(key=key):
+                with self.assertRaises(ConfigurationError):
+                    Settings.from_environment(invalid)
+
+    def test_browser_and_legacy_token_exchange_modes_cannot_be_enabled_together(self) -> None:
+        with self.assertRaisesRegex(ConfigurationError, "cannot be combined"):
+            Settings.from_environment({
+                "SIMA_ENV": "test",
+                "OIDC_ISSUER": "https://login.synthetic.invalid",
+                "OIDC_CLIENT_ID": "synthetic-client",
+                "OIDC_REDIRECT_URI": "http://localhost:3000/v1/auth/callback",
+                "OIDC_POST_LOGOUT_REDIRECT_URI": "http://localhost:3000/",
+                "SESSION_SECRET": "synthetic-session-secret-with-32-bytes",
+                "SIMA_OIDC_ISSUER": "https://login.synthetic.invalid",
+                "SIMA_OIDC_AUDIENCE": "synthetic-client",
+                "SIMA_OIDC_JWKS_URL": "https://login.synthetic.invalid/oauth/v2/keys",
+            })
+
+    def test_canonical_and_legacy_oidc_values_cannot_conflict(self) -> None:
+        with self.assertRaisesRegex(ConfigurationError, "conflicts"):
+            Settings.from_environment({
+                "SIMA_ENV": "test",
+                "OIDC_ISSUER": "https://new.synthetic.invalid",
+                "SIMA_OIDC_ISSUER": "https://old.synthetic.invalid",
+                "OIDC_CLIENT_ID": "synthetic-client",
+                "OIDC_REDIRECT_URI": "http://localhost:3000/v1/auth/callback",
+                "OIDC_POST_LOGOUT_REDIRECT_URI": "http://localhost:3000/",
+                "SESSION_SECRET": "synthetic-session-secret-with-32-bytes",
+            })
+
     def test_synthetic_m2_flag_is_off_by_default_and_dev_test_only(self) -> None:
         self.assertFalse(Settings.from_environment({}).synthetic_m2_enabled)
         self.assertTrue(Settings.from_environment({

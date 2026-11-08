@@ -11,7 +11,13 @@ function BrandMark() {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ auth_error?: string }>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const loginFailed = params.auth_error === "login_failed";
   return (
     <main className="entry-page">
       <a className="skip-link" href="#entry-content">Перейти к содержимому</a>
@@ -26,17 +32,15 @@ export default function HomePage() {
           Единое рабочее пространство для каталога, закупок и контроля данных — с понятными этапами и проверяемыми действиями.
         </p>
         <div className="entry-actions">
-          <button className="button button-disabled" type="button" disabled aria-describedby="sso-status">
-            Войти через SSO
-          </button>
-          <p id="sso-status" className="muted small">
-            Провайдер OIDC и браузерный вход ещё не подключены.
-          </p>
-          <Link className="button button-primary" href="/workspace">
-            Перейти к рабочей области <span aria-hidden="true">→</span>
+          <Link className="button button-primary" href="/v1/auth/login">
+            Войти через ZITADEL <span aria-hidden="true">→</span>
           </Link>
+          <p id="sso-status" className="muted small">
+            Вход откроется после настройки OIDC на сервере SIM. Client ID, issuer и секрет не задаются в браузере.
+          </p>
+          {loginFailed && <p className="api-error" role="alert">Не удалось завершить вход. Проверьте серверную настройку OIDC или повторите попытку.</p>}
           <p className="muted small demo-warning">
-            Только интерфейсный просмотр. Без настроенного OIDC-входа рабочие данные и организации не будут показаны.
+            Без подтверждённой серверной сессии SIM не показывает рабочие данные и организации.
           </p>
         </div>
         <p className="entry-footnote">CP-009 · адаптивный веб-каркас</p>
@@ -59,7 +63,7 @@ export default function HomePage() {
             <div className="readiness-line" />
             <div className="readiness-node pending">
               <span className="node-symbol" aria-hidden="true">·</span>
-              <span><strong>Вход OIDC</strong><small>провайдер не выбран</small></span>
+              <span><strong>Вход OIDC</strong><small>ZITADEL · ожидает настройки владельцем</small></span>
               <span className="node-state">ожидает</span>
             </div>
             <div className="readiness-line" />

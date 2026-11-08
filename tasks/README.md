@@ -3,6 +3,17 @@
 > **Текущая марка (решение владельца, 2026-11-07): SIM — Smart Integrated Management.** Старые `SIMA`-названия этапов и документов сохранены для прослеживаемости; история и legacy-решения не удалялись. M0 не подтвердил файлы, безопасные к удалению. Full G0: **NOT PASSED**.
 
 
+## CP-009 follow-up — ZITADEL OIDC browser flow
+
+| Deliverable | Status | Evidence / open gate |
+|---|---|---|
+| Authorization Code + PKCE S256, issuer discovery, encrypted short-lived flow cookie and existing opaque SIM session | Implemented in `codex/sim-zitadel-oidc-20261109`; exact-head CI pending | No new identity schema, role, tenant policy, CP-007 grant or external token storage |
+| Login/logout UI and tenant/role boundary documentation | Implemented synthetically | UI does not fabricate login or data; backend membership/RLS remains authoritative |
+| Synthetic browser-protocol/API tests | Added; await exact-SHA GitHub Actions | Tests use fake discovery/OAuth and session fixtures, not ZITADEL Cloud |
+| Real ZITADEL instance/app and MFA configuration | Unknown | Owner must create synthetic test app and provide safe non-secret metadata; no instance is claimed to exist |
+| CP-002/CP-003 approval for hosted identity processing and region | Blocked/open | Free hosted regions shown publicly exclude Kazakhstan; qualified legal/infrastructure evidence required before real identities |
+| G0 and M2 Runtime | NOT PASSED / BLOCKED | OIDC work does not close either gate |
+
 ## M0 inventory update — 2026-11-07
 
 | Deliverable | Status | Evidence / open gate |

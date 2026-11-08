@@ -1,3 +1,5 @@
+from typing import Any, Callable
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
@@ -7,6 +9,7 @@ from sima.config import Settings
 from sima.database_probe import database_tcp_reachable
 from sima.middleware import SecurityHeadersMiddleware
 from sima.oidc import OIDCVerifier
+from sima.oidc_browser import load_oidc_metadata
 from sima.sessions import SessionStore
 from sima.supplier_api import install_supplier_routes
 from sima.synthetic_integration_api import install_synthetic_integration_routes
@@ -17,6 +20,9 @@ def create_app(
     *,
     oidc_verifier: OIDCVerifier | None = None,
     session_store: SessionStore | None = None,
+    oidc_metadata_loader: Callable[[Settings], Any] = load_oidc_metadata,
+    oidc_oauth_client_factory: Callable[..., Any] | None = None,
+    oidc_verifier_factory: Callable[[Settings, dict[str, str]], Any] | None = None,
 ) -> FastAPI:
     active_settings = settings or Settings.from_environment()
     app = FastAPI(
@@ -37,7 +43,15 @@ def create_app(
     sessions = session_store or (
         SessionStore(active_settings) if active_settings.database_url is not None else None
     )
-    install_auth_routes(app, active_settings, verifier, sessions)
+    install_auth_routes(
+        app,
+        active_settings,
+        verifier,
+        sessions,
+        metadata_loader=oidc_metadata_loader,
+        oauth_client_factory=oidc_oauth_client_factory,
+        verifier_factory=oidc_verifier_factory,
+    )
     install_catalog_routes(app, active_settings, sessions)
     install_supplier_routes(app, active_settings, sessions)
     install_synthetic_integration_routes(app, active_settings, sessions)

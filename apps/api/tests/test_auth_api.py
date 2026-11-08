@@ -189,7 +189,7 @@ class AuthSessionApiTests(unittest.TestCase):
         self.assertEqual(response_headers[b"cache-control"], b"no-store")
         set_cookie = response_headers[b"set-cookie"].decode("ascii")
         self.assertIn("HttpOnly", set_cookie)
-        self.assertIn("SameSite=strict", set_cookie)
+        self.assertIn("SameSite=lax", set_cookie)
         cookie_pair = set_cookie.split(";", 1)[0]
         cookie_value = cookie_pair.split("=", 1)[1]
         self.challenge_hashes.append(hashlib.sha256(cookie_value.encode("ascii")).digest())

@@ -2,6 +2,14 @@
 
 > **Текущая марка (решение владельца, 2026-11-07): SIM — Smart Integrated Management.** `SIMA` сохранено только в исторических baseline/этапах, именах веток и совместимом API-заголовке. M0 не выявил подтверждённых кандидатов на удаление legacy-файлов; CostPilot материалы оставлены как источник для проверки переноса и формул. Full G0: **NOT PASSED**.
 
+## CP-009 — ZITADEL browser OIDC (feature branch; hosted setup not verified)
+
+Feature branch `codex/sim-zitadel-oidc-20261109` starts from clean CP-009 head `2371645f1b21dde50e3b3cec9e66c1b84d7a9355` and preserves explicit Vercel Preview exclusion. Work adds a server-side authorization-code callback with PKCE S256, issuer-scoped discovery, state/nonce and replay protection through existing one-shot challenge/session procedures, RS256 ID-token verification, opaque HttpOnly SIM sessions, logout, localized login entry and setup/security/tenant docs. Dependencies are pinned in pyproject, uv lock and hash-pinned requirements.
+
+This does **not** mean a ZITADEL Cloud instance/application exists. No owner issuer/client ID/secret or test account was provided. No actual ZITADEL browser E2E, MFA enforcement, regional/legal approval, deployment or production edge logging was verified. ZITADEL Cloud Free's published regions are EU, US, Switzerland and Australia, not Kazakhstan; CP-002 review remains required before hosted real-identity use. Existing memberships/RLS remain authoritative; no schema, role, permission, CP-007 write, tenant policy, or 1C integration changed.
+
+CI has not yet been verified for the final branch head; results will be recorded only after exact-SHA GitHub Actions complete. Local tests were not run. Branch is not deployed; Full G0 remains **NOT PASSED**, M2 Runtime **BLOCKED**.
+
 ## M1-2 — clean ERP contract core (implemented; GitHub CI passed)
 
 Feature branch `codex/sima-3.0-m1-2-erp-contract-core-20261107` starts at approved M1 head `f04dff6134cff1b98f4285bb0632228b621358f8`. The tested source head was `86abedbc03c5f4e069d4b231fd985c1eaf1f732a` in draft PR [#16](https://github.com/Simplkz/SIM/pull/16).
@@ -136,7 +144,7 @@ The CP-005 schema contracts verify composite tenant/legal-entity FK rejection an
 - Superseded first web run [42071577770](https://github.com/Simplkz/SIM/actions/runs/42071577770) failed three browser assertions because of ambiguous selectors; assertions and mobile hidden-nav keyboard access were corrected and rerun successfully.
 - CP-008 API baseline run [42067443096](https://github.com/Simplkz/SIM/actions/runs/42067443096): **47/47 tests PASS** before CP-009; no API files were changed in CP-009.
 - Implemented: `apps/web` responsive Next.js shell, accessible navy/purple menu, RU/KZ label dictionary, overview and explicit catalog empty state, synthetic-only organization selector, page-local query reset, non-auth demo route and disabled SSO. No UI control calls the API or represents a real session.
-- Not implemented: OIDC browser flow, provider setup, API/data loading, server-rendered tenant selection, catalog schema or CRUD, roles/permissions UI, notification service, domain operations, public Preview. Local machine/browser checks were not run; browser tests ran inside GitHub Actions only.
+- Historical CP-009 snapshot before the ZITADEL follow-up: browser OIDC and provider setup were not implemented. Current branch adds a ZITADEL-configurable browser flow; actual issuer setup remains unverified. API/domain data loading, server-rendered tenant selection, catalog CRUD, roles/permissions UI, notification service, domain operations, and public Preview remain outside this shell. Local machine/browser checks were not run; browser tests ran inside GitHub Actions only.
 - No `main`, staging or production changes. Full G0 remains NOT PASSED; real data and pilot remain blocked.
 ## CP-010 — каталог (synthetic-only, read baseline implemented)
 

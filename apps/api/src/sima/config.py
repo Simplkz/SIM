@@ -45,7 +45,7 @@ def _trusted_url(value: str, *, name: str, allow_loopback_http: bool) -> str:
         or parsed.fragment
     ):
         raise ConfigurationError(f"{name} must be a valid HTTPS URL")
-    return value
+    return value.rstrip("/") if name.endswith("ISSUER") else value
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +60,22 @@ class Settings:
     session_cookie_name: str = "sima_session"
     oidc_challenge_cookie_name: str = "sima_oidc_challenge"
     synthetic_m2_enabled: bool = False
+    oidc_client_id: str | None = None
+    oidc_client_secret: str | None = None
+    oidc_redirect_uri: str | None = None
+    oidc_post_logout_redirect_uri: str | None = None
+    session_secret: str | None = None
+    oidc_flow_cookie_name: str = "sima_oidc_flow"
+
+    @property
+    def browser_oidc_enabled(self) -> bool:
+        return all((
+            self.oidc_issuer,
+            self.oidc_client_id,
+            self.oidc_redirect_uri,
+            self.oidc_post_logout_redirect_uri,
+            self.session_secret,
+        ))
 
     @classmethod
     def from_environment(cls, environ: Mapping[str, str] | None = None) -> Settings:
@@ -107,33 +123,91 @@ class Settings:
                 f"SIMA_DATABASE_URL is required when SIMA_ENV={environment}"
             )
 
-        issuer = source.get("SIMA_OIDC_ISSUER", "").strip() or None
-        audience = source.get("SIMA_OIDC_AUDIENCE", "").strip() or None
+        old_issuer = source.get("SIMA_OIDC_ISSUER", "").strip().rstrip("/") or None
+        issuer = source.get("OIDC_ISSUER", "").strip().rstrip("/") or old_issuer
+        if old_issuer and issuer != old_issuer:
+            raise ConfigurationError("OIDC_ISSUER conflicts with SIMA_OIDC_ISSUER")
+        old_audience = source.get("SIMA_OIDC_AUDIENCE", "").strip() or None
+        client_id = source.get("OIDC_CLIENT_ID", "").strip() or old_audience
+        if old_audience and client_id != old_audience:
+            raise ConfigurationError("OIDC_CLIENT_ID conflicts with SIMA_OIDC_AUDIENCE")
+        audience = client_id
         jwks_url = source.get("SIMA_OIDC_JWKS_URL", "").strip() or None
-        oidc_values = (issuer, audience, jwks_url)
-        if any(oidc_values) and not all(oidc_values):
+        client_secret = source.get("OIDC_CLIENT_SECRET", "").strip() or None
+        redirect_uri = source.get("OIDC_REDIRECT_URI", "").strip() or None
+        post_logout_uri = source.get("OIDC_POST_LOGOUT_REDIRECT_URI", "").strip() or None
+        session_secret = source.get("SESSION_SECRET", "") or None
+
+        browser_requested = any(
+            source.get(key, "").strip()
+            for key in (
+                "OIDC_CLIENT_ID",
+                "OIDC_CLIENT_SECRET",
+                "OIDC_REDIRECT_URI",
+                "OIDC_POST_LOGOUT_REDIRECT_URI",
+                "SESSION_SECRET",
+            )
+        )
+        browser_required = (issuer, client_id, redirect_uri, post_logout_uri, session_secret)
+        legacy_explicit = any(
+            source.get(key, "").strip()
+            for key in ("SIMA_OIDC_ISSUER", "SIMA_OIDC_AUDIENCE", "SIMA_OIDC_JWKS_URL")
+        )
+        if all(browser_required) and legacy_explicit:
+            raise ConfigurationError(
+                "SIMA_OIDC_* legacy verification settings cannot be combined with browser OIDC"
+            )
+        if browser_requested and not all(browser_required):
+            raise ConfigurationError(
+                "OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_REDIRECT_URI, "
+                "OIDC_POST_LOGOUT_REDIRECT_URI, and SESSION_SECRET are required together"
+            )
+        legacy_values = (issuer, old_audience, jwks_url)
+        legacy_requested = any((old_issuer, old_audience, jwks_url))
+        if legacy_requested and not all(legacy_values) and not all(browser_required):
             raise ConfigurationError(
                 "SIMA_OIDC_ISSUER, SIMA_OIDC_AUDIENCE, and SIMA_OIDC_JWKS_URL must be configured together"
             )
-        if environment in _OIDC_ENVIRONMENTS and not all(oidc_values):
+        if environment in _OIDC_ENVIRONMENTS and not (all(browser_required) or all(legacy_values)):
             raise ConfigurationError(
                 f"OIDC verification settings are required when SIMA_ENV={environment}"
             )
+
+        allow_loopback_http = environment in {"development", "test"}
         if issuer is not None:
-            issuer = _trusted_url(
-                issuer,
-                name="SIMA_OIDC_ISSUER",
-                allow_loopback_http=environment in {"development", "test"},
-            )
+            issuer = _trusted_url(issuer, name="OIDC_ISSUER", allow_loopback_http=allow_loopback_http)
+            if len(issuer) > 2048 or len(client_id or "") > 512:
+                raise ConfigurationError("OIDC issuer or client identifier exceeds the configured length limit")
+        if jwks_url is not None:
             jwks_url = _trusted_url(
-                jwks_url or "",
-                name="SIMA_OIDC_JWKS_URL",
-                allow_loopback_http=environment in {"development", "test"},
+                jwks_url, name="SIMA_OIDC_JWKS_URL", allow_loopback_http=allow_loopback_http
             )
-            if len(issuer) > 2048 or len(jwks_url) > 2048:
-                raise ConfigurationError("OIDC URLs exceed the configured length limit")
-            if len(audience or "") > 512:
-                raise ConfigurationError("SIMA_OIDC_AUDIENCE exceeds the configured length limit")
+            if len(jwks_url) > 2048:
+                raise ConfigurationError("SIMA_OIDC_JWKS_URL exceeds the configured length limit")
+        if redirect_uri is not None:
+            redirect_uri = _trusted_url(
+                redirect_uri, name="OIDC_REDIRECT_URI", allow_loopback_http=allow_loopback_http
+            )
+            try:
+                redirect_path = urlsplit(redirect_uri).path
+            except ValueError:
+                redirect_path = ""
+            if len(redirect_uri) > 2048 or redirect_path != "/v1/auth/callback":
+                raise ConfigurationError("OIDC_REDIRECT_URI must end at /v1/auth/callback")
+        if post_logout_uri is not None:
+            post_logout_uri = _trusted_url(
+                post_logout_uri,
+                name="OIDC_POST_LOGOUT_REDIRECT_URI",
+                allow_loopback_http=allow_loopback_http,
+            )
+            if len(post_logout_uri) > 2048:
+                raise ConfigurationError("OIDC_POST_LOGOUT_REDIRECT_URI exceeds the configured length limit")
+        if client_secret is not None and len(client_secret) > 4096:
+            raise ConfigurationError("OIDC_CLIENT_SECRET exceeds the configured length limit")
+        if session_secret is not None and len(session_secret.encode("utf-8")) < 32:
+            raise ConfigurationError("SESSION_SECRET must contain at least 32 bytes")
+        if session_secret is not None and len(session_secret.encode("utf-8")) > 4096:
+            raise ConfigurationError("SESSION_SECRET exceeds the configured length limit")
 
         try:
             session_ttl = int(source.get("SIMA_SESSION_TTL_SECONDS", "28800"))
@@ -146,9 +220,10 @@ class Settings:
         challenge_cookie = source.get(
             "SIMA_OIDC_CHALLENGE_COOKIE_NAME", "sima_oidc_challenge"
         ).strip()
+        flow_cookie = source.get("OIDC_FLOW_COOKIE_NAME", "sima_oidc_flow").strip()
         if any(
             not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value)
-            for value in (cookie_name, challenge_cookie)
+            for value in (cookie_name, challenge_cookie, flow_cookie)
         ):
             raise ConfigurationError("Authentication cookie name is invalid")
 
@@ -163,4 +238,10 @@ class Settings:
             session_cookie_name=cookie_name,
             oidc_challenge_cookie_name=challenge_cookie,
             synthetic_m2_enabled=synthetic_m2_enabled,
+            oidc_client_id=client_id,
+            oidc_client_secret=client_secret,
+            oidc_redirect_uri=redirect_uri,
+            oidc_post_logout_redirect_uri=post_logout_uri,
+            session_secret=session_secret,
+            oidc_flow_cookie_name=flow_cookie,
         )

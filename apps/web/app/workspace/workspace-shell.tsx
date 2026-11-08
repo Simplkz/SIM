@@ -523,6 +523,16 @@ export function WorkspaceShell() {
     setAnnouncement(t.localeChanged);
   }
 
+  function selectNavigationSection(next: Section) {
+    setSection(next);
+    setMenuOpen(false);
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(`${next}-title`)?.focus();
+      });
+    }
+  }
+
   function expireSession() {
     offerContextRef.current = "";
     setSessionState("unauthenticated");
@@ -665,9 +675,9 @@ export function WorkspaceShell() {
         </Link>
         <div className="sidebar-caption">{t.sectionLabel}</div>
         <nav className="primary-nav" aria-label={t.sectionLabel}>
-          <button className={section === "overview" ? "nav-item active" : "nav-item"} aria-current={section === "overview" ? "page" : undefined} onClick={() => { setSection("overview"); setMenuOpen(false); }}><Icon name="overview" /><span>{t.overview}</span></button>
-          <button className={section === "catalog" ? "nav-item active" : "nav-item"} aria-current={section === "catalog" ? "page" : undefined} onClick={() => { setSection("catalog"); setMenuOpen(false); }}><Icon name="catalog" /><span>{t.catalog}</span></button>
-          <button className={section === "suppliers" ? "nav-item active" : "nav-item"} aria-current={section === "suppliers" ? "page" : undefined} onClick={() => { setSection("suppliers"); setMenuOpen(false); }}><Icon name="suppliers" /><span>{t.suppliers}</span></button>
+          <button className={section === "overview" ? "nav-item active" : "nav-item"} aria-current={section === "overview" ? "page" : undefined} onClick={() => selectNavigationSection("overview")}><Icon name="overview" /><span>{t.overview}</span></button>
+          <button className={section === "catalog" ? "nav-item active" : "nav-item"} aria-current={section === "catalog" ? "page" : undefined} onClick={() => selectNavigationSection("catalog")}><Icon name="catalog" /><span>{t.catalog}</span></button>
+          <button className={section === "suppliers" ? "nav-item active" : "nav-item"} aria-current={section === "suppliers" ? "page" : undefined} onClick={() => selectNavigationSection("suppliers")}><Icon name="suppliers" /><span>{t.suppliers}</span></button>
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-status"><span className="status-dot" /><span>{sessionBadgeLabel}</span></div>
@@ -714,7 +724,7 @@ export function WorkspaceShell() {
           {section === "overview" ? (
             <section className="page-section" aria-labelledby="overview-title">
               <div className="page-heading">
-                <div><p className="eyebrow">{t.overview}</p><h1 id="overview-title">{t.overviewTitle}</h1><p className="page-lead">{t.overviewIntro}</p></div>
+                <div><p className="eyebrow">{t.overview}</p><h1 id="overview-title" tabIndex={-1}>{t.overviewTitle}</h1><p className="page-lead">{t.overviewIntro}</p></div>
                 <span className="state-chip"><span className="status-dot" />{t.systemStatus}</span>
               </div>
               {!activeTenant ? (
@@ -736,7 +746,7 @@ export function WorkspaceShell() {
             </section>
           ) : section === "catalog" ? (
             <section className="page-section" aria-labelledby="catalog-title">
-              <div className="page-heading"><div><p className="eyebrow">{t.sectionLabel} / {t.catalog}</p><h1 id="catalog-title">{t.catalogTitle}</h1><p className="page-lead">{t.catalogIntro}</p></div><span className="state-chip">{t.readOnly}</span></div>
+              <div className="page-heading"><div><p className="eyebrow">{t.sectionLabel} / {t.catalog}</p><h1 id="catalog-title" tabIndex={-1}>{t.catalogTitle}</h1><p className="page-lead">{t.catalogIntro}</p></div><span className="state-chip">{t.readOnly}</span></div>
               {!activeTenant ? (
                 <div className="surface-card empty-state"><h2>{sessionState === "authenticated" ? t.overviewNoTenant : t.noSession}</h2><p>{sessionState === "authenticated" && tenants.length === 0 ? t.noTenants : t.scopeText}</p></div>
               ) : (
@@ -753,7 +763,7 @@ export function WorkspaceShell() {
             </section>
           ) : (
             <section className="page-section" aria-labelledby="suppliers-title">
-              <div className="page-heading"><div><p className="eyebrow">{t.sectionLabel} / {t.suppliers}</p><h1 id="suppliers-title">{t.suppliersTitle}</h1><p className="page-lead">{t.suppliersIntro}</p></div><span className="state-chip">{t.readOnly}</span></div>
+              <div className="page-heading"><div><p className="eyebrow">{t.sectionLabel} / {t.suppliers}</p><h1 id="suppliers-title" tabIndex={-1}>{t.suppliersTitle}</h1><p className="page-lead">{t.suppliersIntro}</p></div><span className="state-chip">{t.readOnly}</span></div>
               {!activeTenant ? (
                 <div className="surface-card empty-state"><h2>{sessionState === "authenticated" ? t.overviewNoTenant : t.noSession}</h2><p>{sessionState === "authenticated" && tenants.length === 0 ? t.noTenants : t.scopeText}</p></div>
               ) : (

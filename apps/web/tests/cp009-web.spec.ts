@@ -579,6 +579,6 @@ for (const viewport of [
     const heading = page.getByRole("heading", { name: "Каталог товаров", level: 1 });
     await expect(heading).toBeVisible();
     await expect(menu).toHaveAttribute("aria-expanded", "false");
-    await expect(heading).toBeFocused();
+    await expectVisibleKeyboardFocus(heading);
   });
 }

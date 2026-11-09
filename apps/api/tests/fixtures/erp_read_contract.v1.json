@@ -1,0 +1,227 @@
+{
+  "contract_version": "sima.erp-read.v1",
+  "fixture_set": "m1.synthetic.v1",
+  "purpose": "synthetic_contract_tests_only",
+  "source_binding": {
+    "tenant_id": "tenant-synthetic-a",
+    "source_instance_id": "source-synthetic-a",
+    "legal_entities": {
+      "1c-legal-01": "le-synthetic-a",
+      "1c-legal-02": "le-synthetic-b"
+    },
+    "product_entity_scopes": {
+      "1c-product-001": [
+        "le-synthetic-a"
+      ],
+      "1c-product-002": [
+        "le-synthetic-b"
+      ]
+    },
+    "warehouse_entity_scopes": {
+      "1c-warehouse-001": [
+        "le-synthetic-a"
+      ],
+      "1c-warehouse-002": [
+        "le-synthetic-b"
+      ]
+    },
+    "sale_entity_scopes": {
+      "1c-sale-001": "le-synthetic-a",
+      "1c-sale-002": "le-synthetic-b"
+    },
+    "units": {
+      "piece": "EA"
+    },
+    "status_mappings": {
+      "product": {
+        "active": "active",
+        "archived": "archived"
+      },
+      "sale_line": {
+        "posted": "posted",
+        "draft": "unconfirmed",
+        "cancelled": "cancelled",
+        "reversed": "reversed"
+      },
+      "return_line": {
+        "posted": "posted",
+        "draft": "unconfirmed",
+        "cancelled": "cancelled",
+        "reversed": "reversed"
+      }
+    }
+  },
+  "accepted": [
+    {
+      "case_id": "product-internal-code-preserves-leading-zeroes",
+      "payload": {
+        "object_type": "product",
+        "source_record_id": "1c-product-001",
+        "source_code": "000042",
+        "source_name": "Synthetic product A",
+        "source_unit_code": "piece",
+        "source_status": "active"
+      },
+      "expected_scope": {
+        "tenant_id": "tenant-synthetic-a",
+        "source_instance_id": "source-synthetic-a",
+        "object_type": "product",
+        "source_record_id": "1c-product-001"
+      }
+    },
+    {
+      "case_id": "warehouse-explicit-timezone",
+      "payload": {
+        "object_type": "warehouse",
+        "source_record_id": "1c-warehouse-001",
+        "source_code": "WH-001",
+        "source_name": "Synthetic warehouse A",
+        "source_timezone": "Asia/Almaty"
+      },
+      "expected_scope": {
+        "tenant_id": "tenant-synthetic-a",
+        "source_instance_id": "source-synthetic-a",
+        "object_type": "warehouse",
+        "source_record_id": "1c-warehouse-001"
+      }
+    },
+    {
+      "case_id": "balance-keeps-source-measures-separate",
+      "payload": {
+        "object_type": "inventory_balance",
+        "source_record_id": "balance-001-r7",
+        "source_legal_entity_ref": "1c-legal-01",
+        "source_product_ref": "1c-product-001",
+        "source_warehouse_ref": "1c-warehouse-001",
+        "source_as_of": "2026-11-07T06:00:00Z",
+        "source_revision": "rev-7",
+        "source_unit_code": "piece",
+        "physical_quantity": "12.500",
+        "reserved_quantity": null,
+        "unavailable_quantity": "2",
+        "scope_complete": false
+      },
+      "expected_scope": {
+        "tenant_id": "tenant-synthetic-a",
+        "source_instance_id": "source-synthetic-a",
+        "object_type": "inventory_balance",
+        "source_record_id": "balance-001-r7",
+        "legal_entity_id": "le-synthetic-a"
+      }
+    },
+    {
+      "case_id": "posted-sale-line",
+      "payload": {
+        "object_type": "sale_line",
+        "source_record_id": "sale-line-001-r3",
+        "source_parent_record_id": "sale-doc-001",
+        "source_legal_entity_ref": "1c-legal-01",
+        "source_product_ref": "1c-product-001",
+        "source_warehouse_ref": "1c-warehouse-001",
+        "source_revision": "rev-3",
+        "record_status": "posted",
+        "business_date": "2026-11-06",
+        "source_unit_code": "piece",
+        "quantity": "3"
+      },
+      "expected_scope": {
+        "tenant_id": "tenant-synthetic-a",
+        "source_instance_id": "source-synthetic-a",
+        "object_type": "sale_line",
+        "source_record_id": "sale-line-001-r3",
+        "legal_entity_id": "le-synthetic-a"
+      }
+    },
+    {
+      "case_id": "return-is-a-separate-event",
+      "payload": {
+        "object_type": "return_line",
+        "source_record_id": "return-line-001-r1",
+        "source_parent_record_id": "return-doc-001",
+        "source_legal_entity_ref": "1c-legal-01",
+        "source_product_ref": "1c-product-001",
+        "source_warehouse_ref": "1c-warehouse-001",
+        "source_original_sale_ref": "1c-sale-001",
+        "source_revision": "rev-1",
+        "record_status": "posted",
+        "business_date": "2026-11-07",
+        "source_unit_code": "piece",
+        "quantity": "1"
+      },
+      "expected_scope": {
+        "tenant_id": "tenant-synthetic-a",
+        "source_instance_id": "source-synthetic-a",
+        "object_type": "return_line",
+        "source_record_id": "return-line-001-r1",
+        "legal_entity_id": "le-synthetic-a"
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "case_id": "payload-cannot-switch-tenant",
+      "expected_error": "payload_scope_forbidden",
+      "payload": {
+        "object_type": "product",
+        "source_record_id": "foreign-product",
+        "tenant_id": "tenant-synthetic-b"
+      }
+    },
+    {
+      "case_id": "unmapped-legal-entity",
+      "expected_error": "legal_entity_mapping_unresolved",
+      "payload": {
+        "object_type": "sale_line",
+        "source_record_id": "sale-line-foreign-entity",
+        "source_legal_entity_ref": "unknown-entity",
+        "source_product_ref": "1c-product-001",
+        "source_warehouse_ref": "1c-warehouse-001"
+      }
+    },
+    {
+      "case_id": "product-not-visible-in-entity-scope",
+      "expected_error": "source_reference_unresolved",
+      "payload": {
+        "object_type": "inventory_balance",
+        "source_record_id": "balance-wrong-product-scope",
+        "source_legal_entity_ref": "1c-legal-02",
+        "source_product_ref": "1c-product-001",
+        "source_warehouse_ref": "1c-warehouse-002"
+      }
+    },
+    {
+      "case_id": "warehouse-not-visible-in-entity-scope",
+      "expected_error": "source_reference_unresolved",
+      "payload": {
+        "object_type": "inventory_balance",
+        "source_record_id": "balance-wrong-warehouse-scope",
+        "source_legal_entity_ref": "1c-legal-02",
+        "source_product_ref": "1c-product-002",
+        "source_warehouse_ref": "1c-warehouse-001"
+      }
+    },
+    {
+      "case_id": "return-cannot-link-across-legal-entities",
+      "expected_error": "original_sale_reference_unresolved",
+      "payload": {
+        "object_type": "return_line",
+        "source_record_id": "return-wrong-entity",
+        "source_legal_entity_ref": "1c-legal-01",
+        "source_product_ref": "1c-product-001",
+        "source_warehouse_ref": "1c-warehouse-001",
+        "source_original_sale_ref": "1c-sale-002"
+      }
+    },
+    {
+      "case_id": "unknown-source-product",
+      "expected_error": "source_reference_unresolved",
+      "payload": {
+        "object_type": "sale_line",
+        "source_record_id": "sale-line-unknown-product",
+        "source_legal_entity_ref": "1c-legal-01",
+        "source_product_ref": "tenant-b-product",
+        "source_warehouse_ref": "1c-warehouse-001"
+      }
+    }
+  ]
+}

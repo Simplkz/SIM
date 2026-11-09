@@ -1,0 +1,31 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environments and package outputs
+.venv/
+venv/
+ENV/
+dist/
+build/
+*.egg-info/
+
+# Local databases and temporary files
+*.db
+*.sqlite
+*.sqlite3
+*.tmp
+*.log
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example

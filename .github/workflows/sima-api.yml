@@ -1,0 +1,76 @@
+name: SIM API lock, migrations, and contracts
+
+on:
+  push:
+    branches:
+      - "codex/sima-**"
+      - "codex/sim-**"
+      - "sima"
+    paths:
+      - "apps/api/**"
+      - "compose.yaml"
+      - ".env.example"
+      - "infra/postgres/**"
+      - ".github/workflows/sima-api.yml"
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - "compose.yaml"
+      - ".env.example"
+      - "infra/postgres/**"
+      - ".github/workflows/sima-api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-api:
+    name: Verify dependency lock, migrations, and synthetic contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up pinned Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: apps/api/.python-version
+      - name: Install pinned uv lock tool
+        run: python -m pip install --disable-pip-version-check --no-deps uv==0.13.7
+      - name: Verify committed lock, sync environment, and export requirements
+        working-directory: apps/api
+        env:
+          PYTHONPATH: src
+        run: |
+          uv lock --check
+          uv sync --locked --no-install-project
+          uv export --locked --format requirements.txt --no-emit-project --output-file requirements.txt
+          git diff --exit-code -- uv.lock requirements.txt
+      - name: Verify loopback-only Compose ports and start synthetic database
+        env:
+          SIMA_LOCAL_BOOTSTRAP_PASSWORD: sima_ci_bootstrap_synthetic
+          SIMA_LOCAL_MIGRATOR_PASSWORD: sima_ci_migrator_synthetic
+          SIMA_LOCAL_APP_PASSWORD: sima_ci_app_synthetic
+          SIMA_LOCAL_WORKER_PASSWORD: sima_ci_worker_synthetic
+          SIMA_LOCAL_DB_PORT: "55432"
+          SIMA_API_PORT: "8000"
+        run: |
+          set -eu
+          trap 'docker compose down --volumes --remove-orphans' EXIT
+          docker compose config --quiet
+          docker compose config --format json | python -c 'import json,sys; services=json.load(sys.stdin)["services"]; bindings=[binding for service in services.values() for binding in service.get("ports", [])]; assert bindings and all(item.get("host_ip") == "127.0.0.1" for item in bindings), bindings'
+          docker compose up --build --detach
+          docker compose exec db sh /docker-entrypoint-initdb.d/01-create-roles.sh
+          docker compose --profile migration run --rm migrate upgrade head
+          docker compose --profile migration run --rm migrate downgrade base
+          docker compose --profile migration run --rm migrate upgrade head
+          curl --fail --silent http://127.0.0.1:8000/health/ready
+          echo
+          cd apps/api
+          PYTHONPATH=src SIMA_TEST_DATABASE_URL="postgresql://sima_migrator:sima_ci_migrator_synthetic@127.0.0.1:55432/sima" \
+            SIMA_TEST_APP_DATABASE_URL="postgresql://sima_app:sima_ci_app_synthetic@127.0.0.1:55432/sima" \
+            SIMA_TEST_WORKER_DATABASE_URL="postgresql://sima_worker:sima_ci_worker_synthetic@127.0.0.1:55432/sima" \
+            uv run --locked --no-sync python -m unittest discover -s tests -p "test_*.py" -v

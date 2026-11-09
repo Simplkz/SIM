@@ -191,14 +191,23 @@ class FakeOAuthClient:
         self.closed = True
 
 
+def response_cookie_paths(response: dict[str, Any]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for value in response_headers(response).get(b"set-cookie", []):
+        parsed = SimpleCookie()
+        parsed.load(value.decode("ascii"))
+        found.update({key: morsel["path"] for key, morsel in parsed.items()})
+    return found
+
+
 class BrowserOIDCTests(unittest.TestCase):
     def setUp(self) -> None:
         self.settings = Settings.from_environment({
             "SIMA_ENV": "test",
             "OIDC_ISSUER": METADATA["issuer"],
             "OIDC_CLIENT_ID": "synthetic-sim-client",
-            "OIDC_REDIRECT_URI": "http://localhost:3000/v1/auth/callback",
-            "OIDC_POST_LOGOUT_REDIRECT_URI": "http://localhost:3000/",
+            "OIDC_REDIRECT_URI": "http://127.0.0.1:4173/v1/auth/callback",
+            "OIDC_POST_LOGOUT_REDIRECT_URI": "http://127.0.0.1:4173/",
             "SESSION_SECRET": "synthetic-session-secret-is-long-enough-32",
         })
         self.sessions = FakeSessions()
@@ -262,6 +271,13 @@ class BrowserOIDCTests(unittest.TestCase):
         self.assertIn("HttpOnly", set_cookie)
         self.assertIn("SameSite=lax", set_cookie)
         self.assertIn("Max-Age=300", set_cookie)
+        self.assertEqual(
+            response_cookie_paths(response),
+            {
+                "sima_oidc_flow": "/api/auth/callback/zitadel",
+                "sima_oidc_challenge": "/api/auth/callback/zitadel",
+            },
+        )
         self.assertEqual(self.sessions.create_calls, 1)
 
     def test_callback_verifies_state_nonce_and_issues_only_opaque_sim_cookie(self) -> None:
@@ -282,6 +298,14 @@ class BrowserOIDCTests(unittest.TestCase):
         self.assertEqual(fetch_args["code_verifier"], self.clients[0].auth_params["code_verifier"])
         cookies_after = response_cookies(callback)
         self.assertEqual(cookies_after["sima_session"], self.sessions.issued_token)
+        self.assertEqual(
+            response_cookie_paths(callback),
+            {
+                "sima_oidc_flow": "/api/auth/callback/zitadel",
+                "sima_oidc_challenge": "/api/auth/callback/zitadel",
+                "sima_session": "/v1",
+            },
+        )
         self.assertNotIn("synthetic-access-token", repr(cookies_after))
         self.assertNotIn("synthetic-refresh-token", repr(cookies_after))
         self.assertTrue(self.clients[-1].closed)
@@ -341,7 +365,7 @@ class BrowserOIDCTests(unittest.TestCase):
         response = self.call(
             "/v1/auth/logout",
             method="POST",
-            headers=[(b"cookie", b"sima_session=synthetic-current-session"), (b"origin", b"http://localhost:3000")],
+            headers=[(b"cookie", b"sima_session=synthetic-current-session"), (b"origin", b"http://127.0.0.1:4173")],
         )
         self.assertEqual(response["status"], 204)
         self.assertEqual(self.sessions.revoke_calls, ["synthetic-current-session"])
@@ -380,7 +404,7 @@ class BrowserOIDCTests(unittest.TestCase):
             method="POST",
             headers=[
                 (b"cookie", b"sima_session=synthetic-current-session"),
-                (b"referer", b"http://localhost:3000/workspace?tab=synthetic"),
+                (b"referer", b"http://127.0.0.1:4173/workspace?tab=synthetic"),
             ],
         )
         self.assertEqual(response["status"], 204)
@@ -391,7 +415,7 @@ class BrowserOIDCTests(unittest.TestCase):
         response = self.call(
             "/v1/auth/logout",
             method="POST",
-            headers=[(b"cookie", b"sima_session=synthetic-current-session"), (b"origin", b"http://localhost:3000")],
+            headers=[(b"cookie", b"sima_session=synthetic-current-session"), (b"origin", b"http://127.0.0.1:4173")],
         )
         self.assertEqual(response["status"], 503)
         self.assertEqual(self.sessions.revoke_calls, ["synthetic-current-session"])
@@ -412,7 +436,7 @@ class BrowserOIDCTests(unittest.TestCase):
         response = self.call(
             "/v1/auth/logout",
             method="POST",
-            headers=[(b"cookie", b"sima_session=synthetic-current-session"), (b"origin", b"http://localhost:3000")],
+            headers=[(b"cookie", b"sima_session=synthetic-current-session"), (b"origin", b"http://127.0.0.1:4173")],
         )
         self.assertEqual(response["status"], 204)
         self.assertEqual(self.sessions.revoke_calls, ["synthetic-current-session"])
@@ -447,7 +471,7 @@ class BrowserOIDCTests(unittest.TestCase):
             try:
                 url, state = client.create_authorization_url(
                     METADATA["authorization_endpoint"],
-                    redirect_uri="http://localhost:3000/v1/auth/callback",
+                    redirect_uri="http://127.0.0.1:4173/v1/auth/callback",
                     state="s" * 43,
                     nonce="n" * 43,
                     code_verifier=verifier,

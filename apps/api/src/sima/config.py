@@ -192,8 +192,12 @@ class Settings:
                 redirect_path = urlsplit(redirect_uri).path
             except ValueError:
                 redirect_path = ""
-            if len(redirect_uri) > 2048 or redirect_path != "/v1/auth/callback":
-                raise ConfigurationError("OIDC_REDIRECT_URI must end at /v1/auth/callback")
+            allowed_callback_paths = {
+                "/v1/auth/callback",
+                "/api/auth/callback/zitadel",
+            }
+            if len(redirect_uri) > 2048 or redirect_path not in allowed_callback_paths:
+                raise ConfigurationError("OIDC_REDIRECT_URI must use a supported callback path")
         if post_logout_uri is not None:
             post_logout_uri = _trusted_url(
                 post_logout_uri,

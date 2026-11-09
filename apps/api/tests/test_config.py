@@ -97,6 +97,7 @@ class SettingsTests(unittest.TestCase):
             })
         for key, value in (
             ("OIDC_REDIRECT_URI", "http://localhost:3000/other"),
+            ("OIDC_REDIRECT_URI", "http://127.0.0.1:4173/api/auth/callback/zitadel/extra"),
             ("OIDC_POST_LOGOUT_REDIRECT_URI", "https://user:pass@app.synthetic.invalid/"),
             ("SESSION_SECRET", "short"),
         ):
@@ -105,6 +106,22 @@ class SettingsTests(unittest.TestCase):
             with self.subTest(key=key):
                 with self.assertRaises(ConfigurationError):
                     Settings.from_environment(invalid)
+
+    def test_owner_supplied_zitadel_loopback_values_are_accepted_without_secret(self) -> None:
+        values = {
+            "SIMA_ENV": "development",
+            "OIDC_ISSUER": "https://simplkz.eu1.zitadel.cloud",
+            "OIDC_CLIENT_ID": "398843507055387737",
+            "OIDC_REDIRECT_URI": "http://127.0.0.1:4173/api/auth/callback/zitadel",
+            "OIDC_POST_LOGOUT_REDIRECT_URI": "http://127.0.0.1:4173/",
+            "SESSION_SECRET": "synthetic-session-secret-with-at-least-32-bytes",
+        }
+        settings = Settings.from_environment(values)
+        self.assertTrue(settings.browser_oidc_enabled)
+        self.assertEqual(settings.oidc_issuer, values["OIDC_ISSUER"])
+        self.assertEqual(settings.oidc_audience, values["OIDC_CLIENT_ID"])
+        self.assertEqual(settings.oidc_redirect_uri, values["OIDC_REDIRECT_URI"])
+        self.assertIsNone(settings.oidc_client_secret)
 
     def test_browser_and_legacy_token_exchange_modes_cannot_be_enabled_together(self) -> None:
         with self.assertRaisesRegex(ConfigurationError, "cannot be combined"):

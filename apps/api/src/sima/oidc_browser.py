@@ -180,17 +180,25 @@ def _secure_cookie(settings: Settings) -> bool:
     return settings.environment not in {"development", "test"}
 
 
+def _flow_cookie_path(settings: Settings) -> str:
+    # The browser sends these short-lived cookies to the externally registered callback.
+    # Configuration validates this path against the supported exact callback allowlist.
+    if settings.oidc_redirect_uri is None:
+        return "/v1/auth/callback"
+    return urlsplit(settings.oidc_redirect_uri).path or "/v1/auth/callback"
+
+
 def _clear_flow(response: RedirectResponse, settings: Settings) -> None:
     response.delete_cookie(
         settings.oidc_flow_cookie_name,
-        path="/v1",
+        path=_flow_cookie_path(settings),
         secure=_secure_cookie(settings),
         httponly=True,
         samesite="lax",
     )
     response.delete_cookie(
         settings.oidc_challenge_cookie_name,
-        path="/v1",
+        path=_flow_cookie_path(settings),
         secure=_secure_cookie(settings),
         httponly=True,
         samesite="lax",
@@ -306,7 +314,7 @@ def install_browser_oidc_routes(
                 settings.oidc_flow_cookie_name,
                 _seal_flow(settings, challenge.state, code_verifier),
                 max_age=300,
-                path="/v1",
+                path=_flow_cookie_path(settings),
                 secure=_secure_cookie(settings),
                 httponly=True,
                 samesite="lax",
@@ -315,7 +323,7 @@ def install_browser_oidc_routes(
                 settings.oidc_challenge_cookie_name,
                 challenge.cookie_token,
                 max_age=300,
-                path="/v1",
+                path=_flow_cookie_path(settings),
                 secure=_secure_cookie(settings),
                 httponly=True,
                 samesite="lax",

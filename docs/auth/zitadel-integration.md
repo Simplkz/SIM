@@ -76,4 +76,11 @@ Synthetic API and browser tests now cover the owner-supplied callback path, call
 
 ## Owner work still required
 
-The owner reports that the test instance and OIDC app exist. Supply only non-secret safe metadata to the setup record: issuer URL, client ID, registered callback and post-logout URIs, application type/auth method, and check date. Store any client secret and the session secret only in a protected runtime; never put them in GitHub or chat. Confirm the registered callback exactly equals `OIDC_REDIRECT_URI`. Review Free plan residency and limits, select an acceptable MFA policy, and obtain qualified CP-002/CP-003 approval before testing real identities.
+- Confirm the exact base issuer from the ZITADEL console. The supplied value `https://simplkz.eu1.zitadel.cloud` returned HTTP 404 at its standard OIDC Discovery URL in the 2026-11-09 check; do not proceed until the discovery response returns an exact matching `issuer`.
+- In the existing app, verify Authorization Code + PKCE S256, the exact callback `http://127.0.0.1:4173/api/auth/callback/zitadel`, and post-logout URI `http://127.0.0.1:4173/`. Keep the browser hostname as `127.0.0.1`.
+- Start and migrate the local synthetic API/session store on `127.0.0.1:8000`, and run the web app at `127.0.0.1:4173`. These ports refused connections during this check, so no local or hosted sign-in has been tested.
+- Set a fresh `SESSION_SECRET` locally (at least 32 bytes). Set `OIDC_CLIENT_SECRET` only if the existing app is confidential; never send either value to chat or commit either value.
+- Use only the synthetic account and SIM membership for the first real browser check. Confirm login, tenant membership enforcement, and logout before any wider use.
+- Obtain the still-open qualified CP-002 and infrastructure CP-003 reviews before hosted real-identity use; Free-plan regional suitability remains unresolved.
+
+The user has already provided the non-secret issuer/client/callback/post-logout/API metadata recorded above. Do not request those values again; only report a corrected issuer or other non-secret discrepancies after checking the console.

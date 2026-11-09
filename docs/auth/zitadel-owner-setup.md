@@ -1,6 +1,6 @@
 # ZITADEL Cloud owner setup checklist
 
-The owner previously supplied issuer `https://simplkz.eu1.zitadel.cloud` and, on 2026-11-10, corrected it to `https://sim-dev-ukf4rh.eu1.zitadel.cloud`. A read-only request to the corrected issuer's standard Discovery URL returned HTTP 200 and its `issuer` field matched exactly. A synthetic Authorization Code + PKCE request with the previously supplied Client ID `398843507055387737` and callback `http://127.0.0.1:4173/api/auth/callback/zitadel` returned HTTP 302 to the login UI; an unauthenticated end-session request with post-logout URI `http://127.0.0.1:4173/` returned HTTP 302 to the logout UI. These probes did not complete a login, token exchange, callback, or logout. The previous issuer returned HTTP 404. The local API origin `http://127.0.0.1:8000` remains untested. The console confirms the app type and client authentication method as recorded below. No secret is stored here.
+The owner previously supplied issuer `https://simplkz.eu1.zitadel.cloud` and, on 2026-11-10, corrected it to `https://sim-dev-ukf4rh.eu1.zitadel.cloud`. A read-only request to the corrected issuer's standard Discovery URL returned HTTP 200 and its `issuer` field matched exactly. A synthetic Authorization Code + PKCE request with the previously supplied Client ID `398843507055387737` and callback `http://127.0.0.1:4173/api/auth/callback/zitadel` returned HTTP 302 to the login UI; an unauthenticated end-session request with post-logout URI `http://127.0.0.1:4173/` returned HTTP 302 to the logout UI. These probes did not complete a login, token exchange, callback, or logout. The previous issuer returned HTTP 404. The exact Redirect URI `http://127.0.0.1:4173/api/auth/callback/zitadel` and Post Logout URI `http://127.0.0.1:4173/` were confirmed in Redirect Settings on 2026-11-10. After owner approval, Development Mode is enabled for `SIM Web`; both loopback HTTP URI rows display valid. The actual API origin `http://127.0.0.1:8000` remains untested. No secret is stored here.
 
 ## 1. Resolve the regional/legal gate first
 
@@ -16,7 +16,7 @@ The owner selected the EU region for the provider instance. This records a targe
 6. Confirm the owner-reported local test URIs in the existing app configuration:
    - Redirect URI: `http://127.0.0.1:4173/api/auth/callback/zitadel`
    - Post-logout redirect URI: `http://127.0.0.1:4173/`
-   Enable the console's development-mode exception for loopback HTTP if required. Open the web app on this exact host and port; do not mix `localhost` and `127.0.0.1`.
+   Development Mode was enabled for `SIM Web` on 2026-11-10 after owner approval so these exact loopback HTTP URIs validate. Open the web app on this exact host and port; do not mix `localhost` and `127.0.0.1`.
 7. Do not add wildcard redirect URIs. The feature branch remains excluded from Vercel Preview; no Preview callback is authorized.
 8. The corrected issuer `https://sim-dev-ukf4rh.eu1.zitadel.cloud` passes Discovery with an exact issuer match. A read-only Authorization Code + PKCE request using Client ID `398843507055387737` and callback `http://127.0.0.1:4173/api/auth/callback/zitadel` returned HTTP 302 to the ZITADEL login UI. A no-session end-session request using the registered post-logout URI returned HTTP 302 to the logout UI. These probes show flow initiation only; they do not complete a login, token exchange, callback, or logout. The console confirms Web + Basic + Authorization Code, so token exchange needs a server-side Client Secret.
 9. Set a synthetic test user and MFA policy in the test project. Verify available MFA controls directly in the console and on the current Free plan; do not assume an admin-specific step-up policy is enforced by SIM.
@@ -57,8 +57,8 @@ These checks need actual owner-created test infrastructure and must be reported 
 
 ## 5. Safe metadata for the repository record
 
-The corrected issuer, application type, and token-endpoint authentication method are verified as described above. Exact redirect/post-logout allowlists and local API origin still need confirmation. Provide only the remaining safe metadata:
-- confirmation that the registered redirect and post-logout URIs exactly match the values above;
+The corrected issuer, application type, token-endpoint authentication method, and exact redirect/post-logout allowlists are verified as described above. The local API origin and synthetic account/MFA details remain open. Provide only safe metadata:
+- whether a synthetic test account is available (no name/email);
 - synthetic test-account availability without account names or emails;
 - observed MFA configuration and plan limits;
 - date of the check and any non-confidential official evidence link.
@@ -68,7 +68,7 @@ Do not put Client Secret, user passwords, recovery codes, ID/access/refresh toke
 ## 6. Current blockers
 
 - Issuer Discovery, application type, response type, authentication method, grant type, and unauthenticated flow initiation are verified. Token exchange, actual browser callback/session, and local API remain untested.
-- No local synthetic ZITADEL end-to-end run has been performed.
+- No hosted ZITADEL sign-in, token exchange, callback, SIM session, or authenticated logout has been performed. The separate local synthetic callback/rewrite and tenant/session Playwright suite passed 3/3 on worktree `fcb58d5` (not the PR head), with OIDC unset; it verifies fail-closed behavior only.
 - Owner selected EU. CP-002 still needs qualified legal/privacy review of the actual processing terms and data flows.
 - CP-003 infrastructure, protected secret-store, edge logging, backup and recovery decisions remain open.
 - Full G0 is **NOT PASSED**; M2 Runtime is **BLOCKED**.

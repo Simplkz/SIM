@@ -562,3 +562,11 @@ Draft [PR #56](https://github.com/Simplkz/SIM/pull/56) is stacked on draft [PR #
 - [x] Code/test SHA `a42dcf1156bd998aa452eecfc4856087c478e52f`: push run [42504541016 PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016) and PR run [42504808416 PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416); TypeScript, 29/29 Playwright, production build.
 - [x] Preserve exact-branch Vercel exclusion `codex/sim-cp009-nav-all-sections-20261108`; no Preview deployment.
 - [x] Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) stacks on draft PR #56. Full G0 remains **NOT PASSED**.
+
+## CP-009 — RU/KZ public entry screen
+
+The public entry screen now has Russian and Kazakh copy, a keyboard-operable locale toggle, document language updates, and a polite language-change announcement. The SSO control remains disabled and clearly explains that browser OIDC is not configured; the workspace link continues to show no business data without a server-verified session.
+
+Added synthetic Playwright coverage at 390px, 768px, and 1280px for keyboard focus, Enter activation, language/heading updates, explicit OIDC-unavailable state, and horizontal overflow. Actions status for the implementation commit is recorded in this PR; do not treat authored checks as passing unless workflow steps execute.
+
+Full G0 remains **NOT PASSED**; M2 Runtime remains **BLOCKED**.

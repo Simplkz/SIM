@@ -15,7 +15,7 @@ The registered callback differs from the original internal FastAPI callback. Thi
 
 Full G0 remains **NOT PASSED**, M2 Runtime **BLOCKED**, CP-002/CP-003 are open, CP-007 remains read-only, and only synthetic test accounts/data are allowed. No secret, token, real identity, 1C connection, Preview, staging, or production deployment was used.
 
-This branch implements a local callback alias only; it does not establish that the issuer, client, redirect allowlist, app type, test account, MFA, or protected runtime variables are correct. The ZITADEL Cloud Free region and CP-002/CP-003 review remain independent blockers for hosted identity use.
+This branch implements a local callback alias only. Read-only console review on 2026-11-10 confirms `SIM Web` is application type `Web`, response type `Code`, authentication method `Basic`, with the `Authorization Code` grant. Basic authentication requires a Client Secret at server-side token exchange; no secret is stored here. Authlib defaults to `client_secret_basic`, and the flow uses PKCE S256. The owner selected EU as target region, but this is not legal or infrastructure approval. CP-002/CP-003 remain open; redirect allowlists, test account, MFA policy, and protected runtime variables remain unverified.
 
 
 ## Runtime flow
@@ -60,12 +60,12 @@ OIDC_ISSUER=https://sim-dev-ukf4rh.eu1.zitadel.cloud
 OIDC_CLIENT_ID=398843507055387737
 OIDC_REDIRECT_URI=http://127.0.0.1:4173/api/auth/callback/zitadel
 OIDC_POST_LOGOUT_REDIRECT_URI=http://127.0.0.1:4173/
-# OIDC_CLIENT_SECRET is blank for a public PKCE client; set only in protected local env if required.
+# Required for the confirmed Web + Basic client. Set only in protected local runtime; never commit or share.
 SESSION_SECRET=<generate-locally-at-least-32-bytes>
 ```
-Run the web process with `SIMA_API_ORIGIN=http://127.0.0.1:8000`; open SIM consistently at `http://127.0.0.1:4173`. The one exact callback rewrite is enabled only when that API origin is configured. Keep `.env` untracked. Generate the session secret locally and do not paste it into chat, GitHub, or CI. If the ZITADEL app is confidential, keep its client secret in a protected local runtime; do not commit it.
+Run the web process with `SIMA_API_ORIGIN=http://127.0.0.1:8000`; open SIM consistently at `http://127.0.0.1:4173`. The one exact callback rewrite is enabled only when that API origin is configured. Keep `.env` untracked. Generate the session secret locally and do not paste it into chat, GitHub, or CI. For this confirmed Web + Basic ZITADEL app, keep the client secret in protected local API runtime; do not commit or share it.
 
-The corrected issuer passes standard Discovery and synthetic Authorization Code + PKCE / end-session requests reach the respective login screens. The prior issuer returned HTTP 404. Confirm app type and token-exchange client authentication in the console. Then start the local API and web stack before attempting an actual browser flow. The API must have its required identity migration and a working session store before login. Continue to verify that only membership-authorized tenant data appears and that logout revokes the SIM session.
+The corrected issuer passes standard Discovery and synthetic Authorization Code + PKCE / end-session requests reach the respective login screens. The prior issuer returned HTTP 404. The console confirms Web + Basic + Authorization Code. Token exchange needs the Client Secret in protected API runtime; confirm exact redirect and post-logout allowlists in Redirect Settings. Then start the local API and web stack before attempting an actual browser flow. The API must have its required identity migration and a working session store before login. Continue to verify that only membership-authorized tenant data appears and that logout revokes the SIM session.
 
 These checks cannot establish legal approval, data residency, a hosted browser login, MFA enforcement, or production readiness.
 
@@ -76,11 +76,11 @@ Synthetic API and browser tests cover the owner-supplied callback path, callback
 
 ## Owner work still required
 
-- The corrected issuer passes Discovery. Synthetic authorize and end-session requests reach the provider login screens with the supplied client ID and redirect URIs. Confirm whether the client is public or confidential and whether token exchange requires a Client Secret.
+- Confirmed in console: application type Web, response type Code, authentication method Basic, grant Authorization Code. Server-side token exchange requires a Client Secret; it is not present in chat or repository. Exact redirect/post-logout allowlists, local runtime, and a complete synthetic login remain unverified.
 - In the existing app, verify Authorization Code + PKCE S256, the exact callback `http://127.0.0.1:4173/api/auth/callback/zitadel`, and post-logout URI `http://127.0.0.1:4173/`. Keep the browser hostname as `127.0.0.1`.
 - Start and migrate the local synthetic API/session store on `127.0.0.1:8000`, and run the web app at `127.0.0.1:4173`. These ports refused connections during this check, so no local or hosted sign-in has been tested.
 - Set a fresh `SESSION_SECRET` locally (at least 32 bytes). Set `OIDC_CLIENT_SECRET` only if the existing app is confidential; never send either value to chat or commit either value.
 - Use only the synthetic account and SIM membership for the first real browser check. Confirm login, tenant membership enforcement, and logout before any wider use.
-- Obtain the still-open qualified CP-002 and infrastructure CP-003 reviews before hosted real-identity use; Free-plan regional suitability remains unresolved.
+- Owner selected EU as target provider region. CP-002 qualified legal/privacy review and CP-003 infrastructure/processor controls remain open; this is not approval for hosted identity use.
 
 The user has provided a corrected issuer. Do not request it again. If the Client ID or redirect registrations differ in the corrected instance, request only the public non-secret values; never request client or session secrets in chat.

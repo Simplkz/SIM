@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Annotated, Any, Callable
-
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import anyio
@@ -23,6 +23,42 @@ from sima.sessions import OIDCReplay, SessionNotFound, SessionStore, TenantNotFo
 class IdentityTokenExchange(BaseModel):
     id_token: str = Field(min_length=32, max_length=16384)
     state: str = Field(min_length=32, max_length=256)
+
+
+def _origin_tuple(value: str, *, strict_origin: bool) -> tuple[str, str, int] | None:
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        return None
+    if (
+        not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.netloc.endswith(":")
+        or (strict_origin and (parsed.path not in {"", "/"} or parsed.query or parsed.fragment))
+    ):
+        return None
+    scheme = parsed.scheme.lower()
+    if scheme not in {"http", "https"}:
+        return None
+    effective_port = port if port is not None else (443 if scheme == "https" else 80)
+    return scheme, hostname.lower(), effective_port
+
+
+def _logout_request_is_same_origin(request: Request, settings: Settings) -> bool:
+    if not settings.oidc_redirect_uri:
+        return False
+    expected = _origin_tuple(settings.oidc_redirect_uri, strict_origin=False)
+    origin = request.headers.get("origin")
+    if origin is not None:
+        actual = _origin_tuple(origin, strict_origin=True)
+    else:
+        referer = request.headers.get("referer")
+        actual = _origin_tuple(referer, strict_origin=False) if referer else None
+    return expected is not None and actual == expected
+
 
 
 def install_auth_routes(
@@ -127,6 +163,8 @@ def install_auth_routes(
 
     @app.post("/v1/auth/logout", status_code=204)
     async def logout(request: Request, response: Response) -> Response:
+        if settings.browser_oidc_enabled and not _logout_request_is_same_origin(request, settings):
+            raise HTTPException(status_code=403, detail="logout_origin_invalid")
         revoke_failed = False
         if sessions is not None:
             try:

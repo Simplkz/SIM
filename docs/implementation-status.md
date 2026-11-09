@@ -570,3 +570,7 @@ Draft [PR #56](https://github.com/Simplkz/SIM/pull/56) is stacked on draft [PR #
 - [x] Code/test SHA `a42dcf1156bd998aa452eecfc4856087c478e52f`: push run [42504541016 PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016) and PR run [42504808416 PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416); TypeScript, 29/29 Playwright, production build.
 - [x] Preserve exact-branch Vercel exclusion `codex/sim-cp009-nav-all-sections-20261108`; no Preview deployment.
 - [x] Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) stacks on draft PR #56. Full G0 remains **NOT PASSED**.
+
+## ZITADEL browser logout CSRF hardening
+
+A focused review found that the browser OIDC logout route revoked the SIM session without checking request origin. The route now rejects missing or foreign origins before touching the session store; it compares the request origin with the configured callback URI origin and permits a same-origin Referer fallback only when Origin is absent. Synthetic ASGI regression tests cover same-origin success, foreign/missing-origin refusal without revocation, and the Referer fallback. GitHub Actions must still execute these checks; no hosted ZITADEL flow has run.

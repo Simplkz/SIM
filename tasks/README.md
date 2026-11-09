@@ -567,3 +567,7 @@ PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 �
 - [x] SHA проверки `a42dcf1156bd998aa452eecfc4856087c478e52f`: push Web run [42504541016 — PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016), PR Web run [42504808416 — PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416): TypeScript, 29/29 Playwright, production build.
 - [x] Для ветки `codex/sim-cp009-nav-all-sections-20261108` сохранено `git.deploymentEnabled: false`; Preview не запускался.
 - [x] Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) создан поверх draft PR #56. Full G0 остаётся **NOT PASSED**.
+
+## ZITADEL browser logout CSRF hardening
+
+A focused review found that the browser OIDC logout route revoked the SIM session without checking request origin. The route now rejects missing or foreign origins before touching the session store; it compares the request origin with the configured callback URI origin and permits a same-origin Referer fallback only when Origin is absent. Synthetic ASGI regression tests cover same-origin success, foreign/missing-origin refusal without revocation, and the Referer fallback. GitHub Actions must still execute these checks; no hosted ZITADEL flow has run.

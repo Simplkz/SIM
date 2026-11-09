@@ -339,7 +339,7 @@ class BrowserOIDCTests(unittest.TestCase):
         response = self.call(
             "/v1/auth/logout",
             method="POST",
-            headers=[(b"cookie", b"sima_session=synthetic-current-session")],
+            headers=[(b"cookie", b"sima_session=synthetic-current-session"), (b"origin", b"http://localhost:3000")],
         )
         self.assertEqual(response["status"], 204)
         self.assertEqual(self.sessions.revoke_calls, ["synthetic-current-session"])
@@ -348,12 +348,48 @@ class BrowserOIDCTests(unittest.TestCase):
         self.assertIn("client_id=synthetic-sim-client", logout_url)
         self.assertIn("post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2F", logout_url)
 
+    def test_logout_rejects_foreign_origin_before_revoking_session(self) -> None:
+        response = self.call(
+            "/v1/auth/logout",
+            method="POST",
+            headers=[
+                (b"cookie", b"sima_session=synthetic-current-session"),
+                (b"origin", b"https://attacker.synthetic.invalid"),
+            ],
+        )
+        self.assertEqual(response["status"], 403)
+        self.assertIn(b"logout_origin_invalid", response["body"])
+        self.assertEqual(self.sessions.revoke_calls, [])
+        self.assertNotIn(b"set-cookie", response_headers(response))
+
+    def test_logout_rejects_missing_origin_and_referer_before_revoking_session(self) -> None:
+        response = self.call(
+            "/v1/auth/logout",
+            method="POST",
+            headers=[(b"cookie", b"sima_session=synthetic-current-session")],
+        )
+        self.assertEqual(response["status"], 403)
+        self.assertEqual(self.sessions.revoke_calls, [])
+        self.assertNotIn(b"set-cookie", response_headers(response))
+
+    def test_logout_accepts_same_origin_referer_when_origin_header_is_absent(self) -> None:
+        response = self.call(
+            "/v1/auth/logout",
+            method="POST",
+            headers=[
+                (b"cookie", b"sima_session=synthetic-current-session"),
+                (b"referer", b"http://localhost:3000/workspace?tab=synthetic"),
+            ],
+        )
+        self.assertEqual(response["status"], 204)
+        self.assertEqual(self.sessions.revoke_calls, ["synthetic-current-session"])
+
     def test_logout_clears_browser_cookie_when_server_revocation_fails(self) -> None:
         self.sessions.fail_revoke = True
         response = self.call(
             "/v1/auth/logout",
             method="POST",
-            headers=[(b"cookie", b"sima_session=synthetic-current-session")],
+            headers=[(b"cookie", b"sima_session=synthetic-current-session"), (b"origin", b"http://localhost:3000")],
         )
         self.assertEqual(response["status"], 503)
         self.assertEqual(self.sessions.revoke_calls, ["synthetic-current-session"])
@@ -374,7 +410,7 @@ class BrowserOIDCTests(unittest.TestCase):
         response = self.call(
             "/v1/auth/logout",
             method="POST",
-            headers=[(b"cookie", b"sima_session=synthetic-current-session")],
+            headers=[(b"cookie", b"sima_session=synthetic-current-session"), (b"origin", b"http://localhost:3000")],
         )
         self.assertEqual(response["status"], 204)
         self.assertEqual(self.sessions.revoke_calls, ["synthetic-current-session"])

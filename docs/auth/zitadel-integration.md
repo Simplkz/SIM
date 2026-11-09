@@ -20,7 +20,7 @@ Callback failures return a generic error redirect. Discovery/start failures retu
 
 ## Session and logout behavior
 
-The existing server-side session store remains authoritative. Session lifetime is bounded by both the ID token expiry and `SIMA_SESSION_TTL_SECONDS` (default 8 hours; configurable 15 minutes–24 hours). Membership changes and explicit SIM logout use the existing server revocation behavior. Logout revokes the SIM session first, clears its cookie, and then optionally returns the browser to the registered ZITADEL end-session endpoint. If discovery is unavailable, local logout still completes.
+The existing server-side session store remains authoritative. Session lifetime is bounded by both the ID token expiry and `SIMA_SESSION_TTL_SECONDS` (default 8 hours; configurable 15 minutes–24 hours). Membership changes and explicit SIM logout use the existing server revocation behavior. With browser OIDC enabled, logout first requires a matching Origin header (or a same-origin Referer when Origin is absent); invalid or missing origin is rejected before session state changes. Logout then revokes the SIM session, clears its cookie, and optionally returns the browser to the registered ZITADEL end-session endpoint. If discovery is unavailable, local logout still completes.
 
 No ID token is retained for `id_token_hint`; the logout redirect uses the configured client ID and exact registered post-logout URI. Provider-initiated back-channel logout is not implemented. Revocation at ZITADEL does not currently invalidate an already-issued SIM session until SIM revokes it, membership is removed, or the SIM session expires.
 

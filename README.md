@@ -526,3 +526,7 @@ The exact branch `codex/sim-cp009-nav-focus-20261108` retains `git.deploymentEna
 - Code/test SHA `a42dcf1156bd998aa452eecfc4856087c478e52f`: push Web run [42504541016 PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016) and PR Web run [42504808416 PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416); both passed TypeScript, **29/29 Playwright tests**, and production build.
 - Branch `codex/sim-cp009-nav-all-sections-20261108` has `git.deploymentEnabled: false` in `apps/web/vercel.json`; GitHub Actions passed with that exclusion in effect. No Preview was started.
 - Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) is stacked on draft PR #56. No merge, API, CP-007, schema, roles, permissions, OIDC, 1C, or real-data changes. Full G0 remains **NOT PASSED**.
+
+## ZITADEL browser logout CSRF hardening
+
+A focused review found that the browser OIDC logout route revoked the SIM session without checking request origin. The route now rejects missing or foreign origins before touching the session store; it compares the request origin with the configured callback URI origin and permits a same-origin Referer fallback only when Origin is absent. Synthetic ASGI regression tests cover same-origin success, foreign/missing-origin refusal without revocation, and the Referer fallback. GitHub Actions must still execute these checks; no hosted ZITADEL flow has run.

@@ -31,3 +31,10 @@ The verified external subject is resolved to the existing SIM identity using iss
 ## Verification boundaries
 
 Unit/ASGI tests use synthetic signed-token verifier fixtures or fake OAuth/token endpoints. They cover control logic, not ZITADEL Cloud, production edge logging, CP-002/CP-003, MFA entitlements, browser session revocation, or formal threat-model review. Full G0 remains **NOT PASSED**.
+
+
+## Logout CSRF boundary
+
+When browser OIDC is configured, POST /v1/auth/logout validates the request origin before revoking a session or clearing its cookie. The expected origin is derived from the fixed, configured OIDC callback URI. A present Origin header must match after scheme/host/effective-port normalization; malformed, foreign, or absent origin is rejected. If a browser omits Origin, a same-origin Referer is accepted as a fallback. Requests with neither header fail closed. This prevents cross-origin sites, including same-site sibling hosts, from forcing logout. The legacy token-exchange-only configuration is unchanged.
+
+Synthetic ASGI tests cover same-origin success, foreign-origin and missing-origin rejection before any session-store call, and the same-origin Referer fallback. These tests remain unverified until GitHub Actions can run.

@@ -3,6 +3,22 @@
 > **Текущая марка (решение владельца, 2026-11-07): SIM — Smart Integrated Management.** Старые `SIMA`-названия этапов и документов сохранены для прослеживаемости; история и legacy-решения не удалялись. M0 не подтвердил файлы, безопасные к удалению. Full G0: **NOT PASSED**.
 
 
+## CP-009 follow-up — ZITADEL OIDC browser flow
+
+| Deliverable | Status | Evidence / open gate |
+|---|---|---|
+| Authorization Code + PKCE S256 and opaque SIM session | Implemented in draft PR #59, branch `codex/sim-zitadel-oidc-20261109` | Existing membership/RLS remains authoritative; no schema, role, permission or CP-007 write change |
+| Owner callback routing | Synthetic code fix at SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5` | Exact Next rewrite `/api/auth/callback/zitadel` → FastAPI `/v1/auth/callback`; state cookies scoped to registered path; synthetic tests added |
+| Owner-supplied non-secret settings | Provided 2026-11-09; not verified in console | Issuer `https://simplkz.eu1.zitadel.cloud`, Client ID `398843507055387737`, redirect `http://127.0.0.1:4173/api/auth/callback/zitadel`, post-logout `http://127.0.0.1:4173/`, API `http://127.0.0.1:8000` |
+| Runtime reachability | Blocked/unverified | Discovery URL returned HTTP 404; local API and web ports refused connections from this execution environment; no login attempted |
+| Exact-SHA Actions | Not executed beyond job provisioning | On code SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5`, API [42615238662](https://github.com/Simplkz/SIM/actions/runs/42615238662) and Web [42615238360](https://github.com/Simplkz/SIM/actions/runs/42615238360) failed before steps; one retry each identical; `steps: []`, logs `404 BlobNotFound`; no tests/typecheck/Playwright/build claimed |
+| Protected runtime variables | Open | Generate `SESSION_SECRET` locally; keep client secret only in protected runtime if app is confidential. Never commit/paste secrets |
+| CP-002/CP-003 regional/legal/infrastructure review | Open | Hosted Free region suitability and data processing require qualified review before real identities |
+| Full G0 / M2 Runtime | NOT PASSED / BLOCKED | OIDC implementation does not close these gates |
+
+No hosted ZITADEL test, Preview, staging, production, real account, real data, or 1C connection has occurred.
+
+
 ## M0 inventory update — 2026-11-07
 
 | Deliverable | Status | Evidence / open gate |
@@ -556,3 +572,7 @@ PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 �
 - [x] SHA проверки `a42dcf1156bd998aa452eecfc4856087c478e52f`: push Web run [42504541016 — PASS](https://github.com/Simplkz/SIM/actions/runs/42504541016), PR Web run [42504808416 — PASS](https://github.com/Simplkz/SIM/actions/runs/42504808416): TypeScript, 29/29 Playwright, production build.
 - [x] Для ветки `codex/sim-cp009-nav-all-sections-20261108` сохранено `git.deploymentEnabled: false`; Preview не запускался.
 - [x] Draft [PR #57](https://github.com/Simplkz/SIM/pull/57) создан поверх draft PR #56. Full G0 остаётся **NOT PASSED**.
+
+## ZITADEL browser logout CSRF hardening
+
+A focused review found that the browser OIDC logout route revoked the SIM session without checking request origin. The route now rejects missing or foreign origins before touching the session store; it compares the request origin with the configured callback URI origin and permits a same-origin Referer fallback only when Origin is absent. Synthetic ASGI regression tests cover same-origin success, foreign/missing-origin refusal without revocation, and the Referer fallback. GitHub Actions must still execute these checks; no hosted ZITADEL flow has run.

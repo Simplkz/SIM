@@ -4,6 +4,14 @@ This is a minimal FastAPI process. It exposes `GET /health/live` for process liv
 
 > **Brand and compatibility:** the current product name is SIM. Existing `SIMA_*` environment variables, `sima_*` database settings, the `sima.*` Python package and `X-SIMA-Tenant-ID` header stay unchanged for compatibility; they are technical identifiers, not displayed branding.
 
+## ZITADEL browser OIDC — feature branch
+
+The feature branch `codex/sim-zitadel-oidc-20261109` adds `GET /v1/auth/login` and `GET /v1/auth/callback` over the existing same-origin Next.js rewrite. Authlib Authorization Code + PKCE S256 uses issuer discovery. A five-minute encrypted HttpOnly transaction cookie binds the one-time server challenge; the existing RS256 verifier checks issuer, audience, signature, time claims, nonce and `azp`. SIM then issues only its existing opaque server session. No ID/access/refresh token is retained. Existing `POST /v1/auth/challenge`, `POST /v1/auth/session`, session, tenant-context and logout contracts remain compatible. Logout revokes the local session before optionally redirecting to the configured end-session endpoint.
+
+Cookie SameSite is Lax because the OIDC callback is a top-level cross-site GET; cookies remain HttpOnly and Secure outside development/test. Uvicorn access logs are disabled to avoid recording authorization code/state query parameters. External proxy/edge logs still need operational review. The exact issuer, client identifier and redirect values are owner-created configuration and are blank in `.env.example`.
+
+No ZITADEL account or application has been created or tested. Mocked synthetic unit/ASGI tests do not establish hosted E2E, MFA policy, legal compliance or free-tier eligibility. On implementation SHA `5d1a89b77e7235205be6acbdd104b37e00f82947`, API run [42522000218](https://github.com/Simplkz/SIM/actions/runs/42522000218) and Web run [42522000391](https://github.com/Simplkz/SIM/actions/runs/42522000391) concluded failure before any job steps; tests/typecheck/build did not run, and no runner logs were available. See [integration](../../docs/auth/zitadel-integration.md), [security](../../docs/auth/oidc-security.md), [role and tenant boundary](../../docs/auth/roles-and-tenants.md), and [owner setup](../../docs/auth/zitadel-owner-setup.md). Full G0 remains NOT PASSED; M2 Runtime remains BLOCKED.
+
 ## Locked runtime
 
 - Python: `3.14.10` from `.python-version`
@@ -16,9 +24,9 @@ This is a minimal FastAPI process. It exposes `GET /health/live` for process liv
 
 GitHub Actions [run 42057395294](https://github.com/Simplkz/SIM/actions/runs/42057395294) passed on code commit `9f43a37a88ea1e7daebab5ca5327151a4ee0be9c`: strict committed-lock/export verification, loopback-only Compose validation, ephemeral PostgreSQL start, Alembic upgrade/downgrade/re-upgrade, readiness smoke, and **36/36 synthetic unit/ASGI/database-contract tests**. No local Windows test run was performed. This CI result covers only the synthetic GitHub-hosted environment.
 
-Configuration comes from `.env` or process variables. Copy the root `.env.example` for local synthetic development; it contains no credentials. `SIMA_ENV` accepts development/test/staging/production. Staging and production require a PostgreSQL URL and all OIDC issuer/audience/JWKS settings. Remote identity and JWKS URLs require HTTPS; HTTP is accepted only for loopback development/test. Configuration errors do not print values.
+Configuration comes from `.env` or process variables. Copy the root `.env.example` for local synthetic development; it contains no credentials. `SIMA_ENV` accepts development/test/staging/production. Staging and production require a PostgreSQL URL and either complete server-side browser OIDC configuration or the complete legacy issuer/audience/JWKS verifier configuration. The two modes cannot be enabled together. Remote identity and JWKS URLs require HTTPS; HTTP is accepted only for loopback development/test. Configuration errors do not print values.
 
-`GET /health/live` reports process liveness only. `GET /health/ready` returns 503 when no database URL is configured or TCP connection to its host/port fails. On success it reports only `database_tcp: reachable`; a TCP socket does not prove credentials, database name, schema or migration readiness. Responses receive a server-generated request ID and defensive API headers. TLS/HSTS and authentication are not implemented here.
+`GET /health/live` reports process liveness only. `GET /health/ready` returns 503 when no database URL is configured or TCP connection to its host/port fails. On success it reports only `database_tcp: reachable`; a TCP socket does not prove credentials, database name, schema or migration readiness. Responses receive a server-generated request ID and defensive API headers. TLS/HSTS remain deployment/edge responsibilities; authentication flow is described above.
 
 This is a development scaffold, not a production deployment artifact. CP-005 includes the initial Alembic identity schema and synthetic relational tests; OIDC is CP-006, tenant-scoped authorization/RLS is CP-007, and persistent audit/outbox is CP-008. See the [implementation status](../../docs/implementation-status.md).
 
@@ -42,7 +50,7 @@ CP-005 dependencies are pinned in pyproject.toml and uv.lock, and requirements.t
 
 ## CP-006/007 synthetic auth and tenant boundary
 
-No external identity provider is selected or contacted by the tests. The API validates a provider-issued RS256 ID token against configured exact issuer and audience, then verifies the one-time nonce against a short-lived state/cookie challenge. `POST /v1/auth/challenge` issues the challenge; `POST /v1/auth/session` accepts the ID token and returns an HttpOnly, SameSite=Strict opaque session cookie. Only hashes of app session tokens, login challenge values and replayed ID tokens are stored. `POST /v1/auth/logout` revokes the server-side session. No email/name claims are stored.
+No external identity provider is selected or contacted by the tests. The API validates a provider-issued RS256 ID token against configured exact issuer and audience, then verifies the one-time nonce against a short-lived state/cookie challenge. `POST /v1/auth/challenge` issues the challenge; `POST /v1/auth/session` accepts the ID token and returns an HttpOnly, SameSite=Lax opaque session cookie. Only hashes of app session tokens, login challenge values and replayed ID tokens are stored. `POST /v1/auth/logout` revokes the server-side session. No email/name claims are stored.
 
 `GET /v1/auth/session` lists only the caller's current memberships. `GET /v1/tenant-context` treats `X-SIMA-Tenant-ID` as untrusted input and verifies the membership under RLS. Use `SessionStore.tenant_transaction` for future tenant queries: session identity, membership and transaction-local `sima.user_id` / `sima.tenant_id` settings are resolved on the same DB connection.
 
@@ -50,7 +58,7 @@ RLS currently covers only `users`, `tenants`, `memberships`, `legal_entities`, a
 
 This is not production-ready authentication or an independent defense against arbitrary SQL execution using the app credentials: PostgreSQL transaction-local custom settings are trusted only because the API sets them after resolving the opaque session and membership inside the same transaction. Keep database credentials private, use parameterized SQL, and do not expose a SQL execution interface.
 
-Still missing: actual OIDC authorization-code/PKCE callback and provider registration, provider choice, MFA enforcement for privileged roles, invitations, recovery, rate limiting and origin policy. There are no domain routes/jobs/files yet; CP-007 coverage is limited to current identity/legal-entity tables. CP-008 adds the audit/outbox core described below, but its worker process and business handlers remain future work. Keep G0 NOT PASSED and synthetic-only.
+Still missing: owner-created ZITADEL application and real issuer config; hosted end-to-end verification; provider-specific MFA policy validation; invitations, recovery, rate limiting, logout notification/back-channel logout, and formal edge-origin policy review. There are no domain routes/jobs/files yet; CP-007 coverage is limited to current identity/legal-entity tables. CP-008 adds the audit/outbox core described below, but its worker process and business handlers remain future work. Keep G0 NOT PASSED and synthetic-only.
 
 Exact verification: GitHub Actions run 42057395294 passed **36/36 tests** plus strict lock/export, loopback Compose, ephemeral PostgreSQL, migration cycle, and readiness checks. The workflow owns and removes its ephemeral database volume. No local Windows database run is implied; exact scope is recorded in the implementation-status document.
 
@@ -82,7 +90,7 @@ Migrations `0006_supplier_offers` and `0007_supplier_read_api` provide tenant-sc
 
 The Next.js workspace uses `GET /v1/auth/session` for available tenants, requires explicit tenant selection, verifies it through `GET /v1/tenant-context`, then requests scoped catalog, supplier and offer data. Responses are checked against the selected tenant before rendering. Offer requests require an explicit supplier and legal-entity selection. Stored price amounts/currencies are rendered unchanged.
 
-Browser requests stay same-origin through the Next rewrite configured by optional server-side `SIMA_API_ORIGIN`. Outside development loopback, the target must use HTTPS and contain only an origin (no path or credentials). No browser cross-origin credential configuration is introduced. OIDC browser flow/provider is not set up; without a server session the UI presents no organization or business records.
+Browser requests stay same-origin through the Next rewrite configured by optional server-side `SIMA_API_ORIGIN`. Outside development loopback, the target must use HTTPS and contain only an origin (no path or credentials). No browser cross-origin credential configuration is introduced. The ZITADEL-configurable browser flow is documented in [ZITADEL integration](../../docs/auth/zitadel-integration.md); this branch does not include owner-provided issuer/client settings, so without a verified server session the UI presents no organization or business records.
 
 Security remains read-only: `sima_app` has EXECUTE only on the two fixed-search-path SECURITY DEFINER supplier read functions, no direct supplier-table grants, and `sima_worker` has no supplier grants. Supplier identifiers and all write routes remain unavailable. The legal-entity endpoint uses ordinary SELECT under existing RLS, and the SQL fixture verifies that an unscoped entity in an otherwise authorized tenant is invisible.
 

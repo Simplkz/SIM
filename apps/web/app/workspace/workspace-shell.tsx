@@ -110,7 +110,7 @@ const dictionary = {
     noAuth: "Авторизованная сессия не найдена",
     apiStatusTitle: "Подключение API",
     apiRouteMissing: "Маршрут SIM API недоступен в этом окружении. Рабочие данные не загружены.",
-    noSession: "Вход через OIDC пока не подключён. SIM не показывает рабочие данные без серверной сессии.",
+    noSession: "Серверная сессия не найдена. Войдите через ZITADEL, чтобы открыть доступные разделы.",
     apiNotConfigured: "Серверная авторизация или API пока не настроены. Рабочие данные не загружены.",
     apiUnavailable: "Не удалось связаться с SIM API. Проверьте серверное подключение; данные не показаны.",
     retrySession: "Проверить подключение", checkingSession: "Проверяем подключение…",
@@ -123,7 +123,7 @@ const dictionary = {
     overviewTitle: "Рабочая среда SIM",
     overviewIntro: "Каталог и предложения доступны только после проверки сессии, организации и прав на юридическое лицо.",
     overviewNoTenant: "Выберите организацию из списка, который вернул сервер.",
-    overviewNoSession: "После подключения OIDC-входа здесь появится выбор доступных организаций.",
+    overviewNoSession: "После входа через ZITADEL здесь появятся только организации, доступные вашей серверной сессии.",
     scopeTitle: "Контекст доступа",
     scopeText: "Сервер проверяет участника и организацию при каждом запросе. Этот интерфейс не выдаёт права и не открывает запись.",
     openCatalog: "Открыть каталог", openSuppliers: "Открыть поставщиков",
@@ -155,7 +155,7 @@ const dictionary = {
     sectionLabel: "Разделы", systemStatus: "Read-only API", localeChanged: "Язык интерфейса изменён.",
     tenantChanged: "Контекст организации очищен. Проверяем выбранную организацию на сервере.",
     footer: "CP-009 / CP-011 · чтение через tenant-scoped API",
-    demoUnavailable: "Демонстрационный вход отсутствует",
+    login: "Войти через ZITADEL",
   },
   kk: {
     languageName: "Русский", localeLabel: "Интерфейс тілі",
@@ -164,7 +164,7 @@ const dictionary = {
     noAuth: "Авторизацияланған сеанс табылмады",
     apiStatusTitle: "API қосылымы",
     apiRouteMissing: "Бұл ортада SIM API бағыты қолжетімсіз. Жұмыс деректері жүктелмеді.",
-    noSession: "OIDC арқылы кіру әлі қосылмаған. Серверлік сеанссыз SIM жұмыс деректерін көрсетпейді.",
+    noSession: "Серверлік сеанс табылмады. Қолжетімді бөлімдерге өту үшін ZITADEL арқылы кіріңіз.",
     apiNotConfigured: "Серверлік авторизация немесе API әлі бапталмаған. Жұмыс деректері жүктелмеді.",
     apiUnavailable: "SIM API-мен байланысу мүмкін болмады. Сервер байланысын тексеріңіз; деректер көрсетілмеді.",
     retrySession: "Қосылымды тексеру", checkingSession: "Қосылым тексерілуде…",
@@ -177,7 +177,7 @@ const dictionary = {
     overviewTitle: "SIM жұмыс ортасы",
     overviewIntro: "Каталог пен ұсыныстар сеанс, ұйым және заңды тұлға құқықтары тексерілгеннен кейін ғана қолжетімді.",
     overviewNoTenant: "Сервер қайтарған тізімнен ұйымды таңдаңыз.",
-    overviewNoSession: "OIDC арқылы кіру қосылғаннан кейін қолжетімді ұйымдар осында көрсетіледі.",
+    overviewNoSession: "ZITADEL арқылы кіргеннен кейін мұнда сервер сеансына қолжетімді ұйымдар ғана көрсетіледі.",
     scopeTitle: "Қолжетімділік контексті",
     scopeText: "Сервер әр сұрауда қатысушы мен ұйымды тексереді. Бұл интерфейс құқық бермейді және жазу әрекетін ашпайды.",
     openCatalog: "Каталогты ашу", openSuppliers: "Жеткізушілерді ашу",
@@ -209,7 +209,7 @@ const dictionary = {
     sectionLabel: "Бөлімдер", systemStatus: "Тек оқу API", localeChanged: "Интерфейс тілі өзгертілді.",
     tenantChanged: "Ұйым контексті тазартылды. Таңдалған ұйым серверде тексерілуде.",
     footer: "CP-009 / CP-011 · tenant-scoped API арқылы оқу",
-    demoUnavailable: "Демонстрациялық кіру жоқ",
+    login: "ZITADEL арқылы кіру",
   },
 } as const;
 
@@ -583,10 +583,21 @@ export function WorkspaceShell() {
   async function logout() {
     setLogoutError(false);
     try {
-      await readJson<void>("/v1/auth/logout", { method: "POST" });
+      const response = await fetch("/v1/auth/logout", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("logout_failed");
+      const providerLogout = response.headers.get("X-SIMA-Logout-URL");
       expireSession();
-      window.location.assign("/");
+      if (!response.ok) {
+        setLogoutError(true);
+        return;
+      }
+      window.location.assign(providerLogout || "/");
     } catch {
+      expireSession();
       setLogoutError(true);
     }
   }
@@ -681,7 +692,7 @@ export function WorkspaceShell() {
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-status"><span className="status-dot" /><span>{sessionBadgeLabel}</span></div>
-          {sessionState === "authenticated" ? <button type="button" className="logout-link logout-button" onClick={() => void logout()}><Icon name="exit" /><span>{t.logout}</span></button> : <Link href="/" className="logout-link"><Icon name="exit" /><span>{t.demoUnavailable}</span></Link>}
+          {sessionState === "authenticated" ? <button type="button" className="logout-link logout-button" onClick={() => void logout()}><Icon name="exit" /><span>{t.logout}</span></button> : <Link href="/v1/auth/login" className="logout-link"><Icon name="exit" /><span>{t.login}</span></Link>}
           <p className="sidebar-version">SIM · CP-011</p>
         </div>
       </aside>

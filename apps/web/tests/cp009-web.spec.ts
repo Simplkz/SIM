@@ -155,11 +155,11 @@ async function mockReadApi(page: any) {
 test("no session never fabricates organizations or catalog records", async ({ page }) => {
   await mockNoSession(page);
   await page.goto("/workspace");
-  await expect(page.getByText(/Вход через OIDC пока не подключён/)).toBeVisible();
+  await expect(page.getByText(/Серверная сессия не найдена/)).toBeVisible();
   await expect(page.getByLabel("Организация")).toBeDisabled();
   await expect(page.getByText("Synthetic Tenant Alpha")).toHaveCount(0);
   await expect(page.getByText("Synthetic Alpha product")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Демонстрационный вход отсутствует" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Войти через ZITADEL" })).toHaveAttribute("href", "/v1/auth/login");
 });
 
 test("missing session API route is reported without pretending a session exists", async ({ page }) => {
@@ -597,3 +597,12 @@ for (const viewport of [
     });
   }
 }
+
+
+test("entry page starts ZITADEL login and reports callback failure without demo access", async ({ page }) => {
+  await page.goto("/?auth_error=login_failed");
+  const login = page.getByRole("link", { name: "Войти через ZITADEL" });
+  await expect(login).toHaveAttribute("href", "/v1/auth/login");
+  await expect(page.getByRole("alert")).toContainText(/Не удалось завершить вход/);
+  await expect(page.getByRole("link", { name: /Перейти к рабочей области/ })).toHaveCount(0);
+});

@@ -81,6 +81,19 @@ class OIDCVerifierTests(unittest.TestCase):
         with self.assertRaises(InvalidIdentityToken):
             self.verifier.verify(self.token(aud="other-api"))
 
+    def test_multiple_audiences_require_matching_authorized_party(self) -> None:
+        with self.assertRaises(InvalidIdentityToken):
+            self.verifier.verify(self.token(aud=[self.settings.oidc_audience, "other-client"]))
+        principal = self.verifier.verify(self.token(
+            aud=[self.settings.oidc_audience, "other-client"],
+            azp=self.settings.oidc_audience,
+        ))
+        self.assertEqual(principal.subject, "synthetic-subject")
+
+    def test_rejects_mismatched_authorized_party(self) -> None:
+        with self.assertRaises(InvalidIdentityToken):
+            self.verifier.verify(self.token(azp="other-client"))
+
     def test_rejects_expired_token(self) -> None:
         with self.assertRaises(InvalidIdentityToken):
             self.verifier.verify(self.token(exp=int(time.time()) - 120))

@@ -30,10 +30,16 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async rewrites() {
     if (!apiOrigin) return [];
-    return [{
-      source: "/v1/:path*",
-      destination: apiOrigin + "/v1/:path*",
-    }];
+    return [
+      {
+        source: "/api/auth/callback/zitadel",
+        destination: apiOrigin + "/v1/auth/callback",
+      },
+      {
+        source: "/v1/:path*",
+        destination: apiOrigin + "/v1/:path*",
+      },
+    ];
   },
 };
 

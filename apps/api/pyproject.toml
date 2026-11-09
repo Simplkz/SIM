@@ -5,8 +5,10 @@ description = "SIMA API foundation"
 requires-python = ">=3.14,<3.15"
 dependencies = [
     "alembic==1.20.1",
+    "authlib==1.9.5",
     "defusedxml==0.7.1",
     "fastapi==0.161.1",
+    "httpx2==2.16.0",
     "openpyxl==3.1.5",
     "PyJWT[crypto]==2.15.1",
     "psycopg[binary]==3.3.8",

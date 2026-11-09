@@ -71,6 +71,21 @@ async function setSyntheticSession(page: Page, value: string): Promise<void> {
   }]);
 }
 
+test("owner-registered ZITADEL callback alias reaches FastAPI and stays fail-closed when OIDC is unset", async ({ page }) => {
+  await page.goto("/workspace");
+
+  try {
+    const callback = await apiGet(
+      page,
+      "/api/auth/callback/zitadel?code=synthetic-code&state=synthetic-state",
+    );
+    expect(callback.status).toBe(503);
+    expect(callback.body?.detail).toBe("authentication_not_configured");
+  } finally {
+    await page.context().clearCookies();
+  }
+});
+
 test("same-origin rewrite forwards scoped sync POST and rejects foreign tenant before engine effects", async ({ page }) => {
   await page.goto("/workspace");
 

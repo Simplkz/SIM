@@ -625,3 +625,18 @@ test("public entry page switches RU/KZ by keyboard across phone, tablet, and des
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
 });
+
+test("SIM brand mark is consistent on the public entry and workspace", async ({ page }) => {
+  await page.goto("/");
+  const entryMark = page.locator(".entry-panel .brand-mark");
+  await expect(entryMark).toBeVisible();
+  await expect(entryMark.locator("svg .brand-mark-glyph")).toHaveCount(1);
+  await expect(page.locator(".entry-panel .brand-lockup")).toContainText("SIM");
+
+  await mockNoSession(page);
+  await page.goto("/workspace");
+  const workspaceMark = page.locator(".sidebar-brand .brand-mark");
+  await expect(workspaceMark).toBeVisible();
+  await expect(workspaceMark.locator("svg .brand-mark-glyph")).toHaveCount(1);
+  await expect(page.locator(".sidebar-brand")).toContainText("SIM");
+});

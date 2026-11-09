@@ -671,7 +671,7 @@ export function WorkspaceShell() {
       {menuOpen && <button className="nav-scrim" aria-label={t.scrimClose} onClick={() => setMenuOpen(false)} />}
       <aside className={"sidebar " + (menuOpen ? "sidebar-open" : "")} id="primary-navigation">
         <Link href="/workspace" className="brand-lockup sidebar-brand" aria-label="SIM">
-          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M18 2.8 31.2 10.4v15.2L18 33.2 4.8 25.6V10.4L18 2.8Z" /><path d="m23.8 10.2-8.3 1.1-5.2 5.2 8.3-1.1 5.2-5.2Zm-11.6 8.1 8.3-1.1 5.2 5.2-8.3 1.1-5.2-5.2Z" /></svg></span><span>SIM</span>
+          <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" role="presentation"><path className="brand-mark-shell" d="M20 2.7 34.9 11.3v17.4L20 37.3 5.1 28.7V11.3L20 2.7Z" /><path className="brand-mark-ridge" d="m5.1 11.3 14.9 8.6 14.9-8.6M20 19.9v17.4" /><path className="brand-mark-glyph" d="M26.4 12.6c-1.5-1.7-3.7-2.6-6.4-2.6-4.1 0-6.9 2-6.9 5.1 0 2.7 2.1 3.9 6.9 4.8 4.1.8 5.9 1.8 5.9 4.2 0 2.9-2.6 4.8-6.9 4.8-3.2 0-5.9-1.1-7.7-3.1" /><path className="brand-mark-spark" d="m28.7 7.9.65 1.55 1.55.65-1.55.65-.65 1.55-.65-1.55-1.55-.65 1.55-.65z" />      </svg></span><span>SIM</span>
         </Link>
         <div className="sidebar-caption">{t.sectionLabel}</div>
         <nav className="primary-nav" aria-label={t.sectionLabel}>

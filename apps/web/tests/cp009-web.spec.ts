@@ -597,3 +597,46 @@ for (const viewport of [
     });
   }
 }
+
+test("public entry page switches RU/KZ by keyboard across phone, tablet, and desktop", async ({ page }) => {
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+
+    const languageButton = page.getByRole("button", { name: "Язык интерфейса" });
+    await focusByKeyboard(page, languageButton);
+    await expectVisibleKeyboardFocus(languageButton);
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator("html")).toHaveAttribute("lang", "kk");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("осы жерден басталады.");
+    await expect(page.getByRole("button", { name: "SSO арқылы кіру" })).toBeDisabled();
+    await expect(page.getByText("OIDC провайдері мен браузер арқылы кіру әзірге қосылмаған.")).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("Интерфейс тілі өзгертілді.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    const russianButton = page.getByRole("button", { name: "Интерфейс тілі" });
+    await expect(russianButton).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("начинается здесь.");
+    await expect(page.getByRole("button", { name: "Войти через SSO" })).toBeDisabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+});
+
+test("SIM brand mark is consistent on the public entry and workspace", async ({ page }) => {
+  await page.goto("/");
+  const entryMark = page.locator(".entry-panel .brand-mark");
+  await expect(entryMark).toBeVisible();
+  await expect(entryMark.locator("svg .brand-mark-glyph")).toHaveCount(1);
+  await expect(page.locator(".entry-panel .brand-lockup")).toContainText("SIM");
+
+  await mockNoSession(page);
+  await page.goto("/workspace");
+  const workspaceMark = page.locator(".sidebar-brand .brand-mark");
+  await expect(workspaceMark).toBeVisible();
+  await expect(workspaceMark.locator("svg .brand-mark-glyph")).toHaveCount(1);
+  await expect(page.locator(".sidebar-brand")).toContainText("SIM");
+});

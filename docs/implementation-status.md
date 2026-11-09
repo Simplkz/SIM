@@ -2,13 +2,18 @@
 
 > **Текущая марка (решение владельца, 2026-11-07): SIM — Smart Integrated Management.** `SIMA` сохранено только в исторических baseline/этапах, именах веток и совместимом API-заголовке. M0 не выявил подтверждённых кандидатов на удаление legacy-файлов; CostPilot материалы оставлены как источник для проверки переноса и формул. Full G0: **NOT PASSED**.
 
-## CP-009 — ZITADEL browser OIDC (feature branch; hosted setup not verified)
+## CP-009 — ZITADEL browser OIDC (draft PR; local setup unverified)
 
-Feature branch `codex/sim-zitadel-oidc-20261109` starts from clean CP-009 head `2371645f1b21dde50e3b3cec9e66c1b84d7a9355` and preserves explicit Vercel Preview exclusion. Work adds a server-side authorization-code callback with PKCE S256, issuer-scoped discovery, state/nonce and replay protection through existing one-shot challenge/session procedures, RS256 ID-token verification, opaque HttpOnly SIM sessions, logout, localized login entry and setup/security/tenant docs. Dependencies are pinned in pyproject, uv lock and hash-pinned requirements.
+Branch `codex/sim-zitadel-oidc-20261109`; PR #59 remains open/draft on base `codex/sim-cp009-nav-all-sections-20261108`. Original implementation SHA `83f3f5f978971dc2f6fbae1c829f43fbb41e8368`; callback integration fix SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5`.
 
-The owner reports that a ZITADEL Cloud instance and SIM OIDC application have been created. Their issuer, client ID, exact callback/post-logout allowlist, test account and protected runtime configuration have not been independently verified or supplied to this GitHub-only workflow. No actual ZITADEL browser E2E, MFA enforcement, regional/legal approval, deployment or production edge logging was verified. ZITADEL Cloud Free's published regions are EU, US, Switzerland and Australia, not Kazakhstan; CP-002 review remains required before hosted real-identity use. Existing memberships/RLS remain authoritative; no schema, role, permission, CP-007 write, tenant policy, or 1C integration changed.
+The owner provided non-secret issuer `https://simplkz.eu1.zitadel.cloud`, Client ID `398843507055387737`, redirect `http://127.0.0.1:4173/api/auth/callback/zitadel`, post-logout `http://127.0.0.1:4173/`, and API origin `http://127.0.0.1:8000`. The branch adds an exact same-origin Next.js rewrite to FastAPI `/v1/auth/callback`; API settings allow only that alias or the existing internal path. OIDC transaction cookies now use the callback path while the SIM session remains scoped to `/v1`. Synthetic tests cover exact config acceptance, callback cookie scope, redirect URI reuse, and fail-closed callback rewrite. No secret or token was committed.
 
-On implementation SHA `5d1a89b77e7235205be6acbdd104b37e00f82947`, API Actions [42522000218](https://github.com/Simplkz/SIM/actions/runs/42522000218) and Web Actions [42522000391](https://github.com/Simplkz/SIM/actions/runs/42522000391) both concluded `failure` before job steps. On 2026-11-09 the failed jobs for current PR head `003ccdb36d21f8e23e99f81e664cd74328c673c8` were retried; both again failed before job steps (`steps: null`). The connectors returned no runnable test output or retrievable logs, so no test, typecheck, Playwright run, or production build is claimed as passed. Exact account/runner cause is unavailable. Branch is not deployed; Full G0 remains **NOT PASSED**, M2 Runtime **BLOCKED**.
+**Observed, not verified:** the standard Discovery URL `https://simplkz.eu1.zitadel.cloud/.well-known/openid-configuration` returned HTTP 404 on 2026-11-09; local `127.0.0.1:8000` and `:4173` connections were refused from the execution environment. Exact issuer/client/app settings and registered URI allowlists remain unverified; no real ZITADEL login occurred.
+
+On implementation SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5`, API run [42615238662](https://github.com/Simplkz/SIM/actions/runs/42615238662) and Web run [42615238360](https://github.com/Simplkz/SIM/actions/runs/42615238360) failed before workflow steps. One retry per workflow produced the same result; job steps were empty and log retrieval returned `404 BlobNotFound`. Therefore the tests, TypeScript, Playwright and production build did not execute.
+
+No schema, roles, permissions, CP-007 policy, tenant policy, or 1C integration changed. Vercel branch exclusion remains set and no deploy ran. Full G0 **NOT PASSED**; M2 Runtime **BLOCKED**.
+
 
 ## M1-2 — clean ERP contract core (implemented; GitHub CI passed)
 

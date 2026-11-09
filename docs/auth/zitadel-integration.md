@@ -2,16 +2,28 @@
 
 ## Status and boundaries
 
-This branch adds a provider-neutral browser flow configured for ZITADEL Cloud. The owner reports (2026-11-09) that a ZITADEL Cloud instance and SIM OIDC application have been created. That setup has not been independently inspected: no exact issuer, client ID, registered redirect/post-logout URI, MFA policy, test-account evidence, or protected runtime configuration is available to this GitHub-only workflow. The actual allowlist match and hosted browser flow therefore remain **unverified**; no credentials were read or written to GitHub.
+Owner-provided non-secret settings (2026-11-09):
+- Issuer: `https://simplkz.eu1.zitadel.cloud`
+- Client ID: `398843507055387737`
+- Registered callback: `http://127.0.0.1:4173/api/auth/callback/zitadel`
+- Registered post-logout URI: `http://127.0.0.1:4173/`
+- SIM API origin: `http://127.0.0.1:8000`
 
-Full G0 remains **NOT PASSED** and M2 Runtime remains **BLOCKED**. Real identities and customer data must not use this integration until CP-002 and CP-003 reviews are complete. ZITADEL Cloud Free currently lists data residency in the EU, US, Switzerland, and Australia, not Kazakhstan. This is an unresolved data-location issue for a Kazakhstan product, not a legal conclusion. See [owner setup](zitadel-owner-setup.md) and [official pricing](https://zitadel.com/pricing).
+These values are owner-reported and have not yet been verified against the ZITADEL console. On 2026-11-09 the supplied issuer's standard Discovery URL returned HTTP 404, while the local API (ports 8000) and web app (4173) refused connections from this execution environment. No hosted login or local application flow was completed. ZITADEL documents Discovery at `{issuer}/.well-known/openid-configuration`; the issuer must return metadata whose `issuer` exactly matches the configured value. [Official endpoint reference](https://zitadel.com/docs/apis/openidoauth/endpoints).
+
+The registered callback differs from the original internal FastAPI callback. This branch adds an exact Next.js same-origin rewrite from `/api/auth/callback/zitadel` to `/v1/auth/callback`, and scopes short-lived state/PKCE cookies to the externally registered callback path. The API only accepts the two exact supported callback paths; no wildcard was added.
+
+Full G0 remains **NOT PASSED**, M2 Runtime **BLOCKED**, CP-002/CP-003 are open, CP-007 remains read-only, and only synthetic test accounts/data are allowed. No secret, token, real identity, 1C connection, Preview, staging, or production deployment was used.
+
+This branch implements a local callback alias only; it does not establish that the issuer, client, redirect allowlist, app type, test account, MFA, or protected runtime variables are correct. The ZITADEL Cloud Free region and CP-002/CP-003 review remain independent blockers for hosted identity use.
+
 
 ## Runtime flow
 
 1. The browser follows the SIM link to `GET /v1/auth/login`; the same-origin Next.js rewrite forwards that route to FastAPI.
 2. FastAPI fetches the issuer's OIDC Discovery document over HTTPS (loopback HTTP is allowed only in development/test), with a short timeout, no redirects, a 64 KiB response cap, exact issuer comparison, and same-origin validation for the authorization, token, JWKS, and logout endpoints.
 3. FastAPI creates the existing one-time database challenge. Authlib creates an Authorization Code request with `openid`, a fresh state and nonce, and PKCE S256. An encrypted, short-lived, HttpOnly, SameSite=Lax cookie holds state and the PKCE verifier; a separate existing challenge cookie binds the callback to the server challenge.
-4. ZITADEL returns to the fixed `/v1/auth/callback` URI. SIM accepts exactly one bounded code and state, checks the encrypted cookie state in constant time, and exchanges the code server-to-server with the original redirect URI and PKCE verifier. The exact `OIDC_REDIRECT_URI` setting is sent in both authorization and token-exchange requests; synthetic tests assert the strings are identical. This does not prove the external ZITADEL allowlist matches.
+4. ZITADEL returns to the exact configured URI. For the owner-supplied local URI `http://127.0.0.1:4173/api/auth/callback/zitadel`, Next.js rewrites that single path to FastAPI `/v1/auth/callback`. Flow/state cookies use the registered callback path, so the browser sends them on callback. SIM accepts exactly one bounded code and state, checks the encrypted cookie state in constant time, and exchanges the code server-to-server with the same redirect URI and PKCE verifier. Synthetic tests assert exact URI reuse and cookie paths; they do not verify the ZITADEL allowlist.
 5. The existing PyJWT verifier validates the ID token signature (RS256, issuer JWKS), issuer, client audience, expiry, issued-at, subject, nonce, and authorized party where applicable. The existing database procedure atomically consumes the challenge and replay digest, resolves identity by `issuer + sub`, and issues a random opaque SIM session.
 6. Only the opaque SIM session is returned in a HttpOnly cookie. Raw ID/access/refresh tokens are not persisted in the browser or SIM database; the existing replay defense stores a one-way ID-token digest. The client does not use the ID token as an API credential.
 7. Session and tenant APIs remain the source of application access. The UI does not receive organization or role claims as authorization.
@@ -41,18 +53,26 @@ No dependency was added for browser token storage or client-side authentication.
 
 ## Local synthetic configuration
 
-1. Create a local `.env` from `.env.example`; do not commit it.
-2. Set the issuer and Client ID from an owner-created ZITADEL test application. Leave the secret blank for a public PKCE app; for the recommended server-side Web application, place the generated secret only in a protected local environment variable.
-3. Register exactly `http://localhost:4173/v1/auth/callback` and `http://localhost:4173/` as local redirect and post-logout URIs, with ZITADEL's development-mode HTTP exception enabled. Use the exact browser hostname consistently.
-4. Set `SESSION_SECRET` to a fresh random value of at least 32 bytes outside GitHub. It encrypts the short-lived PKCE transaction cookie and must be stable across API replicas.
-5. Start the loopback-only API/database stack and complete the identity migration. Run the web app with `SIMA_API_ORIGIN=http://127.0.0.1:8000` so the existing same-origin rewrite reaches FastAPI.
-6. Open `http://localhost:4173`, sign in, confirm the callback returns to `/workspace`, and verify that an identity without a SIM membership receives no tenant data. Logout should revoke the SIM session before redirecting to ZITADEL.
+Use only the synthetic ZITADEL test account and synthetic SIM membership. The owner supplied these non-secret values:
+```dotenv
+SIMA_ENV=development
+OIDC_ISSUER=https://simplkz.eu1.zitadel.cloud
+OIDC_CLIENT_ID=398843507055387737
+OIDC_REDIRECT_URI=http://127.0.0.1:4173/api/auth/callback/zitadel
+OIDC_POST_LOGOUT_REDIRECT_URI=http://127.0.0.1:4173/
+# OIDC_CLIENT_SECRET is blank for a public PKCE client; set only in protected local env if required.
+SESSION_SECRET=<generate-locally-at-least-32-bytes>
+```
+Run the web process with `SIMA_API_ORIGIN=http://127.0.0.1:8000`; open SIM consistently at `http://127.0.0.1:4173`. The one exact callback rewrite is enabled only when that API origin is configured. Keep `.env` untracked. Generate the session secret locally and do not paste it into chat, GitHub, or CI. If the ZITADEL app is confidential, keep its client secret in a protected local runtime; do not commit it.
 
-Use only synthetic accounts and test organizations. The owner reports the instance/app created, but exact non-secret issuer/client/callback metadata and access to the protected runtime variables are still unavailable here. Hosted ZITADEL testing remains blocked until those values can be safely configured and CP-002/CP-003 permit the test.
+The supplied issuer returned HTTP 404 at its standard Discovery URL during the check on 2026-11-09, and local ports 8000/4173 were not listening from the execution environment. Correct/confirm the exact issuer URL in the ZITADEL console and start the local API and web stack before attempting a browser flow. The API must have its required identity migration and a working session store before login. Continue to verify that only membership-authorized tenant data appears and that logout revokes the SIM session.
+
+These checks cannot establish legal approval, data residency, a hosted browser login, MFA enforcement, or production readiness.
+
 
 ## Verification status
 
-Automated tests are authored against synthetic metadata, a fake OAuth client, and an in-memory session-store contract. They do not prove the owner's ZITADEL tenant, configured client, MFA policy, hosted availability, legal basis, or browser flow against ZITADEL Cloud. For implementation SHA `5d1a89b77e7235205be6acbdd104b37e00f82947`, API run [42522000218](https://github.com/Simplkz/SIM/actions/runs/42522000218) and Web run [42522000391](https://github.com/Simplkz/SIM/actions/runs/42522000391) both failed before job steps; the tests/typecheck/build were not executed. See [implementation status](../implementation-status.md).
+Synthetic API and browser tests now cover the owner-supplied callback path, callback cookie scope, and fail-closed same-origin rewrite. On implementation SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5`, API run [42615238662](https://github.com/Simplkz/SIM/actions/runs/42615238662) and Web run [42615238360](https://github.com/Simplkz/SIM/actions/runs/42615238360) concluded failure before any job step (`steps: []`). One retry of each run ended the same way; the GitHub connector returned `404 BlobNotFound` for job logs. Therefore unit tests, typecheck, Playwright, and production build were not executed and are not claimed as passing. See [implementation status](../implementation-status.md).
 
 ## Owner work still required
 

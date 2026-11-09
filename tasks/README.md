@@ -7,12 +7,17 @@
 
 | Deliverable | Status | Evidence / open gate |
 |---|---|---|
-| Authorization Code + PKCE S256, issuer discovery, encrypted short-lived flow cookie and existing opaque SIM session | Implemented in `codex/sim-zitadel-oidc-20261109`; SHA `5d1a89b77e7235205be6acbdd104b37e00f82947` Actions ended before steps | No new identity schema, role, tenant policy, CP-007 grant or external token storage |
-| Login/logout UI and tenant/role boundary documentation | Implemented synthetically | UI does not fabricate login or data; backend membership/RLS remains authoritative |
-| Synthetic browser-protocol/API tests | Added; Actions reruns for PR head `003ccdb36d21f8e23e99f81e664cd74328c673c8` failed before steps (`steps: null`) | Tests use fake discovery/OAuth and session fixtures, not ZITADEL Cloud; no project checks ran |
-| Real ZITADEL instance/app and MFA configuration | Owner reports instance/app created; exact settings unverified | Provide non-secret issuer, client ID, registered callback/post-logout URIs, auth method and synthetic-account/MFA evidence; secrets stay in protected runtime |
-| CP-002/CP-003 approval for hosted identity processing and region | Blocked/open | Free hosted regions shown publicly exclude Kazakhstan; qualified legal/infrastructure evidence required before real identities |
-| G0 and M2 Runtime | NOT PASSED / BLOCKED | OIDC work does not close either gate |
+| Authorization Code + PKCE S256 and opaque SIM session | Implemented in draft PR #59, branch `codex/sim-zitadel-oidc-20261109` | Existing membership/RLS remains authoritative; no schema, role, permission or CP-007 write change |
+| Owner callback routing | Synthetic code fix at SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5` | Exact Next rewrite `/api/auth/callback/zitadel` → FastAPI `/v1/auth/callback`; state cookies scoped to registered path; synthetic tests added |
+| Owner-supplied non-secret settings | Provided 2026-11-09; not verified in console | Issuer `https://simplkz.eu1.zitadel.cloud`, Client ID `398843507055387737`, redirect `http://127.0.0.1:4173/api/auth/callback/zitadel`, post-logout `http://127.0.0.1:4173/`, API `http://127.0.0.1:8000` |
+| Runtime reachability | Blocked/unverified | Discovery URL returned HTTP 404; local API and web ports refused connections from this execution environment; no login attempted |
+| Exact-SHA Actions | Not executed beyond job provisioning | On code SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5`, API [42615238662](https://github.com/Simplkz/SIM/actions/runs/42615238662) and Web [42615238360](https://github.com/Simplkz/SIM/actions/runs/42615238360) failed before steps; one retry each identical; `steps: []`, logs `404 BlobNotFound`; no tests/typecheck/Playwright/build claimed |
+| Protected runtime variables | Open | Generate `SESSION_SECRET` locally; keep client secret only in protected runtime if app is confidential. Never commit/paste secrets |
+| CP-002/CP-003 regional/legal/infrastructure review | Open | Hosted Free region suitability and data processing require qualified review before real identities |
+| Full G0 / M2 Runtime | NOT PASSED / BLOCKED | OIDC implementation does not close these gates |
+
+No hosted ZITADEL test, Preview, staging, production, real account, real data, or 1C connection has occurred.
+
 
 ## M0 inventory update — 2026-11-07
 

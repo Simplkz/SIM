@@ -9,8 +9,8 @@
 |---|---|---|
 | Authorization Code + PKCE S256, issuer discovery, encrypted short-lived flow cookie and existing opaque SIM session | Implemented in `codex/sim-zitadel-oidc-20261109`; SHA `5d1a89b77e7235205be6acbdd104b37e00f82947` Actions ended before steps | No new identity schema, role, tenant policy, CP-007 grant or external token storage |
 | Login/logout UI and tenant/role boundary documentation | Implemented synthetically | UI does not fabricate login or data; backend membership/RLS remains authoritative |
-| Synthetic browser-protocol/API tests | Added but not executed by Actions: API run [42522000218](https://github.com/Simplkz/SIM/actions/runs/42522000218) and Web run [42522000391](https://github.com/Simplkz/SIM/actions/runs/42522000391) failed before job steps; no runner logs were available | Tests use fake discovery/OAuth and session fixtures, not ZITADEL Cloud |
-| Real ZITADEL instance/app and MFA configuration | Unknown | Owner must create synthetic test app and provide safe non-secret metadata; no instance is claimed to exist |
+| Synthetic browser-protocol/API tests | Added; Actions reruns for PR head `003ccdb36d21f8e23e99f81e664cd74328c673c8` failed before steps (`steps: null`) | Tests use fake discovery/OAuth and session fixtures, not ZITADEL Cloud; no project checks ran |
+| Real ZITADEL instance/app and MFA configuration | Owner reports instance/app created; exact settings unverified | Provide non-secret issuer, client ID, registered callback/post-logout URIs, auth method and synthetic-account/MFA evidence; secrets stay in protected runtime |
 | CP-002/CP-003 approval for hosted identity processing and region | Blocked/open | Free hosted regions shown publicly exclude Kazakhstan; qualified legal/infrastructure evidence required before real identities |
 | G0 and M2 Runtime | NOT PASSED / BLOCKED | OIDC work does not close either gate |
 

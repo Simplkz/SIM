@@ -2,7 +2,7 @@
 
 ## Status and boundaries
 
-This branch adds a provider-neutral browser flow configured for ZITADEL Cloud. It does not create a ZITADEL organization, project, instance, or OIDC application. No issuer, client identifier, client secret, redirect allowlist, MFA policy, or user account has been supplied by the owner. The real hosted flow is therefore **not configured or end-to-end verified**.
+This branch adds a provider-neutral browser flow configured for ZITADEL Cloud. The owner reports (2026-11-09) that a ZITADEL Cloud instance and SIM OIDC application have been created. That setup has not been independently inspected: no exact issuer, client ID, registered redirect/post-logout URI, MFA policy, test-account evidence, or protected runtime configuration is available to this GitHub-only workflow. The actual allowlist match and hosted browser flow therefore remain **unverified**; no credentials were read or written to GitHub.
 
 Full G0 remains **NOT PASSED** and M2 Runtime remains **BLOCKED**. Real identities and customer data must not use this integration until CP-002 and CP-003 reviews are complete. ZITADEL Cloud Free currently lists data residency in the EU, US, Switzerland, and Australia, not Kazakhstan. This is an unresolved data-location issue for a Kazakhstan product, not a legal conclusion. See [owner setup](zitadel-owner-setup.md) and [official pricing](https://zitadel.com/pricing).
 
@@ -11,7 +11,7 @@ Full G0 remains **NOT PASSED** and M2 Runtime remains **BLOCKED**. Real identiti
 1. The browser follows the SIM link to `GET /v1/auth/login`; the same-origin Next.js rewrite forwards that route to FastAPI.
 2. FastAPI fetches the issuer's OIDC Discovery document over HTTPS (loopback HTTP is allowed only in development/test), with a short timeout, no redirects, a 64 KiB response cap, exact issuer comparison, and same-origin validation for the authorization, token, JWKS, and logout endpoints.
 3. FastAPI creates the existing one-time database challenge. Authlib creates an Authorization Code request with `openid`, a fresh state and nonce, and PKCE S256. An encrypted, short-lived, HttpOnly, SameSite=Lax cookie holds state and the PKCE verifier; a separate existing challenge cookie binds the callback to the server challenge.
-4. ZITADEL returns to the fixed `/v1/auth/callback` URI. SIM accepts exactly one bounded code and state, checks the encrypted cookie state in constant time, and exchanges the code server-to-server with the original redirect URI and PKCE verifier.
+4. ZITADEL returns to the fixed `/v1/auth/callback` URI. SIM accepts exactly one bounded code and state, checks the encrypted cookie state in constant time, and exchanges the code server-to-server with the original redirect URI and PKCE verifier. The exact `OIDC_REDIRECT_URI` setting is sent in both authorization and token-exchange requests; synthetic tests assert the strings are identical. This does not prove the external ZITADEL allowlist matches.
 5. The existing PyJWT verifier validates the ID token signature (RS256, issuer JWKS), issuer, client audience, expiry, issued-at, subject, nonce, and authorized party where applicable. The existing database procedure atomically consumes the challenge and replay digest, resolves identity by `issuer + sub`, and issues a random opaque SIM session.
 6. Only the opaque SIM session is returned in a HttpOnly cookie. Raw ID/access/refresh tokens are not persisted in the browser or SIM database; the existing replay defense stores a one-way ID-token digest. The client does not use the ID token as an API credential.
 7. Session and tenant APIs remain the source of application access. The UI does not receive organization or role claims as authorization.
@@ -48,7 +48,7 @@ No dependency was added for browser token storage or client-side authentication.
 5. Start the loopback-only API/database stack and complete the identity migration. Run the web app with `SIMA_API_ORIGIN=http://127.0.0.1:8000` so the existing same-origin rewrite reaches FastAPI.
 6. Open `http://localhost:4173`, sign in, confirm the callback returns to `/workspace`, and verify that an identity without a SIM membership receives no tenant data. Logout should revoke the SIM session before redirecting to ZITADEL.
 
-Use only synthetic accounts and test organizations. Hosted ZITADEL testing remains blocked until the owner provides the exact issuer/client configuration and CP-002/CP-003 permit that test.
+Use only synthetic accounts and test organizations. The owner reports the instance/app created, but exact non-secret issuer/client/callback metadata and access to the protected runtime variables are still unavailable here. Hosted ZITADEL testing remains blocked until those values can be safely configured and CP-002/CP-003 permit the test.
 
 ## Verification status
 
@@ -56,4 +56,4 @@ Automated tests are authored against synthetic metadata, a fake OAuth client, an
 
 ## Owner work still required
 
-Create the ZITADEL test organization/project/app and supply only non-secret safe metadata to the setup record: issuer URL, client ID, registered callback URIs, chosen application type/auth method, and the observed test date. Store the client secret and session secret only in protected local or approved deployment variables. Review Free plan residency and limits, select acceptable MFA policy, and obtain qualified CP-002/CP-003 approval before any hosted identity test with real people.
+The owner reports that the test instance and OIDC app exist. Supply only non-secret safe metadata to the setup record: issuer URL, client ID, registered callback and post-logout URIs, application type/auth method, and check date. Store any client secret and the session secret only in a protected runtime; never put them in GitHub or chat. Confirm the registered callback exactly equals `OIDC_REDIRECT_URI`. Review Free plan residency and limits, select an acceptable MFA policy, and obtain qualified CP-002/CP-003 approval before testing real identities.

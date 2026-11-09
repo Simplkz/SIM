@@ -243,6 +243,7 @@ class BrowserOIDCTests(unittest.TestCase):
         authorization = headers[b"location"][0].decode("ascii")
         query = parse_qs(urlsplit(authorization).query)
         self.assertEqual(query["client_id"], ["synthetic-sim-client"])
+        self.assertEqual(query["redirect_uri"], [self.settings.oidc_redirect_uri])
         self.assertEqual(query["state"], ["s" * 43])
         self.assertEqual(query["nonce"], ["n" * 43])
         self.assertEqual(query["code_challenge_method"], ["S256"])
@@ -276,6 +277,7 @@ class BrowserOIDCTests(unittest.TestCase):
         self.assertEqual(self.verifier.tokens, [RAW_ID_TOKEN])
         fetch_args = self.clients[-1].fetch_args
         self.assertEqual(fetch_args["endpoint"], METADATA["token_endpoint"])
+        self.assertEqual(fetch_args["redirect_uri"], self.settings.oidc_redirect_uri)
         self.assertEqual(fetch_args["code"], "synthetic-authorization-code")
         self.assertEqual(fetch_args["code_verifier"], self.clients[0].auth_params["code_verifier"])
         cookies_after = response_cookies(callback)

@@ -2,14 +2,14 @@
 
 ## Status and boundaries
 
-Owner-provided non-secret settings (2026-11-09):
-- Issuer: `https://simplkz.eu1.zitadel.cloud`
-- Client ID: `398843507055387737`
-- Registered callback: `http://127.0.0.1:4173/api/auth/callback/zitadel`
-- Registered post-logout URI: `http://127.0.0.1:4173/`
-- SIM API origin: `http://127.0.0.1:8000`
+Owner-provided non-secret settings:
+- Corrected issuer (2026-11-10): `https://sim-dev-ukf4rh.eu1.zitadel.cloud` — standard Discovery returned HTTP 200 and the metadata `issuer` matched exactly.
+- Previously supplied Client ID: `398843507055387737` — accepted by the corrected instance's authorization endpoint for flow initiation.
+- Previously supplied callback: `http://127.0.0.1:4173/api/auth/callback/zitadel` — accepted on a synthetic Authorization Code + PKCE request; no callback was completed.
+- Previously supplied post-logout URI: `http://127.0.0.1:4173/` — accepted on an unauthenticated end-session request; no authenticated logout was performed.
+- SIM API origin: `http://127.0.0.1:8000` — local runtime has not been verified.
 
-These values are owner-reported and have not yet been verified against the ZITADEL console. On 2026-11-09 the supplied issuer's standard Discovery URL returned HTTP 404, while the local API (ports 8000) and web app (4173) refused connections from this execution environment. No hosted login or local application flow was completed. ZITADEL documents Discovery at `{issuer}/.well-known/openid-configuration`; the issuer must return metadata whose `issuer` exactly matches the configured value. [Official endpoint reference](https://zitadel.com/docs/apis/openidoauth/endpoints).
+The previous issuer `https://simplkz.eu1.zitadel.cloud` returned HTTP 404 on 2026-11-09. The corrected issuer passed read-only Discovery on 2026-11-10. A synthetic authorization request returned HTTP 302 to `/ui/v2/login/login`; an unauthenticated end-session request returned HTTP 302 to `/ui/v2/login/logout`. These responses show flow initiation was accepted, but no account login, token exchange, callback, session, or authenticated logout was completed. ZITADEL documents Discovery at `{issuer}/.well-known/openid-configuration`; the issuer must return metadata whose `issuer` exactly matches the configured value. [Official endpoint reference](https://zitadel.com/docs/apis/openidoauth/endpoints).
 
 The registered callback differs from the original internal FastAPI callback. This branch adds an exact Next.js same-origin rewrite from `/api/auth/callback/zitadel` to `/v1/auth/callback`, and scopes short-lived state/PKCE cookies to the externally registered callback path. The API only accepts the two exact supported callback paths; no wildcard was added.
 
@@ -56,7 +56,7 @@ No dependency was added for browser token storage or client-side authentication.
 Use only the synthetic ZITADEL test account and synthetic SIM membership. The owner supplied these non-secret values:
 ```dotenv
 SIMA_ENV=development
-OIDC_ISSUER=https://simplkz.eu1.zitadel.cloud
+OIDC_ISSUER=https://sim-dev-ukf4rh.eu1.zitadel.cloud
 OIDC_CLIENT_ID=398843507055387737
 OIDC_REDIRECT_URI=http://127.0.0.1:4173/api/auth/callback/zitadel
 OIDC_POST_LOGOUT_REDIRECT_URI=http://127.0.0.1:4173/
@@ -65,22 +65,22 @@ SESSION_SECRET=<generate-locally-at-least-32-bytes>
 ```
 Run the web process with `SIMA_API_ORIGIN=http://127.0.0.1:8000`; open SIM consistently at `http://127.0.0.1:4173`. The one exact callback rewrite is enabled only when that API origin is configured. Keep `.env` untracked. Generate the session secret locally and do not paste it into chat, GitHub, or CI. If the ZITADEL app is confidential, keep its client secret in a protected local runtime; do not commit it.
 
-The supplied issuer returned HTTP 404 at its standard Discovery URL during the check on 2026-11-09, and local ports 8000/4173 were not listening from the execution environment. Correct/confirm the exact issuer URL in the ZITADEL console and start the local API and web stack before attempting a browser flow. The API must have its required identity migration and a working session store before login. Continue to verify that only membership-authorized tenant data appears and that logout revokes the SIM session.
+The corrected issuer passes standard Discovery and synthetic Authorization Code + PKCE / end-session requests reach the respective login screens. The prior issuer returned HTTP 404. Confirm app type and token-exchange client authentication in the console. Then start the local API and web stack before attempting an actual browser flow. The API must have its required identity migration and a working session store before login. Continue to verify that only membership-authorized tenant data appears and that logout revokes the SIM session.
 
 These checks cannot establish legal approval, data residency, a hosted browser login, MFA enforcement, or production readiness.
 
 
 ## Verification status
 
-Synthetic API and browser tests now cover the owner-supplied callback path, callback cookie scope, and fail-closed same-origin rewrite. On implementation SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5`, API run [42615238662](https://github.com/Simplkz/SIM/actions/runs/42615238662) and Web run [42615238360](https://github.com/Simplkz/SIM/actions/runs/42615238360) concluded failure before any job step (`steps: []`). One retry of each run ended the same way; the GitHub connector returned `404 BlobNotFound` for job logs. Therefore unit tests, typecheck, Playwright, and production build were not executed and are not claimed as passing. See [implementation status](../implementation-status.md).
+Synthetic API and browser tests cover the owner-supplied callback path, callback cookie scope, and fail-closed same-origin rewrite. On implementation SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5`, API run [42615238662](https://github.com/Simplkz/SIM/actions/runs/42615238662) and Web run [42615238360](https://github.com/Simplkz/SIM/actions/runs/42615238360) concluded failure before any job step (`steps: []`). One retry of each run ended the same way; job log downloads returned `404 BlobNotFound`. Local synthetic tests on the current working tree pass: `test_config.py` 12/12 and `test_oidc_browser.py` 14/14. No real account login or token exchange has run. See [implementation status](../implementation-status.md).
 
 ## Owner work still required
 
-- Confirm the exact base issuer from the ZITADEL console. The supplied value `https://simplkz.eu1.zitadel.cloud` returned HTTP 404 at its standard OIDC Discovery URL in the 2026-11-09 check; do not proceed until the discovery response returns an exact matching `issuer`.
+- The corrected issuer passes Discovery. Synthetic authorize and end-session requests reach the provider login screens with the supplied client ID and redirect URIs. Confirm whether the client is public or confidential and whether token exchange requires a Client Secret.
 - In the existing app, verify Authorization Code + PKCE S256, the exact callback `http://127.0.0.1:4173/api/auth/callback/zitadel`, and post-logout URI `http://127.0.0.1:4173/`. Keep the browser hostname as `127.0.0.1`.
 - Start and migrate the local synthetic API/session store on `127.0.0.1:8000`, and run the web app at `127.0.0.1:4173`. These ports refused connections during this check, so no local or hosted sign-in has been tested.
 - Set a fresh `SESSION_SECRET` locally (at least 32 bytes). Set `OIDC_CLIENT_SECRET` only if the existing app is confidential; never send either value to chat or commit either value.
 - Use only the synthetic account and SIM membership for the first real browser check. Confirm login, tenant membership enforcement, and logout before any wider use.
 - Obtain the still-open qualified CP-002 and infrastructure CP-003 reviews before hosted real-identity use; Free-plan regional suitability remains unresolved.
 
-The user has already provided the non-secret issuer/client/callback/post-logout/API metadata recorded above. Do not request those values again; only report a corrected issuer or other non-secret discrepancies after checking the console.
+The user has provided a corrected issuer. Do not request it again. If the Client ID or redirect registrations differ in the corrected instance, request only the public non-secret values; never request client or session secrets in chat.

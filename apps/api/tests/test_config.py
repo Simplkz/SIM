@@ -45,7 +45,7 @@ class SettingsTests(unittest.TestCase):
             "SIMA_OIDC_JWKS_URL": "https://issuer.synthetic.invalid/keys",
         }
         settings = Settings.from_environment(base)
-        self.assertEqual(settings.oidc_issuer, base["SIMA_OIDC_ISSUER"])
+        self.assertEqual(settings.oidc_issuer, base["SIMA_OIDC_ISSUER"].rstrip("/"))
         self.assertEqual(settings.oidc_audience, "sima-api")
         self.assertEqual(settings.session_ttl_seconds, 28800)
         self.assertEqual(settings.oidc_challenge_cookie_name, "sima_oidc_challenge")
@@ -110,7 +110,7 @@ class SettingsTests(unittest.TestCase):
     def test_owner_supplied_zitadel_loopback_values_are_accepted_without_secret(self) -> None:
         values = {
             "SIMA_ENV": "development",
-            "OIDC_ISSUER": "https://simplkz.eu1.zitadel.cloud",
+            "OIDC_ISSUER": "https://sim-dev-ukf4rh.eu1.zitadel.cloud",
             "OIDC_CLIENT_ID": "398843507055387737",
             "OIDC_REDIRECT_URI": "http://127.0.0.1:4173/api/auth/callback/zitadel",
             "OIDC_POST_LOGOUT_REDIRECT_URI": "http://127.0.0.1:4173/",

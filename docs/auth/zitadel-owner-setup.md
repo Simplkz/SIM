@@ -1,6 +1,6 @@
 # ZITADEL Cloud owner setup checklist
 
-The owner reports that a ZITADEL Cloud instance and SIM OIDC application have been created and supplied non-secret local metadata on 2026-11-09: issuer `https://simplkz.eu1.zitadel.cloud`, client ID `398843507055387737`, callback `http://127.0.0.1:4173/api/auth/callback/zitadel`, post-logout URI `http://127.0.0.1:4173/`, API origin `http://127.0.0.1:8000`. These values have not been verified against the console. The issuer Discovery URL returned HTTP 404 when checked; local app ports 8000 and 4173 refused connections from this execution environment. Do not treat app creation or hosted login as verified. No secret is stored here.
+The owner previously supplied issuer `https://simplkz.eu1.zitadel.cloud` and, on 2026-11-10, corrected it to `https://sim-dev-ukf4rh.eu1.zitadel.cloud`. A read-only request to the corrected issuer's standard Discovery URL returned HTTP 200 and its `issuer` field matched exactly. A synthetic Authorization Code + PKCE request with the previously supplied Client ID `398843507055387737` and callback `http://127.0.0.1:4173/api/auth/callback/zitadel` returned HTTP 302 to the login UI; an unauthenticated end-session request with post-logout URI `http://127.0.0.1:4173/` returned HTTP 302 to the logout UI. These probes did not complete a login, token exchange, callback, or logout. The previous issuer returned HTTP 404. The local API origin `http://127.0.0.1:8000` and app type/client authentication method are not verified. No secret is stored here.
 
 ## 1. Resolve the regional/legal gate first
 
@@ -20,7 +20,7 @@ Before inviting real people or sending production identity data, obtain qualifie
    - Post-logout redirect URI: `http://127.0.0.1:4173/`
    Enable the console's development-mode exception for loopback HTTP if required. Open the web app on this exact host and port; do not mix `localhost` and `127.0.0.1`.
 7. Do not add wildcard redirect URIs. The feature branch remains excluded from Vercel Preview; no Preview callback is authorized.
-8. The owner supplied Client ID `398843507055387737` and issuer `https://simplkz.eu1.zitadel.cloud`. Verify the issuer in the console and confirm its Discovery document returns that exact issuer. The standard Discovery request returned HTTP 404 during our check; do not treat it as validated.
+8. The corrected issuer `https://sim-dev-ukf4rh.eu1.zitadel.cloud` passes Discovery with an exact issuer match. A read-only Authorization Code + PKCE request using Client ID `398843507055387737` and callback `http://127.0.0.1:4173/api/auth/callback/zitadel` returned HTTP 302 to the ZITADEL login UI. A no-session end-session request using the registered post-logout URI returned HTTP 302 to the logout UI. These probes confirm the provider accepted the public client/redirect parameters for flow initiation, but do not complete a login, token exchange, or logout. Verify app type and whether token exchange needs a Client Secret in the console.
 9. Set a synthetic test user and MFA policy in the test project. Verify available MFA controls directly in the console and on the current Free plan; do not assume an admin-specific step-up policy is enforced by SIM.
 
 Official console guidance: [create an OIDC application](https://zitadel.com/docs/guides/integrate/login/oidc/login-users), [recommended OIDC flows](https://zitadel.com/docs/guides/integrate/login/oidc/oauth-recommended-flows), and [logout](https://zitadel.com/docs/guides/integrate/login/oidc/logout).
@@ -31,7 +31,7 @@ Keep values in an untracked `.env` or the local shell. Never paste secrets into 
 
 ```dotenv
 SIMA_ENV=development
-OIDC_ISSUER=https://simplkz.eu1.zitadel.cloud
+OIDC_ISSUER=https://sim-dev-ukf4rh.eu1.zitadel.cloud
 OIDC_CLIENT_ID=398843507055387737
 OIDC_CLIENT_SECRET=
 OIDC_REDIRECT_URI=http://127.0.0.1:4173/api/auth/callback/zitadel
@@ -59,7 +59,7 @@ These checks need actual owner-created test infrastructure and must be reported 
 
 ## 5. Safe metadata for the repository record
 
-The owner already provided issuer, Client ID, callback, post-logout URI, and local API origin; they are recorded above as owner-reported, not console-verified. After checking the console, provide only the remaining safe metadata:
+The corrected issuer and unauthenticated authorization/logout redirect parameters are verified as described above. App type, token-exchange client authentication, and local API origin still need confirmation. After checking the console, provide only the remaining safe metadata:
 - application type and authentication method;
 - confirmation that the registered redirect and post-logout URIs exactly match the values above;
 - synthetic test-account availability without account names or emails;
@@ -70,7 +70,7 @@ Do not put Client Secret, user passwords, recovery codes, ID/access/refresh toke
 
 ## 6. Current blockers
 
-- Owner supplied issuer/client ID/callback metadata, but these values remain unverified against the ZITADEL console; the supplied issuer's Discovery request returned HTTP 404.
+- Issuer Discovery and unauthenticated authorization/logout redirect initiation are verified. App type, token exchange, actual browser callback/session, and local API remain unverified.
 - No local synthetic ZITADEL end-to-end run has been performed.
 - Free-plan residency does not include Kazakhstan on the published page; CP-002 remains open.
 - CP-003 infrastructure, protected secret-store, edge logging, backup and recovery decisions remain open.

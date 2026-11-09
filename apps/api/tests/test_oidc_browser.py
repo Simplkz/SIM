@@ -372,7 +372,7 @@ class BrowserOIDCTests(unittest.TestCase):
         logout_url = response_headers(response)[b"x-sima-logout-url"][0].decode("ascii")
         self.assertIn(METADATA["end_session_endpoint"], logout_url)
         self.assertIn("client_id=synthetic-sim-client", logout_url)
-        self.assertIn("post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2F", logout_url)
+        self.assertIn("post_logout_redirect_uri=http%3A%2F%2F127.0.0.1%3A4173%2F", logout_url)
 
     def test_logout_rejects_foreign_origin_before_revoking_session(self) -> None:
         response = self.call(

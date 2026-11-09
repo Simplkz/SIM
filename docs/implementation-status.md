@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 23711)
+Total output lines: 581
+
 # SIM — статус реализации
 
 > **Текущая марка (решение владельца, 2026-11-07): SIM — Smart Integrated Management.** `SIMA` сохранено только в исторических baseline/этапах, именах веток и совместимом API-заголовке. M0 не выявил подтверждённых кандидатов на удаление legacy-файлов; CostPilot материалы оставлены как источник для проверки переноса и формул. Full G0: **NOT PASSED**.
@@ -6,9 +9,9 @@
 
 Branch `codex/sim-zitadel-oidc-20261109`; PR #59 remains open/draft on base `codex/sim-cp009-nav-all-sections-20261108`. Original implementation SHA `83f3f5f978971dc2f6fbae1c829f43fbb41e8368`; callback integration fix SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5`.
 
-The owner provided non-secret issuer `https://simplkz.eu1.zitadel.cloud`, Client ID `398843507055387737`, redirect `http://127.0.0.1:4173/api/auth/callback/zitadel`, post-logout `http://127.0.0.1:4173/`, and API origin `http://127.0.0.1:8000`. The branch adds an exact same-origin Next.js rewrite to FastAPI `/v1/auth/callback`; API settings allow only that alias or the existing internal path. OIDC transaction cookies now use the callback path while the SIM session remains scoped to `/v1`. Synthetic tests cover exact config acceptance, callback cookie scope, redirect URI reuse, and fail-closed callback rewrite. No secret or token was committed.
+The owner corrected the issuer to `https://sim-dev-ukf4rh.eu1.zitadel.cloud` on 2026-11-10. Read-only Discovery returned HTTP 200 with an exact issuer match. A synthetic Authorization Code + PKCE request using the provided Client ID/callback returned HTTP 302 to ZITADEL login; an unauthenticated end-session request using the post-logout URI returned HTTP 302 to the logout UI. No credentials, authorization code, token, callback, or SIM session were used or received. App type and token-exchange client authentication remain unverified; local API origin `http://127.0.0.1:8000` remains untested. The branch adds an exact same-origin Next.js rewrite to FastAPI `/v1/auth/callback`; API settings allow only that alias or the existing internal path. OIDC transaction cookies now use the callback path while the SIM session remains scoped to `/v1`. Local synthetic API tests pass: `test_config.py` 12/12 and `test_oidc_browser.py` 14/14. No secret or token was committed.
 
-**Observed, not verified:** the standard Discovery URL `https://simplkz.eu1.zitadel.cloud/.well-known/openid-configuration` returned HTTP 404 on 2026-11-09; local `127.0.0.1:8000` and `:4173` connections were refused from the execution environment. Exact issuer/client/app settings and registered URI allowlists remain unverified; no real ZITADEL login occurred.
+**Observed:** the prior issuer `https://simplkz.eu1.zitadel.cloud` returned HTTP 404 on 2026-11-09. The corrected issuer and synthetic flow-initiation parameters passed read-only checks on 2026-11-10. No account login, token exchange, callback, or session has been completed.
 
 On implementation SHA `a2f1770a321ab20ceb069877850f3c3e60e13da5`, API run [42615238662](https://github.com/Simplkz/SIM/actions/runs/42615238662) and Web run [42615238360](https://github.com/Simplkz/SIM/actions/runs/42615238360) failed before workflow steps. One retry per workflow produced the same result; job steps were empty and log retrieval returned `404 BlobNotFound`. Therefore the tests, TypeScript, Playwright and production build did not execute.
 
@@ -198,105 +201,7 @@ A source-based service map and explicit unknowns are in [the G0 evidence registe
 
 Feature branch `codex/sima-cp012-csv-parser-20261106` adds an in-memory, standard-library CSV parser and synthetic unit contracts. It supports UTF-8/BOM and explicitly selected Windows-1251; delimiter detection is restricted and ambiguity fails closed. Header/row shape and caller-supplied byte/row/column/cell limits are checked. Formula-like values remain inert strings, and parser errors do not include cell contents. There is no upload route, file storage, persistence, domain mapping, or import operation.
 
-On code head `b525da5b172cec71a9f5af6124cfef077c41bc8d`, API [GitHub Actions run 42249905214: PASS](https://github.com/Simplkz/SIM/actions/runs/42249905214) passed lock/export, loopback-only Compose, the ephemeral PostgreSQL migration cycle and **95/95 synthetic unit/API/SQL tests**, including 16 CSV tests. Web [run 42249905353: PASS](https://github.com/Simplkz/SIM/actions/runs/42249905353) passed TypeScript, Playwright **4/4**, and Next.js production build. These are GitHub-hosted checks; no local Windows execution or hosted Preview was performed. XLSX and file operational controls remain unimplemented. This does not close CP-002/CP-003 or G0 and does not authorize real files, hosted storage, staging, production, or pilot.
-
-
-## CP-012a2 — read-only XLSX parser (synthetic-only; GitHub CI PASS)
-
-Feature branch codex/sima-cp012-xlsx-parser-20261106 is stacked on the verified CSV parser branch codex/sima-cp012-csv-parser-20261106; it does not merge #13 or update main. The implementation adds a pure in-memory OOXML ZIP preflight and explicitly selected, read-only worksheet iterator. All resource limits are mandatory caller input; no production defaults are established. Formula cells are marked as formulas with no value, so cached values cannot be consumed as verified data. Automated tests cover malformed/CRC-damaged/encrypted archives, traversal, duplicates, external relationships, DTD/entities, active/embedded content, limits, explicit sheet selection, false dimensions, formula caches, and shared-string count/index validation before the library call. A synthetic 100,000-data-row test reports time and traced peak memory. On parser-fix commit `11a0749deb355b6e5001185a6bf82ded1580f4f9`, GitHub-hosted API [run 42262102868: PASS](https://github.com/Simplkz/SIM/actions/runs/42262102868) verified `uv lock --check`, locked sync and hash-pinned export with no diff, loopback-only Compose, ephemeral PostgreSQL migration upgrade/downgrade/re-upgrade, readiness, and **117/117 synthetic unit/API/SQL tests**, including 22 XLSX parser tests. Its stress line was `rows=100001 archive_bytes=1242334 elapsed_ms=27537.8 peak_traced_bytes=14475068`; 100,001 includes the header plus 100,000 synthetic data rows. This is a GitHub-hosted measurement, not a production limit. Web [run 42262102953: PASS](https://github.com/Simplkz/SIM/actions/runs/42262102953) passed TypeScript, existing-shell Playwright 4/4, and the Next.js production build; it is not a browser-based workbook test. Earlier candidate runs 42256121020 (test fixtures) and 42257045461 (duplicate lock entry) failed and were corrected; these final successful runs supersede them. No local Windows run was performed. No hosted upload/storage/API/domain import, staging, production, Preview, real files, or client data were added. Full G0 remains NOT PASSED.
-
-
-## M2 readiness — 1C:УТ + Accounting KZ baseline (2026-11-07)
-
-Public official sources establish edition history checkpoints: UT KZ 2.2, 3.0 (2011), 3.1/3.2, 3.4 (2019); Accounting KZ 2.0 and 3.0 (2014). Public release examples researched: UT 3.4.5.21 (2026-07-09) and Accounting 3.0.75.1 (ITS 2026-10-14). This is not a complete list of every patch/build and does not identify any installed client. See the evidence links in README and [M2 readiness checklist](domain/M2-1C-ADAPTER-READINESS.md).
-
-Per owner instruction, Simplkz is recorded as accountable technical owner/coordinator for this integration track; professional 1C certification/administrator capability is not evidenced. The selected target test setup is two isolated empty synthetic infobases at those proposed configuration releases, with platform versions first checked for vendor compatibility. Availability, licensing, region, exact platform builds and read-only users are **not confirmed**. Official UT demo is a reference option, not a verified paired sandbox.
-
-Selected technical baseline for a future synthetic read test: standard 1C platform REST/OData, with least-privilege read-only account(s), minimal published objects, network allowlist and explicit negative write tests. Platform OData can modify data, so read-only access must be enforced and tested; OData support for the exact target configurations remains to be validated.
-
-Accounting KZ is added to scope as a separate source, not as an automatic native UT↔Accounting data bridge. Vendor documentation shows sync/exchange for specific configuration pairs; compatibility for proposed UT 3.4.5.21 + Accounting 3.0.75.1 remains unverified. Recommended source ownership: UT for operational products/warehouses/balances/sales/returns; Accounting only for separately specified accounting facts after CP-002 review. No record merging by names/SKU/codes and no automatic bidirectional exchange.
-
-No runtime adapter, actual 1C access, API, credentials, writeback, file, or synchronization exists. M2 remains NOT STARTED pending pair compatibility, a real isolated synthetic test environment, exact object mappings, grants/write-denial, CP-002/003 and G0. Full G0 remains NOT PASSED.
-
-
-## M1-3 — source identity contract test
-
-A focused synthetic test now exercises the M1-2 runtime normalizer with the same source product ID, code, and opaque revision under two separately trusted source-instance contexts and different explicit legal-entity mappings. It asserts that source instance, canonical legal-entity scope, and idempotency key remain distinct. This guards against accidental cross-source merging based on equal identifiers; it does not prove actual 1C behavior or integration.
-
-No adapter, persistence, schema/API, permission, migration, formula, or 1C connection was added. Synthetic fixtures only; Full G0 remains **NOT PASSED**. Record exact API/Web Actions results for the final commit SHA below after completion.
-
-
-## M1-3 source identity — verified CI
-
-Draft PR [#18](https://github.com/Simplkz/SIM/pull/18) is stacked on `codex/sima-3.0-m2-1c-readiness-20261107`, not merged. Source head tested: `462f22eb9c78d2425fc6fce1aeca05f41cee6508`.
-
-- API [run 42358201959: PASS](https://github.com/Simplkz/SIM/actions/runs/42358201959): lock/sync/export, loopback-only Compose, ephemeral PostgreSQL migration cycle, **152/152 synthetic tests**, including 35 M1 contract tests.
-- Web [run 42358201870: PASS](https://github.com/Simplkz/SIM/actions/runs/42358201870): TypeScript, Playwright **4/4**, Next.js production build.
-
-The new test keeps equal external ID/code/revision distinct across two trusted source-instance contexts and explicit legal-entity mappings. It does not test an adapter, actual 1C semantics, source authentication, persistence, or reconciliation. Only synthetic fixtures were used. No schema, API, permissions, migrations, financial formulas, or remote environments changed. Full G0 remains **NOT PASSED**.
-
-
-## M1-4 — pure manual source mapping contract
-
-Branch codex/sima-3.0-m1-4-manual-source-mapping-20261107 adds an in-memory contract for an explicit two-source product link. The mapping preserves both tenant/source-instance/source-record references and opaque source revisions; source IDs remain separate. Linking requires an explicit trusted alias from both source legal-entity scopes into the same canonical legal-entity scope. Automatic matching by SKU/code/name/barcode is absent. A source identity can belong to only one active link; revision changes do not evade that conflict.
-
-Correction is represented as an appended revoke event retaining the original mapping snapshot and reason code. A corrected link receives new mapping/event IDs. Synthetic tests cover accepted link, preservation, tenant/entity boundaries, identity conflicts, duplicate IDs, event timestamps, revocation/history and correction. Exact CI results for the branch head will be recorded after completion.
-
-This module does not authenticate actor/context, authorize mapping actions, persist events, handle concurrency, create a canonical product, or connect to 1C. No schema, API, adapter, permissions, migration, financial formula, or remote environment change. Full G0 remains NOT PASSED.
-
-
-### M1-4 CI evidence
-
-On source commit `71e3b0b92ff4b82dc25779908b2823d449feda2c`:
-- API [run 42360183989: PASS](https://github.com/Simplkz/SIM/actions/runs/42360183989), **166/166** synthetic unit/API/SQL tests, lock/export checks, loopback-only Compose and migration cycle.
-- Web [run 42360183983: PASS](https://github.com/Simplkz/SIM/actions/runs/42360183983), TypeScript, Playwright **4/4**, production build.
-
-No local validation or real 1C operation is claimed. Draft PR #19 is unmerged. Full G0 remains NOT PASSED.
-
-
-## M1-5 — competing source-mapping decisions
-
-Found and closed a pure-contract replay gap: create-time validation rejected conflicts against an already updated history, but independent candidates based on the same stale history could be combined into two active mappings claiming the same source identity. Replay now rejects that combined history with a stable content-free error. Three synthetic tests cover a conflict on the opposite endpoint, concurrent decisions from the same snapshot, and competing corrections after a revocation; existing tests verify source revisions and prior events survive revocation.
-
-This does not provide atomicity for future persistence. A later database design must define concurrency-safe uniqueness/transaction semantics. No schema, API, DB, authorization, adapter, source connection, permissions, or financial formula changes. New branch CI result to be recorded once complete.
-
-
-### M1-5 CI results
-
-On source head `93722abdf34dcb3a22bea3d40e69b6186797010b`, API [run 42360864986: PASS](https://github.com/Simplkz/SIM/actions/runs/42360864986), **169/169** synthetic unit/API/SQL tests plus lock/export, loopback Compose and migration-cycle checks. Web [run 42360865016: PASS](https://github.com/Simplkz/SIM/actions/runs/42360865016): TypeScript, Playwright 4/4, production build. Requested M1-4 Web CI on `02a4c0d0ff9dffc9d66933ca01d50c28aaf5025f` completed PASS at [run 42360391238](https://github.com/Simplkz/SIM/actions/runs/42360391238). No local or real 1C testing. Full G0 remains NOT PASSED.
-
-
-## M1-6 — manual mapping confirmation design (documentation only)
-
-Proposed future flow: explicit selection of two source records and an existing canonical target; review of tenant, mapped legal-entity scope, both source instances/IDs/revisions and target; explicit confirm tied to a preview fingerprint/history version; server-side recomputation before append. Revocation requires a controlled reason code and confirmation of the exact mapping, then appends a new event with the previous mapping snapshot. Actor comes from trusted auth context, timestamp from server UTC; command IDs are idempotent and digest-bound.
-
-Proposed anti-repeat/competition requirements for any future persistent implementation: unique command/event IDs; one active mapping per tenant/source-instance/source-record identity; atomic recheck of both endpoints and expected history version; a losing stale request must refresh and reconfirm. This is not implemented and the current pure module is not an authorization boundary.
-
-Open gates: CP-007 write permissions remain denied; decide single vs second-person confirmation, approval of canonical/legal-entity mappings, reason codes, actor pseudonymization/audit retention under CP-002, and a concurrency-safe persistence primitive. No code, tests, API, DB, migration, roles, 1C, or storage changes were made. Full G0 remains NOT PASSED.
-
-
-## M1-7 — confirmation contract tests and G0 decision packet
-
-Added a side-effect-free contract evaluator and synthetic tests for stale previews, stable command retries, command ID reuse with changed content, client actor/time rejection, separately supplied trusted attribution, active-link conflicts, and two competing previews. It returns only a validation intent/replay result; it does not apply a mapping or save receipts. No auth or trust boundary is implemented; CP-007 stays read-only.
-
-A separate owner decision packet records options and evidence needed for CP-007 mapping permissions, second approval, legal-entity mapping governance, CP-002 audit retention, synthetic 1C test environments, recovery/infrastructure, G0 ownership and metrics. Owner chat responses dated 2026-11-07 now approve the future second-independent-confirmation principle and legal-entity mapping governance; they do not grant write permissions or implement a workflow. Legal/tax reviewers and a verified 1C environment remain open. Full G0 remains NOT PASSED.
-
-
-### M1-7 CI result and correction
-
-Tested source head `9503ed445891f456c299a5717a1dc898ded494cb`: API [run 42373811476: PASS](https://github.com/Simplkz/SIM/actions/runs/42373811476), **177/177** synthetic tests plus lock/export, loopback Compose and migration cycle; Web [run 42373811459: PASS](https://github.com/Simplkz/SIM/actions/runs/42373811459), TypeScript, Playwright 4/4, production build. The first API attempt [42373658250](https://github.com/Simplkz/SIM/actions/runs/42373658250) caught a literal backslash-n SyntaxError in a new test helper. The helper was corrected and the full API suite rerun successfully. No local or live 1C validation. Full G0 remains NOT PASSED.
-
-## G0 evidence collection — status 2026-11-07
-
-Prepared a fillable, non-authoritative evidence intake worksheet at `docs/compliance/G0-EVIDENCE-COLLECTION-WORKSHEET-2026-11-07.md`. It separates confirmed owner decisions from missing CP-001/002/003 evidence, reviewer appointments, service/region map, synthetic DR rehearsal, and isolated 1C test environment. No qualified reviewer, provider contract/region, backup restoration, or actual 1C environment has been evidenced. Owner responses were provided in chat, not as PR #22 comments/reviews. Do not store secrets, real customer data, credentials, or unredacted confidential documents in GitHub. Full G0 remains **NOT PASSED**.
-
-### Owner-response reconciliation — 2026-11-07
-
-The owner reconfirmed that CP-007 remains read-only: deny without session/membership; tenant member may read only that tenant's catalog; all catalog changes are denied; add no roles. On 2026-11-07 the owner also approved the future second-independent-confirmation principle and legal-entity mapping governance; these remain policy only, not write grants or an implemented approval flow. PR #22 has no owner comments/reviews because the answers were given in chat. Still pending: write-permission matrix, concrete mappings and workflow, audit-retention conclusion, qualified legal/tax reviewer appointments, customs-specialist decision, actual service/region/contracts, measured DR rehearsal, and an isolated 1C test environment. Full G0 remains **NOT PASSED**.
-
-### Owner decisions and evidence status — 2026-11-07
-
-The owner approved the future dual-control principle and proposed legal-entity mapping governance. These are policy decisions only: no write permission, role, mapping operation, or approval workflow is implemented. The owner directed audit retention to wait for counsel; no period is set. The RK lawyer and finance/tax specialist remain unassigned, customs-specialist need is unknown, and “owner/administrator” is recorded as the 1C environment responsibility label without evidence of a named 1C administrator or an actual isolated test environment. Required legal/finance opinions, service/region map, provider offers, measured DR rehearsal, and 1C version/isolation/access evidence remain open. Full G0 remains **NOT PASSED**.
+On code head `b525da5b172cec71a9f5af6124cfef077c41bc8d`, API [GitHub Actions run 42249905214: PASS](https://github.com/Simplkz/SIM/actions/runs/42249905214)…3711 tokens truncated…is implemented. The owner directed audit retention to wait for counsel; no period is set. The RK lawyer and finance/tax specialist remain unassigned, customs-specialist need is unknown, and “owner/administrator” is recorded as the 1C environment responsibility label without evidence of a named 1C administrator or an actual isolated test environment. Required legal/finance opinions, service/region map, provider offers, measured DR rehearsal, and 1C version/isolation/access evidence remain open. Full G0 remains **NOT PASSED**.
 
 
 ### Owner-evidence reconciliation (2026-11-07)

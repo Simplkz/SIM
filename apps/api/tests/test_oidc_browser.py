@@ -206,7 +206,7 @@ class BrowserOIDCTests(unittest.TestCase):
             "SIMA_ENV": "test",
             "OIDC_ISSUER": METADATA["issuer"],
             "OIDC_CLIENT_ID": "synthetic-sim-client",
-            "OIDC_REDIRECT_URI": "http://127.0.0.1:4173/v1/auth/callback",
+            "OIDC_REDIRECT_URI": "http://127.0.0.1:4173/api/auth/callback/zitadel",
             "OIDC_POST_LOGOUT_REDIRECT_URI": "http://127.0.0.1:4173/",
             "SESSION_SECRET": "synthetic-session-secret-is-long-enough-32",
         })

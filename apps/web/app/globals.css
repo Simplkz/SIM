@@ -188,7 +188,7 @@ h1 { letter-spacing: -.045em; }
   body { font-size: 14px; }
   .entry-panel { width: min(100% - 38px, 520px); padding: 34px 0; }
   .entry-topline { margin-bottom: 48px; }
-  .entry-panel h1 { font-size: 39px; }
+  .entry-panel h1 { font-size: 39px; overflow-wrap: anywhere; }
   .entry-description { font-size: 14px; }
   .entry-actions { margin-top: 28px; }
   .entry-footnote { margin-top: 38px; }

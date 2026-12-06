@@ -2,6 +2,23 @@
 
 > **Текущая марка (решение владельца, 2026-11-07): SIM — Smart Integrated Management.** Старые `SIMA`-названия этапов и документов сохранены для прослеживаемости; история и legacy-решения не удалялись. M0 не подтвердил файлы, безопасные к удалению. Full G0: **NOT PASSED**.
 
+## CP-002/CP-003 — размещение и evidence gate (2026-12-04)
+
+- [x] Зафиксировать подтверждённый владельцем предварительный инженерный KZ-only baseline.
+- [x] Сравнить собственное серверное помещение в РК и KZ-дата-центр/облако по БД, резервным копиям, файлам, логам, мониторингу и Auth: [сравнение и перечень доказательств](../docs/compliance/CP-003-HOSTING-OPTIONS-KZ-2026-12-04.md); подготовить [форму сбора предложений](../docs/compliance/CP-003-PROVIDER-OFFER-WORKSHEET-2026-12-04.md).
+- [ ] Назначить квалифицированного юриста РК и получить датированное заключение о локализации, трансграничной обработке, поддержке, обработчиках, Auth/OIDC и retention.
+- [ ] Получить сопоставимые предложения и подтверждения регионов каждого слоя, subprocessors, DPA, SLA, стоимости и backup/DR.
+- [ ] Утвердить целевые RPO/RTO и выполнить изолированную synthetic-only restore rehearsal с измерениями.
+- [ ] Рассмотреть Auth/ZITADEL после CP-002/CP-003; пока не подключать hosted ZITADEL в ЕС.
+- [ ] Сохранить **Full G0 = NOT PASSED** и **M2 Runtime = BLOCKED** до проверки требуемых доказательств.
+
+## CP-009 — RU/KK синхронизация между вкладками (2026-12-06)
+
+- [x] Сохранять локальный выбор языка и синхронизировать entry/workspace в других вкладках того же origin через `storage` event.
+- [x] При удалении/сбросе предпочтения возвращаться к русскому и сообщать о синхронизации на активном языке.
+- [ ] Добавить синтетическую проверку двух вкладок для переключения, удаления предпочтения и очистки listener при unmount.
+- [ ] Запустить TypeScript и браузерные проверки на этой реализации; отдельно фиксировать результат production build из-за переменного Windows `EPERM`.
+
 
 ## CP-009 follow-up — ZITADEL OIDC browser flow
 
@@ -17,6 +34,18 @@
 | Full G0 / M2 Runtime | NOT PASSED / BLOCKED | OIDC implementation does not close these gates |
 
 No hosted ZITADEL test, Preview, staging, production, real account, real data, or 1C connection has occurred.
+
+## CP-009 local UI follow-up — RU/KK public entry (2026-11-10)
+
+Local-only branch `codex/sim-cp009-entry-bilingual-20261110`, based on checkout HEAD `fcb58d57b96903697886d05e68415e29f499559d`. The public entry screen now has RU/KK copy and an accessible locale switcher; preference key `sim.locale` is shared with the workspace and invalid/unavailable storage falls back to Russian. This changes no OIDC/API/auth behavior. The branch has no new commit and was not pushed; the local checkout remains ahead 1 / behind 3 relative to its existing origin refs, which were not fetched.
+
+Local checks on the working tree: TypeScript **PASS**. The prior focused entry suite was **3/3 PASS**. The owner completed the full Playwright run from ordinary Windows PowerShell using `npm.cmd` and `PLAYWRIGHT_BROWSERS_PATH=0`: **33 passed, 3 skipped (36 total), 59.4 s**, normal runner exit. The three skips are FastAPI loopback tests gated by `SIMA_LOOPBACK_API_E2E`; Next Fast Refresh emitted a non-failing full-reload warning. This supersedes prior sandbox runs that hung during WebServer teardown. The latest standard `npm run build` **PASS** on Next.js 15.5.28 after a prior transient `EPERM`; no config workaround was added. ACL and direct directory creation did not show a persistent write denial, but the exact EPERM trigger remains undetermined. `apps/web/tests/cp009-web.spec.ts` contained a pre-existing local change and was not edited here, though included in the full run. No `.env`, hosted OIDC, 1C, GitHub Actions, push, or deployment. Full G0 **NOT PASSED**; M2 Runtime **BLOCKED**.
+
+**Latest responsive/accessibility follow-up:** the 320 px Kazakh entry title previously overflowed its 282 px text column (317 px scroll width); a narrow-screen font-size adjustment now passes the no-horizontal-scroll test. The entry footnote contrast is checked at the WCAG AA normal-text threshold (4.5:1); existing reduced-motion behavior is asserted at 0.01 ms with one animation iteration. Full Playwright on the current working tree: **36 passed, 3 skipped of 39**, exit code 0 (1.4 min); all three skips are synthetic FastAPI loopback cases gated by `SIMA_LOOPBACK_API_E2E`. TypeScript **PASS**. Standard `npm run build` failed with Windows `EPERM` while creating `.next/server/app/workspace`; production build passed using a temporary alternate local `distDir` and temporary `next.config.ts` setting, which was then removed. The ignored output folder `.next-local-check-entry-20261110` remains because sandbox policy rejected cleanup (approval required, unavailable). No `.env` or secrets; no OIDC/1C connection, commit, push, or deployment. The pre-existing diff in `apps/web/tests/cp009-web.spec.ts` remains unchanged and was included in the full suite. Full G0 **NOT PASSED**; M2 Runtime **BLOCKED**.
+
+**Follow-up diagnosis of Windows `EPERM` (2026-11-10):** standard `npm run build` initially reproduced failures at `.next/server/app/workspace` and `.next/static/chunks/app/workspace`. No Node processes or 4173/4174 listeners were present before diagnosis; no colliding target file or persistent ACL denial was found, and a direct Node `fs.mkdir` probe succeeded. The Defender event log was inaccessible. Temporarily disabling `webpackBuildWorker` passed once but failed on repeat, so the experiment was reverted and no code/config fix was retained. TypeScript **PASS** with the original config. A later standard `npm run build` on the original config and default `.next` completed **PASS** (Next.js 15.5.28, all build phases, exit code 0). The error was intermittent; its exact trigger is unconfirmed. No permanent distDir or worker workaround is configured.
+
+**Final local review (2026-12-04):** the owner-provided full Playwright summary is **39 passed (1.1 min)** with the synthetic FastAPI loopback checks enabled; the captured output contains no exit code. `git diff --check` and `npm.cmd run typecheck` **PASS**. Standard production build was attempted twice with Next stopped; both runs failed at `EPERM: mkdir apps/web/.next/server/app/workspace`. Current-user ACL shows Full Control and the target directory appears after the failed build; the cause remains unconfirmed. No build configuration workaround, `.env`, auth/1C change, commit, push, or deploy was made. The user diff in `cp009-web.spec.ts` remains intact. Full G0 **NOT PASSED**; M2 Runtime **BLOCKED**.
 
 
 ## M0 inventory update — 2026-11-07
@@ -576,3 +605,66 @@ PR #51 stays draft; no API/OIDC/1C/real data/DB/RLS or CP-007 changes. Full G0 �
 ## ZITADEL browser logout CSRF hardening
 
 A focused review found that the browser OIDC logout route revoked the SIM session without checking request origin. The route now rejects missing or foreign origins before touching the session store; it compares the request origin with the configured callback URI origin and permits a same-origin Referer fallback only when Origin is absent. Synthetic ASGI regression tests cover same-origin success, foreign/missing-origin refusal without revocation, and the Referer fallback. GitHub Actions must still execute these checks; no hosted ZITADEL flow has run.
+
+## CP-009 local synthetic acceptance update (2026-12-04)
+
+- [x] Add a localized polite screen-reader announcement for RU/KK switching on the entry screen; auth behavior is unchanged.
+- [x] Full local synthetic Playwright: **39/39 passed**, 1.2 min, exit code 0, including all three loopback scenarios.
+- [x] TypeScript: `npm.cmd run typecheck`, PASS, exit code 0.
+- [ ] Production build remains unresolved: Next.js 15.5.28 returned exit 1, `EPERM` creating `.next/types/app/workspace`; parent ACL grants the current user Full Control and the failure target was absent. Preserve the standard config and investigate only with new evidence.
+- [x] Preserve the existing user diff in `apps/web/tests/cp009-web.spec.ts`; no auth/API changes, `.env`, OIDC, 1C, commit, push or deployment.
+- [ ] Keep Full G0 **NOT PASSED** and M2 Runtime **BLOCKED**.
+
+## CP-009 — EPERM investigation follow-up (2026-12-04)
+
+- [x] Inspect the exact target `.next/types/app/workspace`, parent attributes/ACL, listeners, and running Node/Python/uv processes.
+- [x] Direct Node create/remove probe at the exact absent target passed; this rules out a persistent ordinary directory-write denial in that probe only.
+- [x] Record that the process is low-integrity, but SACL inspection is unavailable (`SeSecurityPrivilege` absent); Defender preferences/event log and file-handle tracing are unavailable in this environment.
+- [ ] Root cause is still **unconfirmed**. Do not change `next.config.ts` or use `distDir` as a workaround without new evidence.
+- [ ] Rerun TypeScript, complete Playwright, and standard production build only after a confirmed cause/fix; preserve all existing diffs.
+
+## CP-009 — повторный локальный loopback и Windows build (2026-12-04)
+
+- [x] Полный Playwright: **39/39 passed**, 59.2 s, exit 0; включены 3 синтетических FastAPI loopback-сценария. Для штатного завершения runner FastAPI и Next.js запускались отдельно, временный config отключал только Playwright-управление серверами и затем был удалён; порты 4173/4174 освобождены.
+- [x] npm.cmd run typecheck: PASS, exit 0.
+- [x] Зафиксирован повторный стандартный build failure: Next.js 15.5.28, EPERM: operation not permitted, mkdir .next/server/app/workspace, exit 1.
+- [x] Временный Node fs hook подтвердил caller webpack mkdirp → emitFiles; в успешном проходе два повторных mkdir получили EEXIST, build завершился. После него стандартный build тоже прошёл, exit 0.
+- [ ] Источник intermittent EPERM остаётся **неподтверждённым**: прямые create/remove probes и ACL успешны; повторные EEXIST сами по себе не доказывают причину EPERM. Не менять next.config.ts и не добавлять distDir workaround без нового доказательства.
+- [x] Сохранены пользовательские diff, включая apps/web/tests/cp009-web.spec.ts; .env, auth, API, OIDC, 1С, commit, push и deployment не затрагивались. Full G0 — **NOT PASSED**, M2 Runtime — **BLOCKED**.
+
+## CP-009 — Windows FileIO / mkdir callsite follow-up (2026-12-04)
+
+- [x] Reproduced standard Next.js 15.5.28 build failure at .next/types/app/workspace.
+- [x] Temporary Node hook captured the failing async fs.mkdir: target absent before request, EPERM (-4048), caller Next bundled Webpack mkdirp → emitFiles → WriteFileJob.ondone. The same build created .next/server/app/workspace once; a duplicate mkdir returned EEXIST.
+- [x] Direct Node sync/callback/promises create-remove probes at the exact types target passed 15/15; ACL grants the current user Full Control; path is not a reparse point.
+- [x] Tried built-in WPR FileIO trace; WPR refused to start with 0x80070005 Access is denied and did not record.
+- [ ] The caller is identified, but the underlying Win32 access-denied cause is still unknown. No runtime/config fix is supported by the evidence; do not change next.config.ts or add a distDir workaround. Rerun TypeScript, full Playwright and standard build only after evidence supports a fix.
+- [x] Temporary hook/logs removed; no .env, OIDC/1C, commit, push or deployment. User diff in apps/web/tests/cp009-web.spec.ts preserved. Full G0 — NOT PASSED; M2 Runtime — BLOCKED.
+
+## CP-009 — RU/KK cross-tab preference check (2026-12-06)
+
+Added a synthetic browser case for the entry screen and workspace in two same-origin tabs. It checks RU→KK and KK→RU propagation, resetting to RU when `sim.locale` is removed in the other tab, and continued keyboard use after that tab closes. The focused case passed **1/1 (11.7 s, exit 0)**; the complete `cp009-entry-locale.spec.ts` file passed **9/9 (16.2 s, exit 0)** on Chromium. The tests used synthetic responses only.
+
+`git diff --check` and `npm.cmd run typecheck` passed (exit 0). Standard production build on Next.js 15.5.28 failed (exit 1): `EPERM: operation not permitted, mkdir 'C:\Users\ecogr\Documents\Codex\2026-11-09\SIM\apps\web\.next\server\app\workspace'`. The exact system cause remains unknown; no source/build configuration workaround was applied. The managed Playwright `webServer` attempt did not return a final summary and was interrupted; successful results above came from an externally started local Next.js server and a temporary Playwright config without `webServer`, which was removed afterward. The server was stopped and checked ports were free before build.
+
+The pre-existing user diff in `apps/web/tests/cp009-web.spec.ts` remains untouched (`12` insertions, `2` deletions). No `.env`, secret, hosted ZITADEL, 1C, commit, push, or deployment was used. Full G0 remains **NOT PASSED**; M2 Runtime remains **BLOCKED**.
+
+## CP-009 — полный локальный повтор (2026-12-06)
+
+После разрешения локального loopback для этой тестовой сессии синтетические FastAPI и Next.js отвечали на `127.0.0.1:4174` и `:4173`. Полный Playwright завершился штатно: **40/40 passed (1.0 min), exit 0**, включая три синтетических loopback сценария и тест межвкладочной синхронизации RU/KK. Для устранения зависания teardown Playwright использовал временную копию конфигурации с `reuseExistingServer: true` и заранее поднятые серверы. Временная конфигурация удалена; оба принадлежащих тесту сервера остановлены. Наблюдаемая проблема штатного harness — отсутствие итоговой сводки при управляемом им lifecycle `webServer`; точный источник ожидания/зависания внутри Windows process tree не установлен.
+
+`git diff --check` — **PASS, exit 0**; `npm.cmd run typecheck` — **PASS, exit 0**. Обычный `npm.cmd run build`, запущенный после остановки Next.js и проверки свободных портов, завершился **PASS, exit 0** на Next.js 15.5.28; static pages **5/5**. На этот раз `EPERM` не воспроизвёлся. Перед сборкой `.next/server/app/workspace` был обычным каталогом с ACL Full Control для текущего пользователя; Node и listeners отсутствовали. Точный системный источник прежнего intermittent `EPERM` остаётся **неизвестным**: текущий процесс не администратор, WPR не записывал трассу; код и `next.config.ts` не изменялись, workaround для `distDir` не применялся.
+
+Пользовательский diff `apps/web/tests/cp009-web.spec.ts` сохранён (12 добавлений, 2 удаления). Никаких `.env`, секретов, OIDC, 1С, commit, push или deployment не было. Full G0 остаётся **NOT PASSED**, M2 Runtime — **BLOCKED**.
+
+## CP-009 — повтор проверок (2026-12-06)
+
+- [x] Ветка `codex/sim-cp009-entry-bilingual-20261110`, SHA `fcb58d57b96903697886d05e68415e29f499559d`; `git diff --check` — PASS, exit 0.
+- [x] TypeScript (`npm.cmd run typecheck`) — PASS, exit 0.
+- [x] Полный синтетический Playwright — 40/40 passed, 1.1 min, exit 0, включая 3 loopback-сценария; временный config удалён, тестовые серверы остановлены.
+- [ ] Стандартный production build при остановленном Next.js — FAIL, exit 1, Next.js 15.5.28: EPERM при `mkdir .next/types/app/workspace`.
+- [x] После отказа target отсутствует, parent — обычный каталог с Full Control для `LENOVO\ecogr`; Node/Python процессов и listeners на 4173/4174 нет.
+- [x] Доступная привилегированная FileIO ETL от 2026-12-04 показывает успешное создание `.next/server/app/workspace`; `STATUS_ACCESS_DENIED` в ней относится к `C:\Program Files\nodejs\node.exe`, а не целевому `.next` пути. Эта трасса не совпадает по времени с текущим отказом; WPR сейчас не записывает.
+- [ ] Причина intermittent EPERM остаётся **неизвестной**. Не менять код/`next.config.ts` и не применять `distDir` workaround без трассы самого сбойного вызова и подтверждённого системного отказа.
+- [x] `apps/web/tests/cp009-web.spec.ts` сохранён без изменений в этом прогоне (12 добавлений, 2 удаления). Нет `.env`, OIDC/ZITADEL, 1С, commit, push или deployment.
+- [x] 2026-12-07: текущая сессия не elevated; `wpr -start FileIO -filemode` отказал с `0x80070005 Access is denied`, `wpr -status` — not recording. Новый ETL не создан; повторные проверки после исправления отложены, поскольку причина ещё не подтверждена.

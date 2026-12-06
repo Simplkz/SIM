@@ -590,9 +590,18 @@ for (const viewport of [
         await page.keyboard.press("Enter");
 
         await expect(menu).toHaveAttribute("aria-expanded", "false");
-        await expect(navItem).toHaveAttribute("aria-current", "page");
         await expect(heading).toBeVisible();
         await expectVisibleKeyboardFocus(heading);
+
+        // The responsive sidebar is visibility-hidden while closed, so verify
+        // its active item only after reopening it in the accessibility tree.
+        await focusByKeyboard(page, menu);
+        await page.keyboard.press("Enter");
+        await expect(menu).toHaveAttribute("aria-expanded", "true");
+        await expect(navItem).toHaveAttribute("aria-current", "page");
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveAttribute("aria-expanded", "false");
+        await expectVisibleKeyboardFocus(menu);
       }
     });
   }
@@ -603,6 +612,7 @@ test("entry page starts ZITADEL login and reports callback failure without demo 
   await page.goto("/?auth_error=login_failed");
   const login = page.getByRole("link", { name: "Войти через ZITADEL" });
   await expect(login).toHaveAttribute("href", "/v1/auth/login");
-  await expect(page.getByRole("alert")).toContainText(/Не удалось завершить вход/);
+  const loginError = page.locator(".entry-actions p.api-error[role='alert']");
+  await expect(loginError).toContainText(/Не удалось завершить вход/);
   await expect(page.getByRole("link", { name: /Перейти к рабочей области/ })).toHaveCount(0);
 });

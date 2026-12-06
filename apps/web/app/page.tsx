@@ -1,15 +1,4 @@
-import Link from "next/link";
-
-function BrandMark() {
-  return (
-    <span className="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 36 36" role="presentation">
-        <path d="M18 2.8 31.2 10.4v15.2L18 33.2 4.8 25.6V10.4L18 2.8Z" />
-        <path d="m23.8 10.2-8.3 1.1-5.2 5.2 8.3-1.1 5.2-5.2Zm-11.6 8.1 8.3-1.1 5.2 5.2-8.3 1.1-5.2-5.2Z" />
-      </svg>
-    </span>
-  );
-}
+import { EntryScreen } from "./entry-screen";
 
 export default async function HomePage({
   searchParams,
@@ -18,65 +7,5 @@ export default async function HomePage({
 }) {
   const params = searchParams ? await searchParams : {};
   const loginFailed = params.auth_error === "login_failed";
-  return (
-    <main className="entry-page">
-      <a className="skip-link" href="#entry-content">Перейти к содержимому</a>
-      <section className="entry-panel" id="entry-content" aria-labelledby="entry-title">
-        <div className="brand-lockup">
-          <BrandMark />
-          <span>SIM</span>
-        </div>
-        <p className="eyebrow">СИСТЕМА УПРАВЛЕНИЯ ПОСТАВКАМИ</p>
-        <h1 id="entry-title">Порядок в поставках<br /><em>начинается здесь.</em></h1>
-        <p className="entry-description">
-          Единое рабочее пространство для каталога, закупок и контроля данных — с понятными этапами и проверяемыми действиями.
-        </p>
-        <div className="entry-actions">
-          <Link className="button button-primary" href="/v1/auth/login">
-            Войти через ZITADEL <span aria-hidden="true">→</span>
-          </Link>
-          <p id="sso-status" className="muted small">
-            Вход откроется после настройки OIDC на сервере SIM. Client ID, issuer и секрет не задаются в браузере.
-          </p>
-          {loginFailed && <p className="api-error" role="alert">Не удалось завершить вход. Проверьте серверную настройку OIDC или повторите попытку.</p>}
-          <p className="muted small demo-warning">
-            Без подтверждённой серверной сессии SIM не показывает рабочие данные и организации.
-          </p>
-        </div>
-        <p className="entry-footnote">CP-009 · адаптивный веб-каркас</p>
-      </section>
-
-      <aside className="entry-visual" aria-label="Схема готовности SIM">
-        <div className="visual-orbit orbit-one" />
-        <div className="visual-orbit orbit-two" />
-        <div className="visual-glow" />
-        <div className="visual-content">
-          <span className="visual-kicker">SIM / WORKSPACE</span>
-          <h2>Ясная структура.<br /><span>Проверяемый доступ.</span></h2>
-          <p>Интерфейс готовится отдельно от провайдера входа и доменных операций.</p>
-          <div className="readiness-flow" aria-label="Состояние компонентов">
-            <div className="readiness-node ready">
-              <span className="node-symbol" aria-hidden="true">✓</span>
-              <span><strong>Интерфейс</strong><small>каркас CP-009</small></span>
-              <span className="node-state">готовится</span>
-            </div>
-            <div className="readiness-line" />
-            <div className="readiness-node pending">
-              <span className="node-symbol" aria-hidden="true">·</span>
-              <span><strong>Вход OIDC</strong><small>ZITADEL · ожидает настройки владельцем</small></span>
-              <span className="node-state">ожидает</span>
-            </div>
-            <div className="readiness-line" />
-            <div className="readiness-node pending">
-              <span className="node-symbol" aria-hidden="true">·</span>
-              <span><strong>Каталог API</strong><small>read-only API подключается сервером</small></span>
-              <span className="node-state">ожидает</span>
-            </div>
-          </div>
-          <div className="visual-footer"><span className="pulse-dot" /> Только синтетическая демонстрация</div>
-        </div>
-        <div className="visual-caption">Без клиентских данных · без платежей · без AI</div>
-      </aside>
-    </main>
-  );
+  return <EntryScreen loginFailed={loginFailed} />;
 }

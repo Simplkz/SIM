@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { LOCALE_STORAGE_KEY, parseLocalePreference, readLocalePreference, saveLocalePreference, type Locale } from "../locale-preference";
 
-type Locale = "ru" | "kk";
 type Section = "overview" | "catalog" | "suppliers";
 type SessionState = "loading" | "authenticated" | "unauthenticated" | "notConfigured" | "unavailable" | "apiRouteMissing";
 type LoadState = "idle" | "loading" | "ready" | "error";
@@ -152,7 +152,7 @@ const dictionary = {
     noTenants: "У этой сессии нет доступных организаций.", notSelected: "Не выбрано",
     loadedSet: "Записи в текущей выдаче (лимит API — 100)", scopedEntities: "Доступные юридические лица",
     menuOpen: "Открыть навигацию", menuClose: "Закрыть навигацию", scrimClose: "Закрыть боковое меню", skipContent: "Перейти к основному содержимому",
-    sectionLabel: "Разделы", systemStatus: "Read-only API", localeChanged: "Язык интерфейса изменён.",
+    sectionLabel: "Разделы", systemStatus: "Read-only API", localeChanged: "Язык интерфейса изменён.", localeUpdatedElsewhere: "Язык интерфейса изменён в другой вкладке.",
     tenantChanged: "Контекст организации очищен. Проверяем выбранную организацию на сервере.",
     footer: "CP-009 / CP-011 · чтение через tenant-scoped API",
     login: "Войти через ZITADEL",
@@ -206,7 +206,7 @@ const dictionary = {
     noTenants: "Бұл сеанс үшін қолжетімді ұйым жоқ.", notSelected: "Таңдалмаған",
     loadedSet: "Ағымдағы тізімдегі жазбалар (API шегі — 100)", scopedEntities: "Қолжетімді заңды тұлғалар",
     menuOpen: "Навигацияны ашу", menuClose: "Навигацияны жабу", scrimClose: "Бүйірлік мәзірді жабу", skipContent: "Негізгі мазмұнға өту",
-    sectionLabel: "Бөлімдер", systemStatus: "Тек оқу API", localeChanged: "Интерфейс тілі өзгертілді.",
+    sectionLabel: "Бөлімдер", systemStatus: "Тек оқу API", localeChanged: "Интерфейс тілі өзгертілді.", localeUpdatedElsewhere: "Интерфейс тілі басқа қойындыда өзгертілді.",
     tenantChanged: "Ұйым контексті тазартылды. Таңдалған ұйым серверде тексерілуде.",
     footer: "CP-009 / CP-011 · tenant-scoped API арқылы оқу",
     login: "ZITADEL арқылы кіру",
@@ -275,6 +275,22 @@ export function WorkspaceShell() {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    setLocale(readLocalePreference());
+  }, []);
+
+  useEffect(() => {
+    function syncLocale(event: StorageEvent) {
+      if (event.key !== LOCALE_STORAGE_KEY && event.key !== null) return;
+      const nextLocale = parseLocalePreference(event.newValue);
+      setLocale(nextLocale);
+      setAnnouncement(dictionary[nextLocale].localeUpdatedElsewhere);
+    }
+
+    window.addEventListener("storage", syncLocale);
+    return () => window.removeEventListener("storage", syncLocale);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -519,7 +535,9 @@ export function WorkspaceShell() {
   }
 
   function changeLocale() {
-    setLocale((current) => current === "ru" ? "kk" : "ru");
+    const nextLocale = locale === "ru" ? "kk" : "ru";
+    setLocale(nextLocale);
+    saveLocalePreference(nextLocale);
     setAnnouncement(t.localeChanged);
   }
 

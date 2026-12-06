@@ -18,6 +18,9 @@ dist/
 build/
 *.egg-info/
 
+# Temporary Next.js build output used for local diagnostics
+/apps/web/.next-local-check-*/
+
 # Local databases and temporary files
 *.db
 *.sqlite

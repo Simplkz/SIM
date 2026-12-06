@@ -23,7 +23,7 @@ const webServers = [
   {
     command: "npm run dev",
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !loopbackApiEnabled,
     timeout: 120_000,
   },
 ];

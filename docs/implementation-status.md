@@ -640,3 +640,7 @@ The pre-existing user diff in `apps/web/tests/cp009-web.spec.ts` remains untouch
 На code SHA `989ece8cf22b199e5e0f9931be08521366c3d672` Web push run [47899653308](https://github.com/Simplkz/SIM/actions/runs/47899653308) завершился успешно: TypeScript PASS, Playwright **44/44 PASS**, production build PASS (Next.js 15.5.28). PR run [47899658102](https://github.com/Simplkz/SIM/actions/runs/47899658102) на момент этой записи оставался в очереди; он не считается успешным.
 
 Ветка `codex/sim-cp009-mobile-card-a11y-20261208` исключена из Vercel Preview в `apps/web/vercel.json`; деплой не запускался. PR #66 открыт в draft поверх #65; предыдущие PR #63–#65 остаются open draft. API, авторизация, роли, права, схема и бизнес-значения не менялись. Synthetic fixtures only. Full G0 — **NOT PASSED**; M2 Runtime — **BLOCKED**.
+
+### CI note (2026-12-08)
+
+For documentation head SHA `6e6189f144a0c89345d95d456f61daddae9f2776`, push run [47900043228](https://github.com/Simplkz/SIM/actions/runs/47900043228) ended as `startup_failure` before any job was created; GitHub rejected a retry with 403 (`This workflow run cannot be retried`). PR run [47899977993](https://github.com/Simplkz/SIM/actions/runs/47899977993) was still queued at the latest check. This is not counted as a test pass or a browser test failure; the successful test result remains the separate code SHA recorded above.

@@ -237,6 +237,12 @@ function quantityTermLabel(value: string, t: Dictionary) {
   return value;
 }
 
+function quantityTermSummary(terms: OfferVersion["quantity_terms"], t: Dictionary) {
+  return terms.length
+    ? terms.map((term) => `${quantityTermLabel(term.kind, t)}: ${term.quantity} ${term.unit_code}`).join("; ")
+    : "—";
+}
+
 function messageFor(code: ErrorCode, t: Dictionary) {
   if (code === "notConfigured") return t.apiNotConfigured;
   if (code === "authenticationRequired") return t.noSession;
@@ -828,7 +834,7 @@ export function WorkspaceShell() {
                         : offerState === "ready" && offers.length === 0 ? <div className="empty-state compact-empty" role="status"><h3>{t.noOffers}</h3><p>{t.noOffersText}</p></div>
                         : offerState === "ready" && <>
                           <div className="data-table-wrap desktop-records"><table className="data-table"><thead><tr><th>{t.offerProduct}</th><th>{t.price}</th><th>{t.priceBasis}</th><th>{t.validFrom}</th><th>{t.leadTime}</th><th>{t.quantityTerms}</th></tr></thead><tbody>{offers.map((offer) => <tr key={offer.offer_id + ":" + offer.revision}><td>{products.find((product) => product.id === offer.product_id)?.name || (offer.product_id ? "ID " + offer.product_id.slice(0, 8) : "—")}<small className="table-secondary"> · r{offer.revision}</small></td><td><strong>{offer.price.amount} {offer.price.currency_code}</strong></td><td>{priceBasisLabel(offer.price.basis, t)} / {offer.price.base_unit_code}{offer.price.package_base_quantity ? " × " + offer.price.package_base_quantity : ""}</td><td>{offer.valid_from || "—"}</td><td>{offer.lead_time.days} {locale === "ru" ? "дн." : "күн"}</td><td>{offer.quantity_terms.length ? offer.quantity_terms.map((term, index) => <span key={term.kind + index}>{quantityTermLabel(term.kind, t)}: {term.quantity} {term.unit_code}{index + 1 < offer.quantity_terms.length ? "; " : ""}</span>) : "—"}</td></tr>)}</tbody></table></div>
-                          <ul className="mobile-record-list">{offers.map((offer) => <li className="record-card" key={offer.offer_id + ":" + offer.revision}><strong>{products.find((product) => product.id === offer.product_id)?.name || "ID " + offer.product_id.slice(0, 8)} · r{offer.revision}</strong><span>{t.price}: {offer.price.amount} {offer.price.currency_code}</span><span>{t.priceBasis}: {priceBasisLabel(offer.price.basis, t)} / {offer.price.base_unit_code}</span><span>{t.validFrom}: {offer.valid_from || "—"} · {t.leadTime}: {offer.lead_time.days}</span></li>)}</ul>
+                          <ul className="mobile-record-list">{offers.map((offer) => <li className="record-card" key={offer.offer_id + ":" + offer.revision}><strong>{products.find((product) => product.id === offer.product_id)?.name || "ID " + offer.product_id.slice(0, 8)} · r{offer.revision}</strong><span>{t.price}: {offer.price.amount} {offer.price.currency_code}</span><span>{t.priceBasis}: {priceBasisLabel(offer.price.basis, t)} / {offer.price.base_unit_code}</span><span>{t.quantityTerms}: {quantityTermSummary(offer.quantity_terms, t)}</span><span>{t.validFrom}: {offer.valid_from || "—"} · {t.leadTime}: {offer.lead_time.days}</span></li>)}</ul>
                           {offerHasMore && <button className="button button-secondary load-more" type="button" disabled={offerLoadingMore} onClick={() => void loadMoreOffers()}>{offerLoadingMore ? t.loading : t.showMore}</button>}
                         </>}
                     </>}

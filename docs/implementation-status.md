@@ -623,3 +623,12 @@ The pre-existing user diff in `apps/web/tests/cp009-web.spec.ts` remains untouch
 ### WPR privilege check (2026-12-07)
 
 Текущий процесс не elevated (`IsAdministrator=False`). Повторный `wpr -start FileIO -filemode` вернул `0x80070005 Access is denied`; `wpr -status` подтвердил, что запись не началась, новый ETL не создан. Значит трасса самого EPERM-сбоя недоступна из текущей сессии. Причина не подтверждена, поэтому код и конфигурация не менялись и следующий цикл TypeScript/Playwright/build после исправления не запускался.
+
+
+## CP-009 — мобильные карточки предложений поставщиков (2026-12-07)
+
+В draft PR [#65](https://github.com/Simplkz/SIM/pull/65), поверх draft PR #64, мобильные read-only карточки предложений показывают условия количества на русском и казахском. Для известных кодов используются уже утверждённые UI-подписи; неизвестные коды остаются исходными. Данные/суммы не пересчитываются, API и авторизация не менялись.
+
+Проверка кода на SHA `6467843501799ba0688bc3b2232f15256941dd45`: Web push run [47838680872](https://github.com/Simplkz/SIM/actions/runs/47838680872) и PR run [47838701996](https://github.com/Simplkz/SIM/actions/runs/47838701996) завершились успешно. TypeScript — PASS; полный Playwright — **43/43 PASS** (push log: 52.2 s); production build — PASS на Next.js 15.5.28. Предыдущие итерации выявили ошибки только в новом тесте (мобильная навигация и сравнение локализованной подписи); они исправлены и повторно проверены на указанном SHA.
+
+Ветка `codex/sim-cp009-mobile-offer-cards-20261207` исключена из Vercel Preview; деплой этой ветки не запускался. PR #65 открыт в draft, не слит; main, staging и production не менялись. Synthetic fixtures only. Full G0 остаётся **NOT PASSED**, M2 Runtime — **BLOCKED**.

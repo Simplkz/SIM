@@ -252,6 +252,49 @@ test("mobile navigation is keyboard operable and the page has no horizontal over
   expect(overflow).toBe(false);
 });
 
+test("RU/KK switch localizes loaded catalog and supplier views without changing records", async ({ page }) => {
+  const dataRequests = { catalog: 0, suppliers: 0 };
+  page.on("request", (request) => {
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === "/v1/catalog/products") dataRequests.catalog += 1;
+    if (pathname === "/v1/suppliers") dataRequests.suppliers += 1;
+  });
+  await mockReadApi(page);
+  await page.goto("/workspace");
+
+  const organization = page.getByLabel("Организация");
+  await organization.selectOption(TENANT_A);
+  await expect(page.locator(".topbar-heading strong")).toHaveText("Synthetic Tenant Alpha");
+
+  await page.getByRole("button", { name: "Каталог", exact: true }).click();
+  const product = page.locator(".desktop-records").getByText("Synthetic Alpha product", { exact: true });
+  await expect(page.getByRole("heading", { name: "Каталог товаров" })).toBeVisible();
+  await expect(product).toBeVisible();
+  const catalogRequestsBeforeSwitch = dataRequests.catalog;
+
+  await page.getByRole("button", { name: "Язык интерфейса", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "kk");
+  await expect(page.getByRole("heading", { name: "Тауарлар каталогы" })).toBeVisible();
+  await expect(product).toBeVisible();
+  expect(dataRequests.catalog).toBe(catalogRequestsBeforeSwitch);
+
+  await page.getByRole("button", { name: "Жеткізушілер", exact: true }).click();
+  const supplier = page.getByRole("button", { name: /Synthetic Alpha supplier/ });
+  await expect(page.getByRole("heading", { name: "Жеткізушілер", exact: true })).toBeVisible();
+  await expect(supplier).toBeVisible();
+  const supplierRequestsBeforeSwitch = dataRequests.suppliers;
+
+  await page.getByRole("button", { name: "Интерфейс тілі", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  await expect(page.getByRole("heading", { name: "Поставщики", exact: true })).toBeVisible();
+  await expect(supplier).toBeVisible();
+  expect(dataRequests.suppliers).toBe(supplierRequestsBeforeSwitch);
+
+  await page.getByRole("button", { name: "Каталог", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Каталог товаров", exact: true })).toBeVisible();
+  await expect(product).toBeVisible();
+});
+
 test("RU/KZ dictionary changes workspace labels with no active session", async ({ page }) => {
   await mockNoSession(page);
   await page.goto("/workspace");

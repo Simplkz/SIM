@@ -793,3 +793,56 @@ test("mobile supplier offer cards localize quantity terms without changing loade
   expect(priceAfter.slice(priceAfter.indexOf(": ") + 2)).toBe(priceValueBefore);
   expect(offerRequests).toHaveLength(requestCount);
 });
+
+
+test("mobile offer cards meet 320px readability and semantic-list baseline", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await mockReadApi(page);
+  await page.goto("/workspace");
+  await page.getByLabel("Организация").selectOption(TENANT_A);
+  await page.locator(".mobile-menu-toggle").click();
+  await page.getByRole("button", { name: "Поставщики", exact: true }).click();
+  await page.getByRole("button", { name: /Synthetic Alpha supplier/ }).click();
+  await page.getByLabel("Юридическое лицо для предложений").selectOption(ENTITY_A);
+
+  const list = page.locator(".mobile-record-list");
+  const card = list.locator(".record-card");
+  await expect(list).toBeVisible();
+  await expect(card).toHaveCount(1);
+  expect(await list.evaluate((element) => element.tagName)).toBe("UL");
+  expect(await card.evaluate((element) => element.tagName)).toBe("LI");
+  await expect(card).toContainText("Synthetic Alpha product");
+  await expect(card).toContainText("1200.0000 KZT");
+  await expect(card).toContainText("Минимальный заказ: 2.000 EA");
+
+  const visual = await card.evaluate((element) => {
+    const title = element.querySelector("strong");
+    if (!title) throw new Error("Offer card title is missing");
+    const cardStyle = getComputedStyle(element);
+    const titleStyle = getComputedStyle(title);
+    const rect = element.getBoundingClientRect();
+    return {
+      bodyFontSize: Number.parseFloat(cardStyle.fontSize),
+      titleFontSize: Number.parseFloat(titleStyle.fontSize),
+      bodyColor: cardStyle.color,
+      titleColor: titleStyle.color,
+      background: cardStyle.backgroundColor,
+      left: rect.left,
+      right: rect.right,
+      focusableCount: element.querySelectorAll("a, button, input, select, textarea, [tabindex]").length,
+    };
+  });
+  expect(visual.bodyFontSize).toBeGreaterThanOrEqual(12);
+  expect(visual.titleFontSize).toBeGreaterThanOrEqual(14);
+  expect(contrastRatio(visual.bodyColor, visual.background)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(visual.titleColor, visual.background)).toBeGreaterThanOrEqual(4.5);
+  expect(visual.left).toBeGreaterThanOrEqual(0);
+  expect(visual.right).toBeLessThanOrEqual(320);
+  expect(visual.focusableCount).toBe(0);
+  const dimensions = await page.evaluate(() => ({
+    viewport: window.innerWidth,
+    document: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
+});

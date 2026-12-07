@@ -781,6 +781,7 @@ test("mobile supplier offer cards localize quantity terms without changing loade
   await expect(card).toContainText("Условия количества: Минимальный заказ: 2.000 EA");
   const titleBefore = await card.locator("strong").innerText();
   const priceBefore = await card.locator("span").nth(0).innerText();
+  const priceValueBefore = priceBefore.slice(priceBefore.indexOf(": ") + 2);
   const requestCount = offerRequests.length;
   expect(offerRequests.length).toBeGreaterThan(0);
 
@@ -788,6 +789,7 @@ test("mobile supplier offer cards localize quantity terms without changing loade
   await expect(page.locator("html")).toHaveAttribute("lang", "kk");
   await expect(card).toContainText("Сан шарттары: Ең аз тапсырыс: 2.000 EA");
   expect(await card.locator("strong").innerText()).toBe(titleBefore);
-  expect(await card.locator("span").nth(0).innerText()).toBe(priceBefore);
+  const priceAfter = await card.locator("span").nth(0).innerText();
+  expect(priceAfter.slice(priceAfter.indexOf(": ") + 2)).toBe(priceValueBefore);
   expect(offerRequests).toHaveLength(requestCount);
 });

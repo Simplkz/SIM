@@ -760,3 +760,33 @@ test("entry page starts ZITADEL login and reports callback failure without demo 
   await expect(loginError).toContainText(/Не удалось завершить вход/);
   await expect(page.getByRole("link", { name: /Перейти к рабочей области/ })).toHaveCount(0);
 });
+
+
+test("mobile supplier offer cards localize quantity terms without changing loaded values", async ({ page }) => {
+  const offerRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.endsWith("/offer-versions")) offerRequests.push(request.url());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockReadApi(page);
+  await page.goto("/workspace");
+  await page.getByLabel("Организация").selectOption(TENANT_A);
+  await page.getByRole("button", { name: "Поставщики", exact: true }).click();
+  await page.getByRole("button", { name: /Synthetic Alpha supplier/ }).click();
+  await page.getByLabel("Юридическое лицо для предложений").selectOption(ENTITY_A);
+
+  const card = page.locator(".mobile-record-list .record-card");
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Условия количества: Минимальный заказ: 2.000 EA");
+  const titleBefore = await card.locator("strong").innerText();
+  const priceBefore = await card.locator("span").nth(0).innerText();
+  const requestCount = offerRequests.length;
+  expect(offerRequests.length).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: "Язык интерфейса", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "kk");
+  await expect(card).toContainText("Сан шарттары: Ең аз тапсырыс: 2.000 EA");
+  expect(await card.locator("strong").innerText()).toBe(titleBefore);
+  expect(await card.locator("span").nth(0).innerText()).toBe(priceBefore);
+  expect(offerRequests).toHaveLength(requestCount);
+});

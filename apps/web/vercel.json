@@ -11,7 +11,8 @@
       "codex/sim-zitadel-oidc-20261109": false,
       "codex/sima-cp009-locale-sync-20261207": false,
       "codex/sim-cp009-loaded-workspace-locale-20261207": false,
-      "codex/sim-cp009-offer-labels-20261207": true
+      "codex/sim-cp009-offer-labels-20261207": true,
+      "codex/sim-cp009-mobile-offer-cards-20261207": false
     }
   }
 }

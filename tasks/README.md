@@ -678,3 +678,18 @@ The pre-existing user diff in `apps/web/tests/cp009-web.spec.ts` remains untouch
 - [x] Ветка `codex/sim-cp009-mobile-offer-cards-20261207` отключена от Preview в `apps/web/vercel.json`; автоматический Preview этой ветки не запускался.
 - [ ] Review и отдельное решение владельца по PR [#65](https://github.com/Simplkz/SIM/pull/65); он остаётся open draft и stacked поверх #64.
 - [ ] CP-009 не закрывает CP-007 и не меняет права записи; Full G0 **NOT PASSED**, M2 Runtime **BLOCKED**.
+
+## CP-009 — мобильная читаемость карточек предложений (2026-12-08)
+
+- [x] До изменения CSS зафиксирован критерий на 320 CSS px: семантический список, отсутствие искусственных фокусируемых элементов, минимум 12 px для метаданных и 14 px для заголовка, контраст не ниже 4.5:1, отсутствие обрезания и горизонтальной прокрутки; это baseline SIM, не WCAG-сертификация.
+- [x] Новый синтетический Playwright тест подтвердил исходный дефект: вычисленный размер текста метаданных был 11 px вместо baseline 12 px.
+- [x] Исправлена только типографика карточек: метаданные 12 px, заголовок 14 px; fixture и API значения не менялись.
+- [x] На code SHA `989ece8cf22b199e5e0f9931be08521366c3d672`: [Web push 47899653308 PASS](https://github.com/Simplkz/SIM/actions/runs/47899653308), TypeScript PASS, Playwright 44/44 PASS, production build PASS (Next.js 15.5.28).
+- [ ] [Web PR run 47899658102](https://github.com/Simplkz/SIM/actions/runs/47899658102) был queued на момент записи; ждать фактического завершения перед отметкой как пройденного.
+- [x] Ветка `codex/sim-cp009-mobile-card-a11y-20261208` отключена от Vercel Preview; deploy не запускался.
+- [ ] PR [#66](https://github.com/Simplkz/SIM/pull/66) оставить открытым draft до отдельного решения; родительские #63–#65 не менять.
+- [ ] Full G0 остаётся **NOT PASSED**; M2 Runtime — **BLOCKED**.
+
+### CI note (2026-12-08)
+
+- [x] Recorded exact status for docs head `6e6189f144a0c89345d95d456f61daddae9f2776`: [push 47900043228](https://github.com/Simplkz/SIM/actions/runs/47900043228) ended `startup_failure` before any job; GitHub refused rerun (403, workflow run cannot be retried). [PR run 47899977993](https://github.com/Simplkz/SIM/actions/runs/47899977993) remained queued at the latest check. These statuses do not supersede the successful code-sha push run; no Actions success is claimed for the documentation SHA.

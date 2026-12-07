@@ -689,3 +689,7 @@ The pre-existing user diff in `apps/web/tests/cp009-web.spec.ts` remains untouch
 - [x] Ветка `codex/sim-cp009-mobile-card-a11y-20261208` отключена от Vercel Preview; deploy не запускался.
 - [ ] PR [#66](https://github.com/Simplkz/SIM/pull/66) оставить открытым draft до отдельного решения; родительские #63–#65 не менять.
 - [ ] Full G0 остаётся **NOT PASSED**; M2 Runtime — **BLOCKED**.
+
+### CI note (2026-12-08)
+
+- [x] Recorded exact status for docs head `6e6189f144a0c89345d95d456f61daddae9f2776`: [push 47900043228](https://github.com/Simplkz/SIM/actions/runs/47900043228) ended `startup_failure` before any job; GitHub refused rerun (403, workflow run cannot be retried). [PR run 47899977993](https://github.com/Simplkz/SIM/actions/runs/47899977993) remained queued at the latest check. These statuses do not supersede the successful code-sha push run; no Actions success is claimed for the documentation SHA.

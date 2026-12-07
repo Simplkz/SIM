@@ -363,7 +363,6 @@ test("RU/KK switch translates loaded supplier offer basis and terms without refe
   );
   await page.goto("/workspace");
   await page.getByLabel("Организация").selectOption(TENANT_A);
-  await page.locator(".mobile-menu-toggle").click();
   await page.getByRole("button", { name: "Поставщики", exact: true }).click();
   await page.getByRole("button", { name: /Synthetic Alpha supplier/ }).click();
   await page.getByLabel("Юридическое лицо для предложений").selectOption(ENTITY_A);
@@ -772,6 +771,7 @@ test("mobile supplier offer cards localize quantity terms without changing loade
   await mockReadApi(page);
   await page.goto("/workspace");
   await page.getByLabel("Организация").selectOption(TENANT_A);
+  await page.locator(".mobile-menu-toggle").click();
   await page.getByRole("button", { name: "Поставщики", exact: true }).click();
   await page.getByRole("button", { name: /Synthetic Alpha supplier/ }).click();
   await page.getByLabel("Юридическое лицо для предложений").selectOption(ENTITY_A);

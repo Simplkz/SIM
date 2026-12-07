@@ -632,3 +632,11 @@ The pre-existing user diff in `apps/web/tests/cp009-web.spec.ts` remains untouch
 Проверка кода на SHA `6467843501799ba0688bc3b2232f15256941dd45`: Web push run [47838680872](https://github.com/Simplkz/SIM/actions/runs/47838680872) и PR run [47838701996](https://github.com/Simplkz/SIM/actions/runs/47838701996) завершились успешно. TypeScript — PASS; полный Playwright — **43/43 PASS** (push log: 52.2 s); production build — PASS на Next.js 15.5.28. Предыдущие итерации выявили ошибки только в новом тесте (мобильная навигация и сравнение локализованной подписи); они исправлены и повторно проверены на указанном SHA.
 
 Ветка `codex/sim-cp009-mobile-offer-cards-20261207` исключена из Vercel Preview; деплой этой ветки не запускался. PR #65 открыт в draft, не слит; main, staging и production не менялись. Synthetic fixtures only. Full G0 остаётся **NOT PASSED**, M2 Runtime — **BLOCKED**.
+
+## CP-009 — мобильная читаемость карточек предложений (2026-12-08)
+
+В draft PR [#66](https://github.com/Simplkz/SIM/pull/66) зафиксирован synthetic acceptance baseline для 320 CSS px: семантические `ul/li`, без искусственных tab stops, текст условий не меньше 12 px, заголовок товара не меньше 14 px, контраст текста не ниже 4.5:1, карточка без обрезания и горизонтальной прокрутки; это проектные критерии читаемости, не заявление о сертификации WCAG. Playwright подтвердил дефект исходных стилей (метаданные 11 px); CSS карточек изменён только до 12/14 px.
+
+На code SHA `989ece8cf22b199e5e0f9931be08521366c3d672` Web push run [47899653308](https://github.com/Simplkz/SIM/actions/runs/47899653308) завершился успешно: TypeScript PASS, Playwright **44/44 PASS**, production build PASS (Next.js 15.5.28). PR run [47899658102](https://github.com/Simplkz/SIM/actions/runs/47899658102) на момент этой записи оставался в очереди; он не считается успешным.
+
+Ветка `codex/sim-cp009-mobile-card-a11y-20261208` исключена из Vercel Preview в `apps/web/vercel.json`; деплой не запускался. PR #66 открыт в draft поверх #65; предыдущие PR #63–#65 остаются open draft. API, авторизация, роли, права, схема и бизнес-значения не менялись. Synthetic fixtures only. Full G0 — **NOT PASSED**; M2 Runtime — **BLOCKED**.

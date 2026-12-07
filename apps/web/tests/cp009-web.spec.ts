@@ -295,6 +295,82 @@ test("RU/KK switch localizes loaded catalog and supplier views without changing 
   await expect(product).toBeVisible();
 });
 
+test("RU/KK switch translates loaded supplier offer basis and terms without refetching", async ({ page }) => {
+  const offerRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.endsWith("/offer-versions")) offerRequests.push(request.url());
+  });
+  await mockReadApi(page);
+  await page.route(
+    (url: URL) => new URL(url).pathname.startsWith("/v1/suppliers/") && new URL(url).pathname.endsWith("/offer-versions"),
+    (route: any) => {
+      const requestUrl = new URL(route.request().url());
+      const tenantId = route.request().headers()["x-sima-tenant-id"];
+      if (tenantId !== TENANT_A || !requestUrl.pathname.includes(SUPPLIER_A) || !requestUrl.searchParams.get("legal_entity_id")) {
+        return route.fallback();
+      }
+      return fulfillJson(route, 200, {
+        tenant_id: TENANT_A,
+        supplier_id: SUPPLIER_A,
+        legal_entity_id: ENTITY_A,
+        offer_versions: [
+          offerA,
+          {
+            offer_id: "00000000-0000-4000-8000-000000000032",
+            product_id: PRODUCT_A,
+            revision: 1,
+            price: {
+              amount: "100.0000",
+              currency_code: "KZT",
+              basis: "base_unit",
+              base_unit_code: "EA",
+              package_id: null,
+              package_base_quantity: null,
+            },
+            received_at: "2026-11-06T10:00:00+00:00",
+            valid_from: "2026-11-01",
+            valid_until: null,
+            lead_time: { days: 5, day_type: "business" },
+            incoterms: { code: "FCA", edition: 2020, named_place: "Synthetic origin" },
+            payment_terms_source_text: "Synthetic base-unit terms",
+            quantity_terms: [{ kind: "order_multiple", quantity: "6.000", basis: "base_unit", unit_code: "EA" }],
+          },
+        ],
+        has_more: false,
+        next_cursor: null,
+      });
+    },
+  );
+  await page.goto("/workspace");
+  await page.getByLabel("Организация").selectOption(TENANT_A);
+  await page.getByRole("button", { name: "Поставщики", exact: true }).click();
+  await page.getByRole("button", { name: /Synthetic Alpha supplier/ }).click();
+  await page.getByLabel("Юридическое лицо для предложений").selectOption(ENTITY_A);
+
+  const offers = page.locator(".desktop-records");
+  await expect(offers).toContainText("1200.0000 KZT");
+  await expect(offers).toContainText("100.0000 KZT");
+  await expect(offers).toContainText("Упаковка / EA × 12.000");
+  await expect(offers).toContainText("Базовая единица / EA");
+  await expect(offers).toContainText("Минимальный заказ: 2.000 EA");
+  await expect(offers).toContainText("Кратность заказа: 6.000 EA");
+  const loadedPrices = await offers.locator("tbody tr td:nth-child(2)").allTextContents();
+  const loadedProductRows = await offers.locator("tbody tr td:first-child").allTextContents();
+  const offerRequestCount = offerRequests.length;
+
+  await page.getByRole("button", { name: "Язык интерфейса", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "kk");
+  await expect(offers).toContainText("Қаптама / EA × 12.000");
+  await expect(offers).toContainText("Негізгі өлшем бірлігі / EA");
+  await expect(offers).toContainText("Ең аз тапсырыс: 2.000 EA");
+  await expect(offers).toContainText("Тапсырыс еселігі: 6.000 EA");
+  await expect(offers).not.toContainText("package");
+  await expect(offers).not.toContainText("minimum_order");
+  expect(await offers.locator("tbody tr td:nth-child(2)").allTextContents()).toEqual(loadedPrices);
+  expect(await offers.locator("tbody tr td:first-child").allTextContents()).toEqual(loadedProductRows);
+  expect(offerRequests).toHaveLength(offerRequestCount);
+});
+
 test("RU/KZ dictionary changes workspace labels with no active session", async ({ page }) => {
   await mockNoSession(page);
   await page.goto("/workspace");

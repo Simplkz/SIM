@@ -10,7 +10,8 @@
       "codex/sim-keycloak-oidc-20261108": false,
       "codex/sim-zitadel-oidc-20261109": false,
       "codex/sima-cp009-locale-sync-20261207": false,
-      "codex/sim-cp009-loaded-workspace-locale-20261207": false
+      "codex/sim-cp009-loaded-workspace-locale-20261207": false,
+      "codex/sim-cp009-offer-labels-20261207": false
     }
   }
 }

@@ -146,7 +146,7 @@ const dictionary = {
     offerVersions: "Версии предложений", readOnly: "Только чтение",
     chooseOfferContext: "Выберите поставщика и доступное юридическое лицо, чтобы просмотреть версии предложений.",
     noOffers: "Версии предложений не найдены", noOffersText: "Для выбранной пары поставщика и юридического лица данных нет.",
-    offerProduct: "Товар", price: "Цена источника", priceBasis: "Основа цены", validFrom: "Действует с",
+    offerProduct: "Товар", price: "Цена источника", priceBasis: "Основа цены", priceBasisPackage: "Упаковка", priceBasisBaseUnit: "Базовая единица", quantityTermMinimumOrder: "Минимальный заказ", quantityTermOrderMultiple: "Кратность заказа", validFrom: "Действует с",
     leadTime: "Срок поставки", quantityTerms: "Условия количества", sourceCurrency: "Суммы показаны в исходной валюте. Конвертация не выполняется.",
     showMore: "Показать ещё", archivedLabel: "Архив", activeLabel: "Активен",
     noTenants: "У этой сессии нет доступных организаций.", notSelected: "Не выбрано",
@@ -200,7 +200,7 @@ const dictionary = {
     offerVersions: "Ұсыныс нұсқалары", readOnly: "Тек оқу",
     chooseOfferContext: "Ұсыныс нұсқаларын көру үшін жеткізушіні және қолжетімді заңды тұлғаны таңдаңыз.",
     noOffers: "Ұсыныс нұсқалары табылмады", noOffersText: "Таңдалған жеткізуші мен заңды тұлға үшін дерек жоқ.",
-    offerProduct: "Тауар", price: "Бастапқы баға", priceBasis: "Баға негізі", validFrom: "Басталу күні",
+    offerProduct: "Тауар", price: "Бастапқы баға", priceBasis: "Баға негізі", priceBasisPackage: "Қаптама", priceBasisBaseUnit: "Негізгі өлшем бірлігі", quantityTermMinimumOrder: "Ең аз тапсырыс", quantityTermOrderMultiple: "Тапсырыс еселігі", validFrom: "Басталу күні",
     leadTime: "Жеткізу мерзімі", quantityTerms: "Сан шарттары", sourceCurrency: "Сомалар бастапқы валютада көрсетіледі. Айырбастау жасалмайды.",
     showMore: "Тағы көрсету", archivedLabel: "Мұрағатта", activeLabel: "Белсенді",
     noTenants: "Бұл сеанс үшін қолжетімді ұйым жоқ.", notSelected: "Таңдалмаған",
@@ -223,7 +223,21 @@ function Icon({ name }: { name: "overview" | "catalog" | "suppliers" | "bell" | 
   return <svg {...common}><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
 }
 
-function messageFor(code: ErrorCode, t: (typeof dictionary)["ru"] | (typeof dictionary)["kk"]) {
+type Dictionary = (typeof dictionary)["ru"] | (typeof dictionary)["kk"];
+
+function priceBasisLabel(value: string, t: Dictionary) {
+  if (value === "package") return t.priceBasisPackage;
+  if (value === "base_unit") return t.priceBasisBaseUnit;
+  return value;
+}
+
+function quantityTermLabel(value: string, t: Dictionary) {
+  if (value === "minimum_order") return t.quantityTermMinimumOrder;
+  if (value === "order_multiple") return t.quantityTermOrderMultiple;
+  return value;
+}
+
+function messageFor(code: ErrorCode, t: Dictionary) {
   if (code === "notConfigured") return t.apiNotConfigured;
   if (code === "authenticationRequired") return t.noSession;
   if (code === "tenantUnavailable") return t.tenantUnavailable;
@@ -813,8 +827,8 @@ export function WorkspaceShell() {
                         : offerState === "error" ? renderLoadError(offerError, () => setOfferRefresh((value) => value + 1))
                         : offerState === "ready" && offers.length === 0 ? <div className="empty-state compact-empty" role="status"><h3>{t.noOffers}</h3><p>{t.noOffersText}</p></div>
                         : offerState === "ready" && <>
-                          <div className="data-table-wrap desktop-records"><table className="data-table"><thead><tr><th>{t.offerProduct}</th><th>{t.price}</th><th>{t.priceBasis}</th><th>{t.validFrom}</th><th>{t.leadTime}</th><th>{t.quantityTerms}</th></tr></thead><tbody>{offers.map((offer) => <tr key={offer.offer_id + ":" + offer.revision}><td>{products.find((product) => product.id === offer.product_id)?.name || (offer.product_id ? "ID " + offer.product_id.slice(0, 8) : "—")}<small className="table-secondary"> · r{offer.revision}</small></td><td><strong>{offer.price.amount} {offer.price.currency_code}</strong></td><td>{offer.price.basis} / {offer.price.base_unit_code}{offer.price.package_base_quantity ? " × " + offer.price.package_base_quantity : ""}</td><td>{offer.valid_from || "—"}</td><td>{offer.lead_time.days} {locale === "ru" ? "дн." : "күн"}</td><td>{offer.quantity_terms.length ? offer.quantity_terms.map((term, index) => <span key={term.kind + index}>{term.kind}: {term.quantity} {term.unit_code}{index + 1 < offer.quantity_terms.length ? "; " : ""}</span>) : "—"}</td></tr>)}</tbody></table></div>
-                          <ul className="mobile-record-list">{offers.map((offer) => <li className="record-card" key={offer.offer_id + ":" + offer.revision}><strong>{products.find((product) => product.id === offer.product_id)?.name || "ID " + offer.product_id.slice(0, 8)} · r{offer.revision}</strong><span>{t.price}: {offer.price.amount} {offer.price.currency_code}</span><span>{t.priceBasis}: {offer.price.basis} / {offer.price.base_unit_code}</span><span>{t.validFrom}: {offer.valid_from || "—"} · {t.leadTime}: {offer.lead_time.days}</span></li>)}</ul>
+                          <div className="data-table-wrap desktop-records"><table className="data-table"><thead><tr><th>{t.offerProduct}</th><th>{t.price}</th><th>{t.priceBasis}</th><th>{t.validFrom}</th><th>{t.leadTime}</th><th>{t.quantityTerms}</th></tr></thead><tbody>{offers.map((offer) => <tr key={offer.offer_id + ":" + offer.revision}><td>{products.find((product) => product.id === offer.product_id)?.name || (offer.product_id ? "ID " + offer.product_id.slice(0, 8) : "—")}<small className="table-secondary"> · r{offer.revision}</small></td><td><strong>{offer.price.amount} {offer.price.currency_code}</strong></td><td>{priceBasisLabel(offer.price.basis, t)} / {offer.price.base_unit_code}{offer.price.package_base_quantity ? " × " + offer.price.package_base_quantity : ""}</td><td>{offer.valid_from || "—"}</td><td>{offer.lead_time.days} {locale === "ru" ? "дн." : "күн"}</td><td>{offer.quantity_terms.length ? offer.quantity_terms.map((term, index) => <span key={term.kind + index}>{quantityTermLabel(term.kind, t)}: {term.quantity} {term.unit_code}{index + 1 < offer.quantity_terms.length ? "; " : ""}</span>) : "—"}</td></tr>)}</tbody></table></div>
+                          <ul className="mobile-record-list">{offers.map((offer) => <li className="record-card" key={offer.offer_id + ":" + offer.revision}><strong>{products.find((product) => product.id === offer.product_id)?.name || "ID " + offer.product_id.slice(0, 8)} · r{offer.revision}</strong><span>{t.price}: {offer.price.amount} {offer.price.currency_code}</span><span>{t.priceBasis}: {priceBasisLabel(offer.price.basis, t)} / {offer.price.base_unit_code}</span><span>{t.validFrom}: {offer.valid_from || "—"} · {t.leadTime}: {offer.lead_time.days}</span></li>)}</ul>
                           {offerHasMore && <button className="button button-secondary load-more" type="button" disabled={offerLoadingMore} onClick={() => void loadMoreOffers()}>{offerLoadingMore ? t.loading : t.showMore}</button>}
                         </>}
                     </>}

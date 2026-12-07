@@ -668,3 +668,13 @@ The pre-existing user diff in `apps/web/tests/cp009-web.spec.ts` remains untouch
 - [ ] Причина intermittent EPERM остаётся **неизвестной**. Не менять код/`next.config.ts` и не применять `distDir` workaround без трассы самого сбойного вызова и подтверждённого системного отказа.
 - [x] `apps/web/tests/cp009-web.spec.ts` сохранён без изменений в этом прогоне (12 добавлений, 2 удаления). Нет `.env`, OIDC/ZITADEL, 1С, commit, push или deployment.
 - [x] 2026-12-07: текущая сессия не elevated; `wpr -start FileIO -filemode` отказал с `0x80070005 Access is denied`, `wpr -status` — not recording. Новый ETL не создан; повторные проверки после исправления отложены, поскольку причина ещё не подтверждена.
+
+
+## CP-009 — мобильные карточки предложений поставщиков (2026-12-07)
+
+- [x] Показывать условия количества в мобильных карточках предложений; переводить известные RU/KK-коды, сохранять неизвестные коды без догадок.
+- [x] Синтетический Playwright: мобильное загруженное состояние, переключение RU/KK, сохранение названия/суммы предложения и отсутствие повторной загрузки.
+- [x] Web Actions для кода SHA `6467843501799ba0688bc3b2232f15256941dd45`: [push 47838680872 PASS](https://github.com/Simplkz/SIM/actions/runs/47838680872), [PR 47838701996 PASS](https://github.com/Simplkz/SIM/actions/runs/47838701996); TypeScript PASS, Playwright 43/43 PASS, Next.js 15.5.28 production build PASS.
+- [x] Ветка `codex/sim-cp009-mobile-offer-cards-20261207` отключена от Preview в `apps/web/vercel.json`; автоматический Preview этой ветки не запускался.
+- [ ] Review и отдельное решение владельца по PR [#65](https://github.com/Simplkz/SIM/pull/65); он остаётся open draft и stacked поверх #64.
+- [ ] CP-009 не закрывает CP-007 и не меняет права записи; Full G0 **NOT PASSED**, M2 Runtime **BLOCKED**.

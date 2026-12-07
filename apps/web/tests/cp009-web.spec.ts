@@ -306,7 +306,7 @@ test("RU/KK switch translates loaded supplier offer basis and terms without refe
     (route: any) => {
       const requestUrl = new URL(route.request().url());
       const tenantId = route.request().headers()["x-sima-tenant-id"];
-      if (tenantId !== TENANT_A || !requestUrl.pathname.includes(SUPPLIER_A) || !requestUrl.searchParams.get("legal_entity_id")) {
+      if (tenantId !== TENANT_A || !requestUrl.pathname.includes(SUPPLIER_A) || !requestUrl.pathname.includes(ENTITY_A)) {
         return route.fallback();
       }
       return fulfillJson(route, 200, {

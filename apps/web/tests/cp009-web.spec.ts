@@ -335,6 +335,26 @@ test("RU/KK switch translates loaded supplier offer basis and terms without refe
             payment_terms_source_text: "Synthetic base-unit terms",
             quantity_terms: [{ kind: "order_multiple", quantity: "6.000", basis: "base_unit", unit_code: "EA" }],
           },
+          {
+            offer_id: "00000000-0000-4000-8000-000000000033",
+            product_id: PRODUCT_A,
+            revision: 1,
+            price: {
+              amount: "50.0000",
+              currency_code: "KZT",
+              basis: "future_basis_code",
+              base_unit_code: "EA",
+              package_id: null,
+              package_base_quantity: null,
+            },
+            received_at: "2026-11-06T10:00:00+00:00",
+            valid_from: "2026-11-01",
+            valid_until: null,
+            lead_time: { days: 5, day_type: "business" },
+            incoterms: { code: "FCA", edition: 2020, named_place: "Synthetic origin" },
+            payment_terms_source_text: "Synthetic unknown rule",
+            quantity_terms: [{ kind: "future_quantity_rule", quantity: "3.000", basis: "base_unit", unit_code: "EA" }],
+          },
         ],
         has_more: false,
         next_cursor: null,
@@ -354,6 +374,8 @@ test("RU/KK switch translates loaded supplier offer basis and terms without refe
   await expect(offers).toContainText("Базовая единица / EA");
   await expect(offers).toContainText("Минимальный заказ: 2.000 EA");
   await expect(offers).toContainText("Кратность заказа: 6.000 EA");
+  await expect(offers).toContainText("future_basis_code / EA");
+  await expect(offers).toContainText("future_quantity_rule: 3.000 EA");
   const loadedPrices = await offers.locator("tbody tr td:nth-child(2)").allTextContents();
   const loadedProductRows = await offers.locator("tbody tr td:first-child").allTextContents();
   const offerRequestCount = offerRequests.length;
@@ -364,8 +386,11 @@ test("RU/KK switch translates loaded supplier offer basis and terms without refe
   await expect(offers).toContainText("Негізгі өлшем бірлігі / EA");
   await expect(offers).toContainText("Ең аз тапсырыс: 2.000 EA");
   await expect(offers).toContainText("Тапсырыс еселігі: 6.000 EA");
+  await expect(offers).toContainText("future_basis_code / EA");
+  await expect(offers).toContainText("future_quantity_rule: 3.000 EA");
   await expect(offers).not.toContainText("package");
   await expect(offers).not.toContainText("minimum_order");
+  await expect(offers).not.toContainText("order_multiple");
   expect(await offers.locator("tbody tr td:nth-child(2)").allTextContents()).toEqual(loadedPrices);
   expect(await offers.locator("tbody tr td:first-child").allTextContents()).toEqual(loadedProductRows);
   expect(offerRequests).toHaveLength(offerRequestCount);

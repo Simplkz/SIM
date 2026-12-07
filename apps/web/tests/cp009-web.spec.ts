@@ -267,7 +267,7 @@ test("RU/KK switch localizes loaded catalog and supplier views without changing 
   await expect(page.locator(".topbar-heading strong")).toHaveText("Synthetic Tenant Alpha");
 
   await page.getByRole("button", { name: "Каталог", exact: true }).click();
-  const product = page.getByText("Synthetic Alpha product", { exact: true });
+  const product = page.locator(".desktop-records").getByText("Synthetic Alpha product", { exact: true });
   await expect(page.getByRole("heading", { name: "Каталог товаров" })).toBeVisible();
   await expect(product).toBeVisible();
   const catalogRequestsBeforeSwitch = dataRequests.catalog;
